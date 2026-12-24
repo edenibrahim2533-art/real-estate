@@ -1,0 +1,57 @@
+import Link from "next/link"
+import { cn } from "@/lib/utils"
+
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={cn("h-9 w-9", className)} aria-hidden="true">
+      <path d="M24 3.2 43.6 18.8v22.4a2.9 2.9 0 0 1-2.9 2.9H7.3a2.9 2.9 0 0 1-2.9-2.9V18.8L24 3.2Z" fill="#0e3b2c" />
+      <path
+        d="M24 6.4 40.9 20.1v20.6H7.1V20.1L24 6.4Z"
+        fill="none"
+        stroke="#d6a441"
+        strokeWidth="2.3"
+        strokeLinejoin="round"
+      />
+      <g fill="#d6a441">
+        <path d="M15.8 19.4h16.4v4.4H20.2v2.9h9.6v4.2h-9.6v3h12v4.4H15.8V19.4Z" />
+      </g>
+      <path d="M8.6 43.4h30.8" stroke="#d6a441" strokeWidth="2.3" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function Logo({
+  tone = "dark",
+  tagline = true,
+  className,
+}: {
+  tone?: "dark" | "light"
+  tagline?: boolean
+  className?: string
+}) {
+  return (
+    <Link aria-label="EthioEstate home" className={cn("group inline-flex items-center gap-2.5", className)} href="/">
+      <LogoMark className="h-9 w-9 shrink-0 transition duration-300 group-hover:-rotate-3" />
+      <span className="leading-none">
+        <span
+          className={cn(
+            "block font-display text-[21px] font-extrabold tracking-tight",
+            tone === "light" ? "text-cream" : "text-deep"
+          )}
+        >
+          EthioEstate
+        </span>
+        {tagline && (
+          <span
+            className={cn(
+              "mt-0.5 block text-[9.5px] font-medium tracking-wide",
+              tone === "light" ? "text-cream/65" : "text-muted"
+            )}
+          >
+            Ethiopia&apos;s Real Estate Marketplace
+          </span>
+        )}
+      </span>
+    </Link>
+  )
+}

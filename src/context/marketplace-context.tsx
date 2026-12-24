@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 import { apiGet, apiSend } from "@/lib/api"
 import { formatPrice as libFormatPrice } from "@/lib/format"
 import type { User, Property } from "@/lib/data-store"
@@ -73,6 +74,32 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("favorites", JSON.stringify(favorites))
   }, [favorites])
 
+  // Signed-in visitors keep favorites on their account; anything saved as a guest is merged in once.
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    const sync = async () => {
+      try {
+        const data = await apiGet<{ favorites: string[] }>("/api/favorites", token)
+        if (cancelled) return
+        const serverKeys = new Set(data.favorites)
+        setFavorites((current) => {
+          const localOnly = current.filter((id) => !serverKeys.has(id))
+          localOnly.forEach((propertyId) => {
+            void apiSend("/api/favorites", "POST", { propertyId }, token).catch(() => {})
+          })
+          return Array.from(new Set([...current, ...data.favorites]))
+        })
+      } catch {
+        // Offline or signed out server-side: fall back to the device list.
+      }
+    }
+    void sync()
+    return () => {
+      cancelled = true
+    }
+  }, [token])
+
   const refreshUser = async () => {
     if (!token) return
     try {
@@ -128,9 +155,22 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   }
 
   const toggleFavorite = (propertyId: string) => {
-    setFavorites((prev) =>
-      prev.includes(propertyId) ? prev.filter((id) => id !== propertyId) : [...prev, propertyId]
-    )
+    const exists = favorites.includes(propertyId)
+    setFavorites(exists ? favorites.filter((id) => id !== propertyId) : [...favorites, propertyId])
+    if (token) {
+      const request = exists
+        ? apiSend("/api/favorites?propertyId=" + encodeURIComponent(propertyId), "DELETE", undefined, token)
+        : apiSend("/api/favorites", "POST", { propertyId }, token)
+      void request.catch(() => {
+        setFavorites((current) =>
+          exists ? [...current, propertyId] : current.filter((id) => id !== propertyId)
+        )
+        toast.error("Couldn't sync your favorites. Please try again.")
+      })
+    }
+    toast(exists ? "Removed from favorites" : "Saved to favorites", {
+      description: exists ? undefined : "Find it any time under Saved properties.",
+    })
   }
 
   const isFavorite = (propertyId: string) => favorites.includes(propertyId)

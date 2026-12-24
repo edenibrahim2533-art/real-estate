@@ -1,0 +1,49 @@
+"use client"
+
+import { ArrowRight, MapPin } from "lucide-react"
+import { Card } from "@/components/ee/ui"
+import { PropertyMap } from "./property-map"
+
+export function PropertyLocationCard({
+  lat,
+  lng,
+  label,
+  privacy,
+}: {
+  lat: number
+  lng: number
+  label: string
+  privacy: "exact" | "approximate"
+}) {
+  const openMapView = () => {
+    window.dispatchEvent(new CustomEvent("ee:view-mode", { detail: "map" }))
+  }
+
+  return (
+    <Card className="p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-1.5 font-display text-[15px] font-extrabold text-foreground">
+          <MapPin aria-hidden="true" className="h-4 w-4 text-primary" /> Property Location
+        </h2>
+        <button
+          className="inline-flex items-center gap-1 text-[12px] font-bold text-primary transition hover:text-deep"
+          onClick={openMapView}
+          type="button"
+        >
+          View Larger Map <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <div className="mt-3">
+        <PropertyMap
+          className="h-[192px]"
+          key={`${lat}-${lng}`}
+          label={label}
+          lat={lat}
+          lng={lng}
+          privacy={privacy}
+          variant="card"
+        />
+      </div>
+    </Card>
+  )
+}

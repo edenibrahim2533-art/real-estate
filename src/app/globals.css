@@ -4,23 +4,103 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f7f3;
-  --foreground: #172b25;
-  --primary: #1f5c47;
-  --secondary: #172b25;
-  --accent: #e4b06f;
-  --muted: #697871;
+  /* Colors are space-separated RGB channels so Tailwind can apply opacity modifiers. */
+  --background: 247 246 242;
+  --cream: 250 248 243;
+  --surface: 242 244 239;
+  --card: 255 255 255;
+  --foreground: 19 36 29;
+  --secondary: 19 36 29;
+  --muted: 103 118 111;
+  --line: 230 233 227;
+  --border: 230 233 227;
+  --primary: 20 82 60;
+  --brand: 20 82 60;
+  --deep: 14 59 44;
+  --forest: 10 47 35;
+  --brand-soft: 231 241 234;
+  --br-tint: 241 246 241;
+  --accent: 214 164 65;
+  --gold: 214 164 65;
+  --gold-deep: 184 134 43;
+  --gold-ink: 138 100 20;
+  --gold-soft: 251 241 221;
+  --ok: 31 122 77;
+  --ok-soft: 230 244 236;
+  --warn: 183 121 31;
+  --warn-soft: 253 243 223;
+  --danger: 192 57 43;
+  --danger-soft: 253 236 234;
+  --info: 47 111 176;
+  --info-soft: 234 242 251;
+  --shadow-card: 0 1px 2px rgba(16, 38, 29, 0.04), 0 10px 26px -18px rgba(16, 38, 29, 0.22);
+  --shadow-lift: 0 22px 48px -26px rgba(11, 40, 29, 0.5);
+  --shadow-pill: 0 6px 18px -8px rgba(20, 82, 60, 0.45);
+  --radius: 0.85rem;
+}
+
+/* Dark theme is scoped to the portals: every portal renders inside .portal-root,
+   and the inline script in the root layout sets data-portal-theme on <html>
+   before first paint so there is no light flash. */
+html[data-portal-theme="dark"] .portal-root {
+  color-scheme: dark;
+  --background: 10 16 14;
+  --surface: 21 33 28;
+  --card: 17 28 24;
+  --foreground: 232 240 235;
+  --secondary: 232 240 235;
+  --muted: 148 165 157;
+  --line: 40 56 49;
+  --border: 40 56 49;
+  --primary: 42 136 100;
+  --brand: 42 136 100;
+  --deep: 10 43 32;
+  --forest: 7 32 24;
+  --brand-soft: 18 50 39;
+  --br-tint: 14 34 27;
+  --gold-deep: 224 180 90;
+  --gold-ink: 231 191 106;
+  --gold-soft: 49 39 18;
+  --ok: 47 148 102;
+  --ok-soft: 15 44 32;
+  --warn: 214 154 61;
+  --warn-soft: 48 38 16;
+  --danger: 217 83 74;
+  --danger-soft: 56 28 24;
+  --info: 90 155 216;
+  --info-soft: 21 40 59;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -18px rgba(0, 0, 0, 0.85);
+  --shadow-lift: 0 24px 52px -24px rgba(0, 0, 0, 0.9);
+  --shadow-pill: 0 8px 20px -8px rgba(0, 0, 0, 0.7);
 }
 
 html {
   scroll-behavior: smooth;
+  background: rgb(var(--background));
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background: rgb(var(--background));
+  color: rgb(var(--foreground));
+  font-family: var(--font-inter), var(--font-ethiopic), Inter, "Segoe UI", Arial, sans-serif;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.portal-root {
+  background: rgb(var(--background));
+  color: rgb(var(--foreground));
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-display {
+  font-family: var(--font-jakarta), var(--font-ethiopic), var(--font-inter), Inter, "Segoe UI", sans-serif;
+  letter-spacing: -0.02em;
 }
 
 ::selection {
@@ -28,33 +108,68 @@ body {
   color: #172b25;
 }
 
+html[data-portal-theme="dark"] .portal-root ::selection {
+  background: rgb(var(--primary) / 0.45);
+  color: rgb(var(--foreground));
+}
+
 button,
 a,
 input,
-select {
+select,
+textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline-color: var(--primary);
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
 }
 
 .amharic {
-  font-family: "Noto Sans Ethiopic", sans-serif;
+  font-family: var(--font-ethiopic), "Noto Sans Ethiopic", var(--font-inter), sans-serif;
 }
 
+/* thin scrollbars inside panels and horizontal carousels */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.ee-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cfd8d2 transparent;
+}
+
+html[data-portal-theme="dark"] .portal-root .ee-scroll {
+  scrollbar-color: rgb(var(--line)) transparent;
+}
+
+/* Grid children default to min-width: auto, so a carousel, table or tab strip wider
+   than the screen would stretch the whole column. Let tracks shrink to the viewport
+   and keep the overflow inside each component's own scroll container. */
+main .grid > * {
+  min-width: 0;
+}
+
+/* marketplace map styling (maplibre) */
 .property-map-marker {
-  max-width: 180px;
-  padding: 8px 12px;
+  max-width: 190px;
+  padding: 7px 13px;
   border: 2px solid #fff;
   border-radius: 999px;
-  background: #1f5c47;
+  background: #14523c;
   color: #fff;
-  box-shadow: 0 4px 16px rgb(23 43 37 / 24%);
-  font: 600 12px/1.2 Inter, "Segoe UI", Arial, sans-serif;
+  box-shadow: 0 4px 16px rgb(23 43 37 / 26%);
+  font: 700 12px/1.2 var(--font-inter), Inter, sans-serif;
   white-space: nowrap;
   cursor: pointer;
   transition: transform 160ms ease, background-color 160ms ease;
@@ -63,19 +178,19 @@ select:focus-visible {
 .property-map-marker:hover,
 .property-map-marker:focus-visible {
   z-index: 1;
-  background: #172b25;
+  background: #0e3b2c;
   transform: translateY(-2px);
 }
 
 .property-map-marker[aria-pressed="true"] {
-  border-color: #e4b06f;
-  background: #172b25;
-  box-shadow: 0 0 0 3px rgb(228 176 111 / 35%), 0 4px 16px rgb(23 43 37 / 24%);
+  border-color: #d6a441;
+  background: #0e3b2c;
+  box-shadow: 0 0 0 3px rgb(214 164 65 / 35%), 0 4px 16px rgb(23 43 37 / 26%);
 }
 
 .maplibregl-ctrl-group {
   overflow: hidden;
-  border: 1px solid #e1e6de !important;
+  border: 1px solid #e6e9e3 !important;
   border-radius: 12px !important;
   box-shadow: 0 4px 16px rgb(23 43 37 / 12%) !important;
 }
@@ -86,15 +201,319 @@ select:focus-visible {
   font-size: 10px !important;
 }
 
+html[data-portal-theme="dark"] .portal-root .maplibregl-ctrl-group {
+  border-color: rgb(var(--line)) !important;
+  background: rgb(var(--card)) !important;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 45%) !important;
+}
+
+html[data-portal-theme="dark"] .portal-root .maplibregl-ctrl-group button + button {
+  border-top-color: rgb(var(--line)) !important;
+}
+
+html[data-portal-theme="dark"] .portal-root .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.9);
+}
+
+html[data-portal-theme="dark"] .portal-root .maplibregl-ctrl-attrib {
+  background: rgb(var(--card) / 90%) !important;
+  color: rgb(var(--muted)) !important;
+}
+
+html[data-portal-theme="dark"] .portal-root .maplibregl-ctrl-attrib a {
+  color: rgb(var(--muted)) !important;
+}
+
+/* thin gold scroll track for the mobile screen collections */
+.device-frame {
+  box-shadow:
+    0 0 0 9px #10241c,
+    0 0 0 10px #2a3a33,
+    0 28px 50px -30px rgba(11, 40, 29, 0.6);
+}
+
+/* ---------------------------------------------------------------- */
+/*          property details: media stages, hotspots and maps        */
+/* ---------------------------------------------------------------- */
+
+@keyframes media-fade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ee-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 6px rgba(214, 164, 65, 0.2), 0 6px 18px -6px rgba(0, 0, 0, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 13px rgba(214, 164, 65, 0.08), 0 6px 18px -6px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.ee-stage[data-fullscreen="true"],
+.ee-map-shell[data-fullscreen="true"] {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 130;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.ee-stage:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+
+.ee-stage-btn {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.ee-stage-btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.ee-dollhouse {
+  background: radial-gradient(circle at 50% 32%, #f2f5ef 0%, #e3ebe2 46%, #cfdbd1 100%);
+}
+
+html[data-portal-theme="dark"] .portal-root .ee-dollhouse {
+  background: radial-gradient(circle at 50% 32%, #213a31 0%, #16281f 55%, #0d1b15 100%);
+}
+
+.ee-hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 160ms ease;
+  will-change: transform;
+}
+
+.ee-hotspot__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(214, 164, 65, 0.92);
+  box-shadow: 0 0 0 6px rgba(214, 164, 65, 0.22), 0 6px 18px -6px rgba(0, 0, 0, 0.6);
+  animation: ee-pulse 2.6s ease-in-out infinite;
+}
+
+.ee-hotspot__ring::after {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #0e3b2c;
+}
+
+.ee-hotspot__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: rgba(8, 32, 24, 0.82);
+  padding: 6px 11px;
+  font: 600 11.5px/1 var(--font-inter), Inter, sans-serif;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  transition: background-color 160ms ease;
+}
+
+.ee-hotspot:hover .ee-hotspot__label,
+.ee-hotspot:focus-visible .ee-hotspot__label {
+  background: rgba(8, 32, 24, 0.96);
+}
+
+.ee-hotspot:hover .ee-hotspot__ring {
+  transform: scale(1.08);
+}
+
+.ee-progress {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 999px;
+  outline: none;
+}
+
+.ee-progress::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #d6a441;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.ee-progress::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #d6a441;
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.ee-progress::-moz-range-track {
+  background: transparent;
+}
+
+.ee-map-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.ee-map-pin__dot {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  transform: rotate(-45deg);
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 6px;
+  background: #14523c;
+  color: #fff;
+  box-shadow: 0 10px 22px -10px rgba(8, 36, 25, 0.75);
+}
+
+.ee-map-pin__dot svg {
+  width: 19px;
+  height: 19px;
+  transform: rotate(45deg);
+}
+
+.ee-map-pin__label {
+  border: 1px solid #e6e9e3;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 9px;
+  color: #13241d;
+  font: 700 11px/1.2 var(--font-inter), Inter, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -10px rgba(8, 36, 25, 0.55);
+}
+
+.ee-map-approx {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+}
+
+.ee-map-approx__area {
+  position: absolute;
+  inset: 0;
+  border: 2px dashed rgba(20, 82, 60, 0.55);
+  border-radius: 999px;
+  background: rgba(20, 82, 60, 0.14);
+}
+
+.ee-map-approx__label {
+  position: relative;
+  border: 1px solid #e6e9e3;
+  border-radius: 999px;
+  background: #fff;
+  padding: 5px 10px;
+  color: #13241d;
+  font: 700 11px/1 var(--font-inter), Inter, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -10px rgba(8, 36, 25, 0.55);
+}
+
+.ee-poi {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  font: 800 11px/1 var(--font-inter), Inter, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(8, 36, 25, 0.6);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.ee-poi:hover,
+.ee-poi.is-active {
+  transform: scale(1.2);
+}
+
+.ee-poi.is-active {
+  box-shadow: 0 0 0 4px rgba(214, 164, 65, 0.45), 0 6px 14px -6px rgba(8, 36, 25, 0.6);
+}
+
+.ee-poi--school {
+  background: #2f6fb0;
+}
+
+.ee-poi--hospital {
+  background: #c0392b;
+}
+
+.ee-poi--shopping {
+  background: #b8862b;
+}
+
+.ee-poi--transport {
+  background: #14523c;
+}
+
+.ee-map-user {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: #2f6fb0;
+  box-shadow: 0 0 0 6px rgba(47, 111, 176, 0.25);
+}
+
+.ee-map-shell .maplibregl-ctrl-bottom-left {
+  bottom: 4px;
+  left: 4px;
+}
+
+.ee-map-shell .maplibregl-ctrl-attrib {
+  border-radius: 8px !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    animation-iteration-count: 1 !important;
   }
 
   .property-map-marker {

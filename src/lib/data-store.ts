@@ -774,3 +774,81 @@ export function createSession(userId: string): string {
   sessions.set(token, userId)
   return token
 }
+
+/* -------------------------------------------------------------------------- */
+/*                         offers + saved properties                          */
+/* -------------------------------------------------------------------------- */
+
+export type OfferStatus = "submitted" | "countered" | "accepted" | "declined" | "withdrawn"
+
+export interface Offer {
+  id: string
+  propertyId: string
+  propertyTitle: string
+  userId: string
+  userName: string
+  userEmail: string
+  amountEtb: number
+  financing: "cash" | "mortgage" | "installment"
+  message: string
+  status: OfferStatus
+  createdAt: string
+}
+
+export const offers: Offer[] = []
+
+export function createOffer(input: {
+  propertyId: string
+  propertyTitle: string
+  user: UserRecord
+  amountEtb: number
+  financing: Offer["financing"]
+  message: string
+}): Offer {
+  const offer: Offer = {
+    id: nextId("o"),
+    propertyId: input.propertyId,
+    propertyTitle: input.propertyTitle,
+    userId: input.user.id,
+    userName: input.user.name,
+    userEmail: input.user.email,
+    amountEtb: input.amountEtb,
+    financing: input.financing,
+    message: input.message,
+    status: "submitted",
+    createdAt: now(),
+  }
+  offers.unshift(offer)
+  notify(input.user.id, "Offer submitted", `Your offer on ${input.propertyTitle} has been sent to the listing agent.`, "inquiry")
+  return offer
+}
+
+// Saved property keys per user. Stored on globalThis so the map survives dev hot reloads.
+const favoritesStore = globalThis as typeof globalThis & {
+  __ethioEstateFavorites?: Map<string, Set<string>>
+}
+
+export const savedProperties =
+  favoritesStore.__ethioEstateFavorites ?? (favoritesStore.__ethioEstateFavorites = new Map<string, Set<string>>())
+
+export function getSavedProperties(userId: string): string[] {
+  return Array.from(savedProperties.get(userId) ?? [])
+}
+
+export function isPropertySaved(userId: string, propertyId: string): boolean {
+  return savedProperties.get(userId)?.has(propertyId) ?? false
+}
+
+export function saveProperty(userId: string, propertyId: string): string[] {
+  const set = savedProperties.get(userId) ?? new Set<string>()
+  set.add(propertyId)
+  savedProperties.set(userId, set)
+  return Array.from(set)
+}
+
+export function unsaveProperty(userId: string, propertyId: string): string[] {
+  const set = savedProperties.get(userId) ?? new Set<string>()
+  set.delete(propertyId)
+  savedProperties.set(userId, set)
+  return Array.from(set)
+}

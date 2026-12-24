@@ -1,197 +1,231 @@
-"use client"
-
-import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowDownRight, ArrowUpRight, BadgeCheck, Building2, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react"
-import { Navbar } from "@/components/ui/navbar"
-import { PropertyCard } from "@/components/ui/property-card"
-import { apiGet } from "@/lib/api"
-import type { Property } from "@/lib/data-store"
+import {
+  ArrowRight,
+  BadgeCheck,
+  BedDouble,
+  Building2,
+  Check,
+  Coins,
+  CreditCard,
+  FileText,
+  MapPin,
+  Ruler,
+  ShieldCheck,
+  Star,
+  Users,
+} from "lucide-react"
+import { SiteHeader } from "@/components/ee/site-header"
+import { SiteFooter } from "@/components/ee/site-footer"
+import { MarketplaceSearch } from "@/components/ee/marketplace-search"
+import { FeaturedListings } from "@/components/ee/featured-listings"
+import { Avatar, Pill } from "@/components/ee/ui"
+import { IMG, etb, featuredAgents, projects, trustItems } from "@/lib/ee-data"
+
+const stats = [
+  { value: "12,842", label: "Properties" },
+  { value: "1,286", label: "Agents" },
+  { value: "147", label: "Projects" },
+  { value: "Addis Ababa", label: "& Major Cities" },
+]
+
+const trustIcons = [ShieldCheck, Users, BadgeCheck, CreditCard, FileText, Coins]
+const featuredProject = projects[0]
 
 export default function HomePage() {
-  const [properties, setProperties] = useState<Property[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
-
-  const loadProperties = async () => {
-    setLoading(true)
-    setError("")
-    try {
-      const data = await apiGet<{ properties: Property[] }>("/api/properties?status=published&limit=3")
-      setProperties(data.properties)
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to load properties.")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void loadProperties()
-  }, [])
-
   return (
-    <main className="min-h-screen overflow-hidden bg-background">
-      <Navbar />
+    <>
+      <SiteHeader />
+      <main>
+        <section className="relative isolate overflow-hidden text-cream">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Addis Ababa skyline at dusk with modern residential towers"
+            className="absolute inset-0 -z-10 h-full w-full object-cover"
+            src={IMG.hero}
+          />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest via-forest/92 to-forest/25" />
 
-      <section className="relative px-5 pb-16 pt-8 sm:px-8 sm:pt-12 lg:px-12 lg:pb-24 lg:pt-16">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.94fr_1.06fr] lg:gap-14">
-          <div className="relative z-10 py-5 lg:py-12">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-primary/10 bg-white/80 px-3.5 py-2 text-xs font-semibold tracking-wide text-primary shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-accent" />
-              A MORE THOUGHTFUL WAY TO FIND HOME
+          <div className="mx-auto max-w-[1400px] px-4 pb-40 pt-10 sm:px-6 lg:px-8 lg:pb-48 lg:pt-14">
+            <div className="max-w-2xl">
+              <span className="mb-4 inline-block h-[3px] w-14 rounded-full bg-gold" aria-hidden="true" />
+              <p className="text-[13px] font-semibold uppercase tracking-[0.2em] text-gold">
+                Find, Rent or Invest in
+              </p>
+              <h1 className="mt-3 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[52px] lg:text-[58px]">
+                Premium Properties
+                <br />
+                <span className="text-gold">Across Ethiopia</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-[15px] leading-7 text-cream/80">
+                Verified listings, trusted agents, 3D tours and secure transactions for homes, offices and
+                investment properties.
+              </p>
             </div>
-            <h1 className="max-w-2xl text-5xl font-semibold leading-[1.02] tracking-[-0.055em] text-secondary sm:text-6xl lg:text-[4.45rem]">
-              Find a place
-              <br />
-              to <span className="font-serif font-medium italic text-primary">belong.</span>
-            </h1>
-            <p className="mt-6 max-w-lg text-base leading-7 text-muted sm:text-lg sm:leading-8">
-              Explore homes, apartments, and new developments across Ethiopia—with the details and local insight to make your next move feel right.
-            </p>
 
-            <form action="/search" className="mt-9 rounded-[1.6rem] border border-border/80 bg-white p-3 shadow-[0_24px_70px_-35px_rgba(27,56,46,0.3)] sm:p-4">
-              <div className="flex items-center gap-2 border-b border-border/70 px-2 pb-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
-                  <input className="accent-white" type="radio" name="purpose" value="sale" defaultChecked />
-                  Buy
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-muted transition hover:bg-surface hover:text-secondary">
-                  <input className="accent-primary" type="radio" name="purpose" value="rent" />
-                  Rent
-                </label>
-                <span className="ml-auto hidden items-center gap-1.5 pr-2 text-xs font-medium text-muted sm:inline-flex">
-                  <ShieldCheck className="h-4 w-4 text-primary" />
-                  Local listings, clearer choices
-                </span>
-              </div>
-              <div className="grid gap-3 pt-3 sm:grid-cols-[1fr_auto] sm:items-center">
-                <label className="flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5">
-                  <MapPin className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="sr-only">City, neighborhood, or property</span>
-                  <input
-                    className="w-full bg-transparent text-sm text-secondary outline-none placeholder:text-muted/70"
-                    name="location"
-                    placeholder="City, neighborhood, or property"
-                  />
-                </label>
-                <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 text-sm font-semibold text-secondary transition hover:-translate-y-0.5 hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="submit">
-                  <Search className="h-4 w-4" />
-                  Find a home
-                </button>
-              </div>
-            </form>
+            <dl className="mt-9 grid w-fit grid-cols-2 gap-x-10 gap-y-4 sm:grid-cols-4">
+              {stats.map((stat) => (
+                <div key={stat.label}>
+                  <dt className="order-2 text-[11px] uppercase tracking-wide text-cream/60">{stat.label}</dt>
+                  <dd className="font-display text-[22px] font-extrabold text-cream">{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
 
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-muted">
-              <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-primary" /> Verified listing details</span>
-              <span className="inline-flex items-center gap-2"><Building2 className="h-4 w-4 text-primary" /> Homes across Ethiopia</span>
+        <section aria-label="Search properties" className="relative z-10 mx-auto -mt-32 max-w-[1360px] px-4 sm:px-6 lg:-mt-36 lg:px-8">
+          <MarketplaceSearch />
+        </section>
+
+        <section aria-label="Why EthioEstate" className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+          <ul className="grid gap-x-6 gap-y-5 border-y border-line py-6 sm:grid-cols-2 lg:grid-cols-6">
+            {trustItems.map((item, index) => {
+              const Icon = trustIcons[index] ?? ShieldCheck
+              return (
+                <li className="flex items-center gap-3" key={item.title}>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-goldsoft text-golddeep">
+                    <Icon className="h-[19px] w-[19px]" />
+                  </span>
+                  <span>
+                    <span className="block text-[13px] font-bold text-foreground">{item.title}</span>
+                    <span className="block text-[11.5px] text-muted">{item.body}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
+        <section className="mx-auto max-w-[1400px] px-4 pb-14 sm:px-6 lg:px-8" id="featured">
+          <FeaturedListings />
+        </section>
+
+        <section className="mx-auto grid max-w-[1400px] gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8">
+          <div>
+            <div className="mb-5 flex items-end justify-between gap-4">
+              <div>
+                <h2 className="font-display text-[24px] font-extrabold text-foreground">
+                  Off-Plan Projects (Developments)
+                </h2>
+                <p className="mt-1 text-[13px] text-muted">Flexible payment plans from verified developers.</p>
+              </div>
+              <Link className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary hover:text-deep" href="/projects">
+                View All <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
+
+            <article className="grid overflow-hidden rounded-2xl border border-line bg-white shadow-card sm:grid-cols-[minmax(0,240px)_1fr]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt={featuredProject.name} className="h-full min-h-[210px] w-full object-cover" src={featuredProject.image} />
+              <div className="p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-[19px] font-extrabold text-foreground">{featuredProject.name}</h3>
+                  <Pill tone="gold">{featuredProject.status}</Pill>
+                </div>
+                <p className="mt-1.5 flex items-center gap-1 text-[12.5px] text-muted">
+                  <MapPin className="h-3.5 w-3.5" /> {featuredProject.location}
+                </p>
+                <p className="mt-3 font-display text-[20px] font-extrabold text-primary">
+                  From {etb(featuredProject.priceFrom)}
+                </p>
+                <ul className="mt-3 grid gap-1.5 text-[12.5px] text-foreground/80">
+                  {["Flexible Payment Plan", "Construction Guarantee", "Verified Developer", "High Investment Return"].map((point) => (
+                    <li className="flex items-center gap-2" key={point}>
+                      <Check className="h-3.5 w-3.5 text-ok" /> {point}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 flex flex-wrap items-center gap-4">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted">
+                    <BedDouble className="h-4 w-4" /> {featuredProject.beds}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted">
+                    <Ruler className="h-4 w-4" /> {featuredProject.area}
+                  </span>
+                  <Link
+                    className="ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream transition hover:bg-deep"
+                    href={`/projects/${featuredProject.slug}`}
+                  >
+                    View Project <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+            </article>
+
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {projects.slice(1).map((project) => (
+                <li key={project.slug}>
+                  <Link
+                    className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift"
+                    href={`/projects/${project.slug}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img alt="" className="h-14 w-16 rounded-xl object-cover" src={project.image} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-bold text-foreground">{project.name}</span>
+                      <span className="block truncate text-[11.5px] text-muted">{project.location}</span>
+                      <span className="block text-[12px] font-bold text-primary">From {etb(project.priceFrom)}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="relative mx-auto w-full max-w-2xl lg:max-w-none">
-            <div className="absolute -left-7 top-10 h-40 w-40 rounded-full bg-accent/25 blur-3xl" />
-            <div className="absolute -bottom-8 right-0 h-48 w-48 rounded-full bg-primary/20 blur-3xl" />
-            <div className="relative min-h-[430px] overflow-hidden rounded-[2rem] bg-[#d9e2d9] shadow-[0_35px_80px_-40px_rgba(15,35,28,0.48)] sm:min-h-[560px]">
-              <div
-                className="absolute inset-0 bg-cover bg-center"
-                role="img"
-                aria-label="Contemporary home surrounded by greenery"
-                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=85')" }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#132c24]/65 via-[#132c24]/5 to-transparent" />
-              <div className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/40 bg-white/90 px-3.5 py-2 text-xs font-semibold text-secondary shadow-lg backdrop-blur sm:left-7 sm:top-7">
-                <Sparkles className="h-4 w-4 text-accent" />
-                A new perspective on home
+          <div>
+            <div className="mb-5 flex items-end justify-between gap-4">
+              <div>
+                <h2 className="font-display text-[24px] font-extrabold text-foreground">Trusted &amp; Verified Agents</h2>
+                <p className="mt-1 text-[13px] text-muted">Licensed professionals with KYC-verified identities.</p>
               </div>
-              <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 text-white sm:inset-x-8 sm:bottom-8">
+              <Link className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary hover:text-deep" href="/agents">
+                View All <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <ul className="grid gap-4 sm:grid-cols-3">
+              {featuredAgents.map((agent) => (
+                <li className="rounded-2xl border border-line bg-white p-5 text-center shadow-card" key={agent.name}>
+                  <Avatar alt={agent.name} className="mx-auto" size={64} src={agent.avatar} ring={false} />
+                  <p className="mt-3 flex items-center justify-center gap-1 font-display text-[14px] font-bold text-foreground">
+                    {agent.name}
+                    <BadgeCheck className="h-4 w-4 text-ok" />
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-muted">{agent.title}</p>
+                  <p className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-golddeep">
+                    <Star className="h-3.5 w-3.5 fill-gold text-gold" /> {agent.rating}
+                    <span className="font-normal text-muted">({agent.reviews} reviews)</span>
+                  </p>
+                  <Link
+                    className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-line text-[12.5px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
+                    href="/messages"
+                  >
+                    Contact
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-5 overflow-hidden rounded-2xl bg-gradient-to-r from-deep to-forest p-5 text-cream">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-cream/10">
+                  <Building2 className="h-5 w-5 text-gold" />
+                </span>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">A place for your next chapter</p>
-                  <p className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Made for the way you live.</p>
+                  <p className="font-display text-[15px] font-bold">Own a property in Ethiopia?</p>
+                  <p className="text-[12px] text-cream/70">List it with KYC &amp; Carta verification in minutes.</p>
                 </div>
                 <Link
-                  aria-label="Explore all homes"
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-secondary transition hover:-translate-y-1 hover:bg-accent"
-                  href="/search"
+                  className="ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-gold px-4 text-[12.5px] font-bold text-deep transition hover:bg-[#e2b053]"
+                  href="/owner/add-property"
                 >
-                  <ArrowUpRight className="h-5 w-5" />
+                  List Property
                 </Link>
               </div>
             </div>
-            <div className="absolute -bottom-6 left-5 hidden max-w-[230px] rounded-2xl border border-white/80 bg-white/95 p-4 shadow-xl backdrop-blur sm:block lg:-left-10">
-              <p className="text-xs font-medium text-muted">A more human way to move</p>
-              <p className="mt-1 text-sm font-semibold leading-5 text-secondary">Explore with confidence, at your own pace.</p>
-              <ArrowDownRight className="mt-2 h-4 w-4 text-primary" />
-            </div>
           </div>
-        </div>
-      </section>
-
-      <section className="bg-white px-5 py-20 sm:px-8 lg:px-12 lg:py-24" id="homes">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-9 flex flex-wrap items-end justify-between gap-5 sm:mb-12">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">A good place to start</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-secondary sm:text-4xl">Homes worth a closer look</h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-muted sm:text-base">Thoughtfully selected spaces to help you picture what comes next.</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <Link className="group inline-flex items-center gap-2 text-sm font-semibold text-primary" href="/search">
-                Explore all homes
-                <ArrowUpRight className="h-4 w-4 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </Link>
-              <Link className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold text-secondary transition hover:border-primary hover:text-primary" href="/search?view=map">
-                <MapPin className="h-4 w-4" /> Map view
-              </Link>
-            </div>
-          </div>
-
-          {loading && (
-            <div aria-label="Loading featured properties" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <div className="h-[390px] animate-pulse rounded-3xl bg-surface" key={index} />
-              ))}
-            </div>
-          )}
-          {!loading && error && (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800" role="alert">
-              <p>{error}</p>
-              <button className="mt-3 font-semibold underline" onClick={() => void loadProperties()} type="button">Try again</button>
-            </div>
-          )}
-          {!loading && !error && properties.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
-              <p className="font-semibold text-secondary">New homes are on their way.</p>
-              <p className="mt-2 text-sm text-muted">Check back soon or explore all listings.</p>
-              <Link className="mt-5 inline-flex font-semibold text-primary" href="/search">Explore listings <ArrowUpRight className="ml-1 h-4 w-4" /></Link>
-            </div>
-          )}
-          {!loading && !error && properties.length > 0 && (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {properties.map((property) => <PropertyCard key={property.id} property={property} />)}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="px-5 py-20 sm:px-8 lg:px-12 lg:py-24">
-        <div className="mx-auto grid max-w-7xl gap-10 rounded-[2rem] bg-primary px-7 py-10 text-white sm:px-12 sm:py-14 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/65">Your next move starts here</p>
-            <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">A little more clarity. A lot more possibility.</h2>
-            <p className="mt-4 max-w-xl text-sm leading-6 text-white/75 sm:text-base">Whether you are searching for your first apartment or your next investment, start with a space that feels right.</p>
-          </div>
-          <Link className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-xl bg-white px-5 text-sm font-semibold text-primary transition hover:-translate-y-0.5 hover:bg-accent lg:self-center" href="/search">
-            Start exploring <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
-
-      <footer className="border-t border-border/70 bg-white px-5 py-8 sm:px-8 lg:px-12">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} EthioEstate. Find your place in Ethiopia.</p>
-          <p>Thoughtful homes. Local perspective.</p>
-        </div>
-      </footer>
-    </main>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   )
 }

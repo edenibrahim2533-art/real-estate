@@ -1,122 +1,167 @@
-"use client"
+import type { Metadata } from "next"
+import { BadgeCheck, CalendarDays, Check, Globe, ShieldCheck, Smartphone, Star, WifiOff } from "lucide-react"
+import { SiteHeader } from "@/components/ee/site-header"
+import { SiteFooter } from "@/components/ee/site-footer"
+import { RegisterFlow } from "@/components/ee/register-flow"
+import { Avatar, Pill } from "@/components/ee/ui"
+import { IMG } from "@/lib/ee-data"
 
-import { FormEvent, useState } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { ArrowRight, House, ShieldCheck } from "lucide-react"
-import { useTranslation } from "@/i18n-context"
-import { useMarketplace } from "@/context/marketplace-context"
-import type { User } from "@/lib/data-store"
+export const metadata: Metadata = {
+  title: "Create your EthioEstate account",
+  description:
+    "Join EthioEstate as a property owner, agent, buyer, tenant or developer. KYC & Carta verification, MFA security and Ethiopian calendar support.",
+}
 
-type AccountRole = Exclude<User["role"], "admin">
+const benefits = [
+  { title: "Verified & Trusted", body: "KYC and Carta (Title) verification" },
+  { title: "Multiple Account Types", body: "Buyer, Tenant, Owner, Agent, Developer" },
+  { title: "Secure & Local Payments", body: "Telebirr, CBE Birr, Chapa and SantimPay" },
+  { title: "Web, Android & iOS", body: "Access anywhere, anytime" },
+]
+
+const ownerBenefits = [
+  "List, edit and manage properties",
+  "Add and control your agents",
+  "Track inquiries, viewings and offers",
+  "Receive payments and commissions",
+  "Detailed reports and analytics",
+]
 
 export default function RegisterPage() {
-  const { t } = useTranslation()
-  const { register } = useMarketplace()
-  const router = useRouter()
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-    role: "buyer" as AccountRole,
-  })
-  const [error, setError] = useState("")
-  const [busy, setBusy] = useState(false)
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setError("")
-    if (formData.password !== formData.confirmPassword) {
-      setError(t("passwordsDoNotMatch"))
-      return
-    }
-
-    setBusy(true)
-    const result = await register({
-      firstName: formData.firstName.trim(),
-      lastName: formData.lastName.trim(),
-      email: formData.email.trim(),
-      password: formData.password,
-      role: formData.role,
-    })
-    setBusy(false)
-    if (!result.ok) {
-      setError(result.error || t("error"))
-      return
-    }
-    router.replace("/dashboard")
-  }
-
   return (
-    <main className="grid min-h-screen bg-background lg:grid-cols-2">
-      <section className="relative hidden min-h-screen overflow-hidden bg-secondary lg:block">
-        <img alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1600&q=85" />
-        <div className="absolute inset-0 bg-gradient-to-t from-secondary via-secondary/20 to-secondary/10" />
-        <Link className="absolute left-10 top-9 inline-flex items-center gap-3 text-white" href="/">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/15 backdrop-blur"><House className="h-5 w-5" /></span>
-          <span className="text-sm font-bold tracking-wide">EthioEstate</span>
-        </Link>
-        <div className="absolute bottom-14 left-12 right-12 max-w-xl text-white">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/75">Find your place</p>
-          <h1 className="mt-4 text-5xl font-semibold leading-tight tracking-tight">A thoughtful way to find home.</h1>
-          <p className="mt-4 max-w-md text-sm leading-6 text-white/75">Create an account to save homes, ask questions, and explore opportunities across Ethiopia.</p>
-        </div>
-      </section>
+    <>
+      <SiteHeader />
+      <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)_minmax(0,0.8fr)]">
+          <section className="relative hidden overflow-hidden rounded-3xl bg-forest p-7 text-cream lg:block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" src={IMG.apartment} />
+            <div className="absolute inset-0 bg-gradient-to-b from-forest/85 via-forest/70 to-forest/95" />
+            <div className="relative flex h-full flex-col">
+              <span className="inline-flex w-fit rounded-full bg-gold px-3 py-1 text-[11.5px] font-extrabold text-deep">
+                Join EthioEstate
+              </span>
+              <h1 className="mt-5 font-display text-[40px] font-extrabold leading-[1.05]">
+                Create Your
+                <br />
+                Account
+              </h1>
+              <p className="mt-3 text-[14px] leading-7 text-cream/80">
+                Buy, rent, sell or manage properties across Ethiopia.
+              </p>
 
-      <section className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-10">
-        <div className="w-full max-w-md">
-          <Link className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-primary lg:hidden" href="/"><House className="h-4 w-4" /> EthioEstate</Link>
-          <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-primary">Your next chapter</p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-secondary">{t("createAccount")}</h2>
-          <p className="mt-2 text-sm text-muted">Create your free account to get started.</p>
+              <ul className="mt-8 space-y-4">
+                {benefits.map((benefit) => (
+                  <li className="flex gap-3" key={benefit.title}>
+                    <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cream/10 text-gold">
+                      <BadgeCheck className="h-4 w-4" />
+                    </span>
+                    <span>
+                      <span className="block text-[13.5px] font-bold">{benefit.title}</span>
+                      <span className="block text-[12px] text-cream/70">{benefit.body}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
 
-          {error && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-
-          <form className="mt-6 space-y-3.5" onSubmit={handleSubmit}>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-secondary">{t("firstName")}</span>
-                <input autoComplete="given-name" className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" onChange={(event) => setFormData({ ...formData, firstName: event.target.value })} required value={formData.firstName} />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-secondary">{t("lastName")}</span>
-                <input autoComplete="family-name" className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" onChange={(event) => setFormData({ ...formData, lastName: event.target.value })} required value={formData.lastName} />
-              </label>
+              <figure className="mt-auto rounded-2xl border border-cream/15 bg-cream/10 p-4 backdrop-blur">
+                <blockquote className="text-[13px] leading-6 text-cream/90">
+                  “A trusted platform that made it easy to list and rent our property in Addis.”
+                </blockquote>
+                <figcaption className="mt-3 flex items-center gap-3">
+                  <Avatar alt="Selam A." size={36} src={IMG.avatarAgent} ring={false} />
+                  <span className="text-[12px] font-semibold">– Selam A., Property Owner</span>
+                  <span className="ml-auto inline-flex items-center gap-0.5 text-gold">
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <Star className="h-3.5 w-3.5 fill-gold" key={index} />
+                    ))}
+                  </span>
+                </figcaption>
+              </figure>
             </div>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-secondary">{t("email")}</span>
-              <input autoComplete="email" className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" onChange={(event) => setFormData({ ...formData, email: event.target.value })} required type="email" value={formData.email} />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-secondary">{t("role")}</span>
-              <select className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" onChange={(event) => setFormData({ ...formData, role: event.target.value as AccountRole })} value={formData.role}>
-                <option value="buyer">Home seeker</option>
-                <option value="owner">Property owner</option>
-                <option value="agent">Real estate agent</option>
-                <option value="developer">Property developer</option>
-              </select>
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-secondary">{t("password")}</span>
-                <input autoComplete="new-password" className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" minLength={6} onChange={(event) => setFormData({ ...formData, password: event.target.value })} required type="password" value={formData.password} />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-secondary">{t("confirmPassword")}</span>
-                <input autoComplete="new-password" className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" minLength={6} onChange={(event) => setFormData({ ...formData, confirmPassword: event.target.value })} required type="password" value={formData.confirmPassword} />
-              </label>
-            </div>
-            <button className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60" disabled={busy} type="submit">
-              {busy ? "Creating account..." : t("signUp")} <ArrowRight className="h-4 w-4" />
-            </button>
-          </form>
+          </section>
 
-          <p className="mt-5 text-center text-sm text-muted">{t("alreadyHaveAccount")}{" "}<Link className="font-semibold text-primary hover:underline" href="/login">{t("signIn")}</Link></p>
-          <p className="mt-7 flex items-center justify-center gap-2 text-center text-xs leading-5 text-muted"><ShieldCheck className="h-4 w-4 shrink-0 text-primary" /> Your account information is used to manage your listings and inquiries.</p>
+          <RegisterFlow />
+
+          <aside className="space-y-4">
+            <div className="rounded-2xl border border-line bg-goldsoft/60 p-5">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-golddeep shadow-card">
+                  <BadgeCheck className="h-5 w-5" />
+                </span>
+                <h2 className="font-display text-[16px] font-extrabold">Owner Benefits</h2>
+              </div>
+              <ul className="mt-4 space-y-2.5">
+                {ownerBenefits.map((item) => (
+                  <li className="flex items-start gap-2 text-[12.5px] text-foreground/85" key={item}>
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-ok" /> {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="h-5 w-5 text-primary" />
+                  <h2 className="font-display text-[15px] font-bold">Two-Factor Authentication (MFA)</h2>
+                </div>
+                <span className="mt-1 flex h-5 w-9 items-center rounded-full bg-primary px-0.5" aria-hidden="true">
+                  <span className="ml-auto h-4 w-4 rounded-full bg-white" />
+                </span>
+              </div>
+              <p className="mt-1 text-[12px] text-muted">Extra security for your account.</p>
+              <ul className="mt-3 space-y-2 text-[12.5px]">
+                {["SMS Code (Recommended)", "Authenticator App", "Email Code"].map((option, index) => (
+                  <li
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
+                      index === 0 ? "border-primary/30 bg-brandsoft font-semibold text-primary" : "border-line text-foreground/80"
+                    }`}
+                    key={option}
+                  >
+                    <span
+                      className={`grid h-4 w-4 place-items-center rounded-full border ${
+                        index === 0 ? "border-primary" : "border-line"
+                      }`}
+                    >
+                      {index === 0 && <span className="h-2 w-2 rounded-full bg-primary" />}
+                    </span>
+                    {option}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+              <div className="flex items-center gap-2.5">
+                <CalendarDays className="h-5 w-5 text-golddeep" />
+                <h2 className="font-display text-[15px] font-bold">Ethiopian Calendar Support</h2>
+              </div>
+              <p className="mt-2 text-[12.5px] leading-6 text-muted">
+                Use both Ethiopian and Gregorian calendars for key dates — viewings, contracts and payments.
+              </p>
+              <div className="mt-3 flex items-center gap-2 text-[12px] font-semibold text-foreground/80">
+                <Globe className="h-4 w-4 text-muted" /> EN / አማ <Pill tone="grey">ነሐሴ 28, 2019</Pill>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+              <div className="flex items-center gap-2.5">
+                <WifiOff className="h-5 w-5 text-primary" />
+                <h2 className="font-display text-[15px] font-bold">Low-Bandwidth / Offline Ready</h2>
+              </div>
+              <p className="mt-2 text-[12.5px] leading-6 text-muted">
+                Keep using essential features even with limited or no internet. Data syncs automatically when you are back
+                online.
+              </p>
+              <div className="mt-3 flex items-center gap-2 text-[12px] font-semibold text-ok">
+                <Smartphone className="h-4 w-4" /> iOS &amp; Android apps with offline mode
+              </div>
+            </div>
+          </aside>
         </div>
-      </section>
-    </main>
+      </main>
+      <SiteFooter />
+    </>
   )
 }
