@@ -53,7 +53,7 @@ export function ListingCard({ listing, className }: { listing: Listing; classNam
   return (
     <article
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-3xl border border-line/80 bg-card shadow-card ee-lift",
+        "group relative flex flex-col overflow-hidden rounded-[28px] ee-panel ee-lift",
         className
       )}
     >
@@ -90,7 +90,7 @@ export function ListingCard({ listing, className }: { listing: Listing; classNam
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <Link
-            className="line-clamp-2 font-display text-[15.5px] font-bold leading-snug text-foreground transition-colors hover:text-primary"
+            className="line-clamp-2 font-display text-[17px] leading-snug text-foreground transition-colors hover:text-primary"
             href={`/properties/${listing.slug}`}
           >
             {listing.title}
@@ -103,7 +103,7 @@ export function ListingCard({ listing, className }: { listing: Listing; classNam
           </span>
         </div>
 
-        <p className="tnum mt-3 font-display text-[22px] font-extrabold tracking-tight text-primary">{price}</p>
+        <p className="tnum mt-3 font-display text-[24px] leading-tight text-primary">{price}</p>
         <p className="tnum text-[11px] text-muted">{approx}</p>
 
         <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-3.5 text-[12px] font-semibold text-foreground/80">

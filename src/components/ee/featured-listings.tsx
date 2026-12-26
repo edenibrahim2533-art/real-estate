@@ -28,17 +28,14 @@ export function FeaturedListings({ listings = staticListings }: { listings?: Lis
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-goldink">
-            <span aria-hidden="true" className="h-px w-7 bg-gradient-to-r from-transparent to-gold" />
-            {t("homeFeaturedEyebrow")}
-          </p>
-          <h2 className="mt-2 font-display text-[26px] font-extrabold leading-[1.1] text-foreground sm:text-[32px]">
+          <p className="ee-kicker">{t("homeFeaturedEyebrow")}</p>
+          <h2 className="mt-3 font-display text-[30px] leading-[1.08] text-foreground sm:text-[38px]">
             {t("featuredTitle")}
           </h2>
         </div>
-        <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full border border-line/80 bg-card/80 p-1 shadow-soft backdrop-blur">
+        <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full border border-line/70 bg-surface/60 p-1 backdrop-blur">
           {filters.map((item) => (
             <button
               aria-pressed={filter === item.value}
@@ -69,7 +66,7 @@ export function FeaturedListings({ listings = staticListings }: { listings?: Lis
             </p>
           )}
 
-          <article className="group relative hidden min-h-[380px] overflow-hidden rounded-3xl xl:block">
+          <article className="group ee-lift relative hidden min-h-[400px] overflow-hidden rounded-[28px] xl:block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               alt="360 degree virtual tours"
@@ -77,15 +74,15 @@ export function FeaturedListings({ listings = staticListings }: { listings?: Lis
               src="/images/interior.png"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/70 to-forest/10" />
-            <div className="relative flex h-full flex-col justify-end p-6 text-cream">
+            <div className="relative flex h-full flex-col justify-end p-7 text-cream">
               <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-cream/20 bg-cream/10 px-3 py-1 text-[11px] font-semibold backdrop-blur-md">
                 <Box className="h-3.5 w-3.5 text-gold-bright" aria-hidden="true" />
                 360°
               </span>
-              <h3 className="font-display text-[26px] font-extrabold leading-[1.05]">
+              <h3 className="font-display text-[30px] leading-[1.04]">
                 {t("tourTitleLine1")}
                 <br />
-                {t("tourTitleLine2")}
+                <span className="italic text-gold-bright">{t("tourTitleLine2")}</span>
               </h3>
               <p className="mt-2.5 max-w-[250px] text-[12.5px] leading-5 text-cream/75">{t("tourBody")}</p>
               <div className="mt-5 flex flex-wrap gap-2">

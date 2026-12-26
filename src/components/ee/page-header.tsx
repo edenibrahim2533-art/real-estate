@@ -91,18 +91,13 @@ export function PageHeader({
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-3xl">
-          {eyebrowText && (
-            <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-goldink">
-              <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-transparent to-gold" />
-              {eyebrowText}
-            </p>
-          )}
-          <h1 className="mt-1.5 font-display text-[28px] font-extrabold leading-[1.05] text-foreground sm:text-[34px]">
+          {eyebrowText && <p className="ee-kicker">{eyebrowText}</p>}
+          <h1 className="mt-3 font-display text-[32px] leading-[1.04] text-foreground sm:text-[42px]">
             {title}
           </h1>
-          {description && <p className="mt-2 text-[13.5px] leading-6 text-muted">{description}</p>}
+          {description && <p className="mt-2.5 text-[13.5px] leading-6 text-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -110,7 +105,7 @@ export function PageHeader({
       {tabs && tabs.length > 0 && (
         <nav
           aria-label="Related views"
-          className="no-scrollbar mt-5 flex gap-1 overflow-x-auto rounded-full border border-line/70 bg-card/80 p-1.5 shadow-soft backdrop-blur"
+          className="no-scrollbar mt-6 flex gap-1 overflow-x-auto rounded-full border border-line/60 bg-surface/60 p-1.5 backdrop-blur"
         >
           {tabs.map((tab) => {
             const active = tab.active ?? pathname === tab.href
@@ -153,7 +148,7 @@ export function RouteTabs({ tabs }: { tabs: Array<{ label: string; href: string 
   return (
     <nav
       aria-label="Section navigation"
-      className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full border border-line/70 bg-card/80 p-1.5 shadow-soft backdrop-blur"
+      className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full border border-line/60 bg-surface/60 p-1.5 backdrop-blur"
     >
       {tabs.map((tab) => {
         const active = best?.href === tab.href

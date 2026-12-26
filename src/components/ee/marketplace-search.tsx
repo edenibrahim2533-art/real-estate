@@ -35,10 +35,10 @@ const typeKeys: Record<string, string> = {
 }
 
 const segmentClass =
-  "flex h-[56px] items-center gap-3 rounded-2xl px-3.5 transition-colors hover:bg-surface/70 lg:rounded-full lg:border-r lg:border-line/70 lg:last-of-type:border-r-0"
+  "flex h-[58px] items-center gap-3 rounded-2xl px-4 transition-colors hover:bg-surface/60 lg:rounded-full lg:border-r lg:border-line/60 lg:last-of-type:border-r-0"
 
 const selectClass =
-  "w-full appearance-none bg-transparent pr-5 text-[13.5px] font-semibold text-foreground outline-none"
+  "w-full appearance-none bg-transparent pr-5 text-[14px] font-semibold text-foreground outline-none"
 
 export function MarketplaceSearch() {
   const { t } = useTranslation()
@@ -46,11 +46,11 @@ export function MarketplaceSearch() {
   const active = tabs.find((item) => item.key === tab) ?? tabs[0]
 
   return (
-    <div className="ee-glass rounded-[30px] p-2.5 sm:p-3">
+    <div className="ee-glass rounded-[34px] p-2.5 sm:p-3">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 pb-2.5 pt-1">
         <div
           aria-label={t("searchAriaPurpose")}
-          className="inline-flex flex-wrap gap-1 rounded-full border border-line/70 bg-surface/80 p-1"
+          className="inline-flex flex-wrap gap-1 rounded-full border border-line/60 bg-surface/60 p-1"
           role="tablist"
         >
           {tabs.map(({ key, labelKey, icon: Icon }) => (
@@ -93,17 +93,17 @@ export function MarketplaceSearch() {
 
       <form
         action="/search"
-        className="grid gap-1.5 rounded-[24px] border border-line/70 bg-card p-2 shadow-soft lg:grid-cols-[1.15fr_1fr_0.8fr_0.95fr_auto] lg:items-center lg:rounded-full lg:gap-0"
+        className="grid gap-1.5 rounded-[26px] border border-line/70 bg-card p-2 shadow-soft lg:grid-cols-[1.15fr_1fr_0.8fr_0.95fr_auto] lg:items-center lg:rounded-full lg:gap-0"
       >
         <input name="purpose" type="hidden" value={active.purpose} />
         <input name="propertyType" type="hidden" value={active.type} />
 
         <label className={segmentClass}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brandsoft text-primary">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gold/25 bg-goldsoft text-goldink">
             <MapPin className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{t("location")}</span>
+            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted">{t("location")}</span>
             <span className="relative block">
               <select aria-label={t("location")} className={selectClass} name="location" defaultValue="Addis Ababa">
                 <option>Addis Ababa</option>
@@ -122,11 +122,11 @@ export function MarketplaceSearch() {
         </label>
 
         <div className={segmentClass}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brandsoft text-primary">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gold/25 bg-goldsoft text-goldink">
             <Building2 className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{t("propertyType")}</span>
+            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted">{t("propertyType")}</span>
             <span className="block truncate text-[13.5px] font-semibold text-foreground">
               {active.type ? t(typeKeys[active.type] ?? active.type) : t("searchAnyType")}
             </span>
@@ -134,11 +134,11 @@ export function MarketplaceSearch() {
         </div>
 
         <label className={segmentClass}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brandsoft text-primary">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gold/25 bg-goldsoft text-goldink">
             <LandPlot className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{t("bedrooms")}</span>
+            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted">{t("bedrooms")}</span>
             <span className="relative block">
               <select aria-label={t("bedrooms")} className={selectClass} name="minBedrooms" defaultValue="">
                 <option value="">{t("any")}</option>
@@ -154,7 +154,7 @@ export function MarketplaceSearch() {
 
         <div className={segmentClass}>
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{t("searchPriceRange")}</span>
+            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted">{t("searchPriceRange")}</span>
             <span className="block truncate text-[13.5px] font-semibold text-foreground">{t("searchPriceRangeValue")}</span>
           </span>
         </div>

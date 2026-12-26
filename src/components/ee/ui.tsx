@@ -47,7 +47,7 @@ export function Card({
   id?: string
 }) {
   return (
-    <section className={cn("rounded-3xl border border-line/80 bg-card shadow-card", className)} id={id}>
+    <section className={cn("rounded-[28px] ee-panel", className)} id={id}>
       {children}
     </section>
   )
@@ -74,8 +74,8 @@ export function Panel({
     <Card className={className} id={id}>
       {(title || action) && (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-5 py-4">
-          <h2 className="flex items-center gap-2.5 font-display text-[15px] font-bold tracking-tight text-foreground">
-            {icon && <span className="grid h-8 w-8 place-items-center rounded-xl bg-brandsoft text-primary">{icon}</span>}
+          <h2 className="flex items-center gap-2.5 font-display text-[16px] tracking-tight text-foreground">
+            {icon && <span className="grid h-8 w-8 place-items-center rounded-full bg-goldsoft text-goldink">{icon}</span>}
             {title}
           </h2>
           {action}
@@ -102,13 +102,8 @@ export function SectionTitle({
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-4", className)}>
       <div className="max-w-2xl">
-        {eyebrow && (
-          <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-goldink">
-            <span aria-hidden="true" className="h-px w-7 bg-gradient-to-r from-transparent to-gold" />
-            {eyebrow}
-          </p>
-        )}
-        <h2 className="mt-2 font-display text-[26px] font-extrabold leading-[1.1] text-foreground sm:text-[32px]">
+        {eyebrow && <p className="ee-kicker">{eyebrow}</p>}
+        <h2 className="mt-3 font-display text-[30px] leading-[1.08] text-foreground sm:text-[38px]">
           {title}
         </h2>
         {subtitle && <p className="mt-2.5 text-sm leading-6 text-muted">{subtitle}</p>}
@@ -192,14 +187,14 @@ export function Metric({
   return (
     <div
       className={cn(
-        "ee-lift flex items-center gap-3.5 rounded-3xl border border-line/80 bg-card px-5 py-4 shadow-soft",
+        "ee-panel ee-lift flex items-center gap-3.5 rounded-[26px] px-5 py-4",
         className
       )}
     >
-      {icon && <IconBox tone={tone}>{icon}</IconBox>}
+      {icon && <IconBox tone={tone} className="rounded-full">{icon}</IconBox>}
       <div className="min-w-0">
-        <p className="truncate text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
-        <p className="tnum font-display text-[23px] font-extrabold leading-tight tracking-tight text-foreground">{value}</p>
+        <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{label}</p>
+        <p className="tnum font-display text-[26px] leading-tight tracking-tight text-foreground">{value}</p>
         {hint && <p className="text-[11px] font-semibold text-ok">{hint}</p>}
       </div>
     </div>

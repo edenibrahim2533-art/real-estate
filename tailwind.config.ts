@@ -13,7 +13,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-inter)", "var(--font-ethiopic)", "Inter", "Segoe UI", "sans-serif"],
-        display: ["var(--font-jakarta)", "var(--font-ethiopic)", "Inter", "Segoe UI", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-ethiopic)", "var(--font-inter)", "Georgia", "serif"],
         amharic: ["var(--font-ethiopic)", "Noto Sans Ethiopic", "sans-serif"],
       },
       colors: {
