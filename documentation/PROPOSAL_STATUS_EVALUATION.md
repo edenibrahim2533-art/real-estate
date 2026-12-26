@@ -1,0 +1,338 @@
+# Proposal vs Project Status — Line-by-Line Evaluation
+
+**Source document:** `Real_Estate_Proposal_Carlito` — "Real Estate Marketplace · Complete Software Development Proposal & System Requirements" (Nov 2026, 7 pages, baseline quotation retained, expanded-scope pricing TBD).
+**Evaluation date:** 26 Dec 2026
+**Evaluated against:** current `main`/`v0/phase-1-completion` tree — 124 page routes, 72 API routes, 40 tables (`src/lib/db/schema.ts`), 9 Vitest files / 63 tests, `documentation/PROJECT_STATUS.md`, `documentation/TEST_REPORT.md`.
+
+**Legend**
+
+| Symbol | Meaning |
+| --- | --- |
+| ✅ | Done — built, wired to real Postgres data, reachable in the UI |
+| 🟡 | Partial — backend or one surface exists, but the proposal line is only partly satisfied (fixture page, narrower scope, or missing sub-piece) |
+| ❌ | Not built |
+| ⛔ | Blocked — code path exists, cannot go live without an external dependency (merchant credentials, provider) |
+| ⚪ | Contractual / commercial / not code — needs client agreement or sign-off, not implementation |
+
+---
+
+## 1. Scoreboard
+
+| Section | ✅ | 🟡 | ❌ | ⛔ | ⚪ | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| Overview — "The solution includes" | 3 | 5 | 0 | 0 | 0 | 8 |
+| Objectives | 2 | 2 | 0 | 0 | 0 | 4 |
+| Functional scope 01–06 | 18 | 9 | 2 | 1 | 1 | 31 |
+| Deliverables & acceptance | 12 | 8 | 1 | 1 | 1 | 23 |
+| Phase 1 | 19 | 13 | 3 | 0 | 0 | 35 |
+| Phase 2 | 25 | 7 | 3 | 1 | 1 | 37 |
+| Phase 3 | 2 | 3 | 1 | 0 | 1 | 7 |
+| Roadmap & acceptance gates | 1 | 4 | 0 | 0 | 0 | 5 |
+| Commercial terms | 0 | 1 | 0 | 0 | 4 | 5 |
+| **Total (155 line items)** | **82 (53%)** | **52 (34%)** | **10 (6%)** | **3 (2%)** | **8 (5%)** | **155** |
+
+**Portal page reality check (page routes that read live data vs. static fixtures):**
+
+| Portal | Live | Fixture |
+| --- | --- | --- |
+| `/owner` | 4 | 15 |
+| `/admin` | 9 | 14 |
+| `/agent` | 12 | 9 |
+| `/agency` | 8 | 4 |
+| `/customer` | 5 | 7 |
+| `/tenant` | 5 | 1 |
+| **Total portal routes (93)** | **43** | **50** |
+
+The live dashboard at `/dashboard/workspace` is the real work surface (listings, moderation, KYC review, inquiries, appointments, projects + unit inventory, agent network, leads, contracts, rental, offers, notifications); much of the role portal chrome still renders demo fixtures.
+
+---
+
+## 2. Executive overview — "The solution includes"
+
+| # | Proposal line | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| A1 | Web + Android + iOS clients, one authoritative backend | 🟡 | Web + single Postgres backend complete. Mobile = Capacitor 9 shells (`android/`, `ios/`, `capacitor.config.ts`) loading hosted web; no signed APK/IPA, no store release (`documentation/MOBILE_APPS.md`). |
+| A2 | Hybrid agents (owner-managed + independent verified agents) | ✅ | APIs `/api/agents/{applications,assignments,directory,availability,checkins,dispatch,performance}`, `/api/collaborations`; wired in dashboard `agent-network-panel.tsx`; dedicated `/agent/*` and `/owner/agents` pages are still fixtures. |
+| A3 | Three phases | ✅ | Phased delivery tracked in `PROJECT_STATUS.md`; roadmap documented. |
+| A4 | Responsive marketplace **and owner portal** | 🟡 | Marketplace ✅ (DB-backed landing/search/map/detail). Owner portal: only 4 of 19 routes read live data; `/owner/properties`, `/owner/add-property`, `/owner/agents`, `/owner/verification`, `/owner/finance/*` render fixtures. Live capability sits in `/dashboard/workspace`. |
+| A5 | Centralized administration and verification | 🟡 | Moderation queue, KYC review, Carta flag all live inside `/dashboard/workspace`; 9 of 23 `/admin/*` pages live (`commissions, contracts, messages, payments, rentals, reports, reviews, settings, subscriptions`), 14 still fixture (incl. `/admin/moderation`, `/admin/offers`). |
+| A6 | Sales, rentals, payments and commissions | 🟡 | Offers, reservations, leases, rental payments (mark-paid + receipts), wallet, commission split engine all built and live; real gateway checkout blocked. |
+| A7 | Dashboards, reports and notifications | 🟡 | Role dashboards + `/api/reports` (JSON + CSV) live; notifications are in-app only (no email/SMS/push); header bell links to fixture `/customer/notifications`. |
+| A8 | Owner approval and hybrid agents | ✅ | `agent_applications` → approve/reject via `PATCH /api/agents/applications/[id]`; assignments scoped to approved agents. |
+
+---
+
+## 3. Objectives
+
+| # | Proposal line | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| B1 | Property discovery — verified listings, search and maps | ✅ | `listPublishedListings()` (`src/lib/catalogue.ts`) → `/search`, `/map` (MapLibre), `/properties/[id]`; only `published` rows public. |
+| B2 | Controlled agents | ✅ | Approval-gated representation, owner/agency approval, cross-company collaborations (`collaborations` API). |
+| B3 | Customer workflows — inquiries, viewings and offers | 🟡 | Live APIs `/api/inquiries`, `/api/appointments`, `/api/offers` wired into property page `agent-panel.tsx`; `/customer/offers`, `/customer/viewings`, `/customer/leads` are fixture pages. |
+| B4 | Commercial operations — transactions and commissions | 🟡 | Wallet ledger, commission splits, settlements live; no live money movement. |
+
+---
+
+## 4. Functional scope (6 areas)
+
+### 01 — Owner & agent control
+
+| # | Proposal line | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| C1 | Owner/company-managed agents | ✅ | Agents directory + owner-scoped assignments (`/api/agents/assignments`, `agent_ops`). |
+| C2 | Verified independent/freelance agents who apply to represent properties | ✅ | `/api/agents/applications` + dashboard panel. |
+| C3 | Explicit owner/company approval required | ✅ | Application decision endpoint; assignments only after approval. |
+| C4 | Multi-agent representation | ✅ | Multiple assignments per property supported. |
+| C5 | Cross-company deal collaboration | ✅ | `/api/collaborations` + panel. |
+
+### 02 — Property marketplace
+
+| # | Proposal line | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| C6 | Strict KYC verification | ✅ | `/api/kyc` submit + dashboard review; statuses gate agent activity. |
+| C7 | Title (Carta) verification | 🟡 | Moderator-set `cartaVerified` flag only; no registry/Carta lookup integration. |
+| C8 | Duplicate-listing detection | ✅ | `src/lib/listing-fingerprint.ts` on create/update. |
+| C9 | Automated 14/30-day listing freshness timers | 🟡 | Timer exists but on a 90-day proof-of-life cycle (`proofOfLifeDueAt = +90d`, daily cron) — not the 14/30-day windows named in the proposal. |
+| C10 | "Proof-of-life" timers | ✅ | `flagStaleListings()` + `/api/cron/proof-of-life` (recheck in 7 days, owner notification, audit), scheduled in `vercel.json`. |
+| C11 | Map-first discovery | ✅ | `/map` — MapLibre + published listings + filters. |
+| C12 | Full Amharic/English bilingual UX | 🟡 | 546/546 keys EN+AM, parity test; public chrome, landing, search, map, indexes localized. Detail pages (`/properties/[id]`, `/projects/*`, `/agents/[id]` etc.) still English fixture copy. |
+| C13 | Ethiopian calendar compatibility | ✅ | `formatEthiopianDate()` (`src/lib/format.ts`) used on public surfaces. |
+| C14 | Ethiopian address compatibility | ❌ | Only free-text `{ city, subcity, neighborhood }`. No kebele/woreda, no Ethiopian address formatter/validation. |
+| C15 | ETB/USD toggles | 🟡 | Both currencies displayed on listings; header renders `ETB / USD` as a static `<span>` — not an interactive toggle/display preference. |
+| C16 | Real-time agent availability | ✅ | `/agent/availability` live (`/api/agents/availability`). |
+| C17 | Proximity-based automated/manual viewing dispatch | ✅ | `/agent/dispatch`, `planDispatch()` proximity ranking (distance, area, check-in freshness, score). |
+| C18 | Timed fallback routing | 🟡 | `planDispatch()` emits a timed escalation plan (next candidate after N minutes); escalation is advisory, not auto-scheduled. |
+| C19 | GPS site check-in | ✅ | `/api/agents/checkins` + `lastCheckInAt`; live panel. |
+| C20 | In-app masked chat | ✅ | `/api/conversations` + live chat panels. |
+| C21 | In-app masked calls | ✅ | `/api/calls` + `[id]` signalling, `call-panel.tsx` (WebRTC, STUN; TURN optional). |
+| C22 | End-to-end CRM | ✅ | Leads pipeline `/api/leads` + `leads-panel.tsx` (stage, value, notes, delete). |
+| C23 | Tamper-proof lead attribution | 🟡 | Referral codes captured at signup (`referredByCode` + `referral_events`) and audit is hash-chained; but `leads` rows carry only a free `source` string — no per-lead agent/referral attribution link. |
+
+### 04 — Sales, rentals & payments
+
+| # | Proposal line | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| C24 | Native Ethiopian gateways — Telebirr, CBE Birr, Chapa / SantimPay | ⛔ | Adapters + credentials vault (`/admin/payments`, AES-256-GCM, `payment-providers.ts`, `payments.ts`) built; intents stay `blocked` until real merchant credentials are entered. Fail-closed, no fake paid state. |
+| C25 | Reservation Holding Wallet | 🟡 | `wallets`/`wallet_transactions` ledger with atomic advisory-locked movements, unit holds (1–168 h, `expireReservations()` cron), reservation → contract/payment chain; funding via gateway is blocked. |
+| C26 | Automated multi-party commission splitting (owner, listing agent, buyer agent, platform) | 🟡 | `splitAmount()` largest-remainder engine, configurable `parties[]`, `settleCommissionSplit()` credits each wallet once; defaults are owner / listing agent / agency / platform (no buyer-agent default), triggered via `/api/commissions` rather than auto on sale, and single-shot (not milestone-based). |
+
+### 05 — Referrals & commissions
+
+| # | Proposal line | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| C27 | Unique agent IDs and referral links | ✅ | Per-agent `referrals.code`, `/register?ref=CODE` consumption, clicks/signups/conversions + `referral_events`. |
+| C28 | Tamper-proof CRM attribution | 🟡 | Same gap as C23: signup-level attribution exists, lead-level attribution does not. |
+
+### 06 — Administration & reports
+
+| # | Proposal line | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| C29 | Low-bandwidth / offline resilience | 🟡 | PWA manifest + `public/sw.js` + `pwa-register.tsx`; no documented offline data/queue strategy or throttled-network test evidence. |
+| C30 | Enterprise security — RBAC, MFA, immutable audit trails | ✅ | Role guards per portal + per-route `requireApiUser`; TOTP MFA + recovery codes; hash-chained `audit_logs` with verify + `db:rechain-audit`; CSP nonce middleware; rate limiting. |
+| C31 | 100% client IP & source code ownership | ⚪ | Code lives in the client GitHub org (`mibraeden84-4539s-projects`). IP assignment is contractual, not verifiable in code. |
+| C32 | Measurable SLAs (≥ 99.5% uptime) | ❌ | No uptime monitoring, status page, or SLA reporting set up. |
+
+---
+
+## 5. Deliverables & acceptance
+
+| # | Proposal deliverable | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| D1 | Public website | ✅ | Landing, `/search`, `/map`, `/properties/[id]`, `/saved`, `/agents`, `/agencies`, `/developers` DB-backed; bilingual public chrome. |
+| D2 | Owner & agent portals — approvals, assignments, lead and commission dashboards | 🟡 | Agent side strong (12 live routes incl. availability, dispatch, finance/*, reports, subscription, credits); owner side thin (4/19 live). Functionality reachable through `/dashboard/workspace`. |
+| D3 | Android & iOS apps — discovery, favorites, inquiries, appointments, offers | 🟡 | Capacitor shells only; native builds/signing/deep-link verification outstanding (`MOBILE_APPS.md`); `/mobile` showcase exists. |
+| D4 | Admin & backend — secure API, DB, admin, KYC/Carta, RBAC, MFA, audit | 🟡 | Backend/security complete; admin UI partly fixture (14/23 pages). |
+| D5 | Custom build — business rules, dispatch, CRM, wallet, commission engine | ✅ | All five exist as Postgres-backed modules. |
+| D6 | Reusable components — UI templates, maps, video, gateway SDKs | ✅ | shadcn UI kit, MapLibre map/search, 360°/video media viewers, `storage.ts` streaming, gateway adapter layer. |
+| D7 | Business modules — referrals | ✅ | See C27. |
+| D8 | Business modules — sales | ✅ | Offers, reservations, sale contracts, commissions. |
+| D9 | Business modules — rentals | ✅ | Leases, schedule, payments, receipts, renewals, reminders. |
+| D10 | Business modules — payments | ⛔ | See C24. |
+| D11 | Business modules — notifications | 🟡 | In-app notifications only. |
+| D12 | Business modules — reporting | ✅ | `/api/reports` with role scoping + CSV exports; `/admin/reports` live. |
+| D13 | Business modules — off-plan portal | 🟡 | Project CRUD + unit inventory live in dashboard (`projects-panel.tsx`, `unit-inventory.tsx`, `/api/projects`, `/api/units`); public `/projects/*` (7 routes) still fixtures. |
+| D14 | Business modules — tours | ✅ | 360° panoramas + video walkthroughs (media manager, viewers) + live co-touring. |
+| D15 | Business modules — e-contracts | 🟡 | Full state machine + PDF + signature (drawn / OTP), but only sale contracts (from reservations); no agency-mandate or lease contract types; production OTP delivery blocked without provider. |
+| D16 | Business modules — valuation | ✅ | `valuation.ts` + `/tenant/market-intelligence` + `/owner/intelligence` + valuation APIs. |
+| D17 | Business modules — tenant maintenance | ⚪ | Proposal lists it; the project removed the maintenance portal at client instruction (`AGENTS.md` scope boundary). Needs written confirmation against this proposal. |
+| D18 | Handover — IP & source ownership | 🟡 | Source and CI in client org; formal handover/sign-off not recorded. |
+| D19 | Handover — deployment configuration | ✅ | `documentation/DEPLOYMENT_GUIDE.md`, `vercel.json` crons, env inventory, `scripts/migrate.ts`. |
+| D20 | Handover — technical notes | ✅ | `documentation/` — architecture, API, schema, security, run, user manual, handover report. |
+| D21 | Handover — testing | ✅ | 63 tests / 9 files, CI (`typecheck + test + build`), `TEST_REPORT.md`, API smoke script. |
+| D22 | Handover — training | ❌ | No training materials/session recorded (user manual exists; no walkthrough/agenda). |
+| D23 | Acceptance — per-phase demo, agreed test cases, documented approval | 🟡 | Internal evidence exists (`TEST_REPORT.md`); no client acceptance record per phase. |
+
+---
+
+## 6. Phase 1 — Marketplace Foundation (gate: Week 06, staging acceptance)
+
+| # | Phase 1 item | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| E1 | 01 Search, filters, property pages, map-first discovery, inquiries | ✅ | DB-backed; inquiries wired from property page. |
+| E2 | 01 Bilingual UX | 🟡 | 546 keys; public index localized, detail pages English. |
+| E3 | 01 Ethiopian calendar | ✅ | `formatEthiopianDate`. |
+| E4 | 01 Ethiopian address | ❌ | Free-text only. |
+| E5 | 01 ETB / USD | 🟡 | Display only, no toggle. |
+| E6 | 02 Owner accounts & profiles | 🟡 | Auth/register/profile API live; `/owner/*` profile screens fixture. |
+| E7 | 02 Owner KYC verification | ✅ | `/api/kyc` submission lives in dashboard client. |
+| E8 | 02 Carta verification | 🟡 | Moderator flag only. |
+| E9 | 02 Owner dashboards | 🟡 | Live dashboard exists; `/owner` is fixture. |
+| E10 | 03 Property management | 🟡 | Create/edit/media/moderation live in `/dashboard/workspace`; `/owner/add-property`, `/owner/properties` fixture. |
+| E11 | 04 Owner/company-managed agents | ✅ | Assignments API + panel. |
+| E12 | 04 Verified independent agents with explicit owner approval | ✅ | Applications + decision. |
+| E13 | 04 Assignments & permissions | ✅ | Scoped assignment endpoints. |
+| E14 | 04 Multi-agent & cross-company collaboration | ✅ | `/api/collaborations`. |
+| E15 | 05 Web browsing & discovery | ✅ | Public site live. |
+| E16 | 05 Android / iOS browsing | 🟡 | Capacitor shells, unbuilt. |
+| E17 | 05 Favorites | ✅ | `/api/favorites`, `/saved`; guest list merges on sign-in (`/customer/favorites` page is fixture). |
+| E18 | 05 Viewing requests | ✅ | `/api/appointments`, property panel, dashboard appointments panel. |
+| E19 | 05 Notifications | 🟡 | In-app only; header bell → fixture page. |
+| E20 | 05 Basic CRM | ✅ | Leads panel. |
+| E21 | 06 Moderation | ✅ | Approve/reject/feature in dashboard; audit-logged. |
+| E22 | 06 RBAC | ✅ | Portal guards + per-route authorization. |
+| E23 | 06 MFA | ✅ | TOTP + recovery codes. |
+| E24 | 06 Secure APIs | ✅ | AuthZ per route, validation, rate limiting, CSP nonce. |
+| E25 | 06 Immutable audit logs | ✅ | Hash chain + verifier + tests. |
+| E26 | 06 Backups | 🟡 | Neon PITR noted in docs; restore drill not performed/documented. |
+| E27 | 06 Low-bandwidth / offline resilience | 🟡 | PWA SW + manifest; no offline measurement. |
+| E28 | Developer & Off-Plan Project Portal | 🟡 | Project CRUD + unit inventory live in dashboard; public `/projects/*` fixture. |
+| E29 | Unit-level floor/block inventory matrices | 🟡 | `units.{block,floor,unitNumber,status,priceEtb}` + dashboard inventory grid; public `/projects/[slug]/units` fixture. |
+| E30 | Construction progress timelines | ❌ | No schema/model; `/projects/[slug]/progress` is static fixture. |
+| E31 | Installment calculators | ❌ | Only an `installment` financing label on offers; no calculator. |
+| E32 | 360° virtual tours | ✅ | Panorama upload + viewer. |
+| E33 | Short-form video walkthroughs | ✅ | Video + poster upload (MP4/WebM ≤ 60 MB, Range streaming) + viewer. |
+| E34 | In-app Live Video Co-Touring | ✅ | Co-tour panel + call signalling (`/customer/cotour`, `/agency/cotour`). |
+| E35 | Phase 1 gate — working marketplace + hybrid agent workflows accepted in staging | 🟡 | Core is built and testable in `/dashboard/workspace`, but owner/agent portal screens are partly fixture and there is no staging acceptance record. |
+
+---
+
+## 7. Phase 2 — Advanced Marketplace (Scale & Finance)
+
+| # | Phase 2 item | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| F1 | 07 Referral links | ✅ | `/register?ref=`, `/api/referrals`, event tracking. |
+| F2 | 07 Tamper-proof lead attribution | 🟡 | Signup-level only (see C23). |
+| F3 | 07 Assignment history & performance | ✅ | `/api/agents/performance`, score helpers, agent reports page live. |
+| F4 | 07 Real-time availability | ✅ | `/api/agents/availability`, `/agent/availability` live. |
+| F5 | 07 Proximity dispatch | ✅ | `/api/agents/dispatch`, `planDispatch()`. |
+| F6 | 07 Timed fallback | 🟡 | Advisory plan only (see C18). |
+| F7 | 07 GPS site check-in | ✅ | `/api/agents/checkins`. |
+| F8 | 08 Offers | ✅ | `/api/offers` + panels; some portal pages fixture. |
+| F9 | 08 Reservations | ✅ | `/api/reservations` + `/customer/reservations`, `/agent|owner/finance/reservations` live. |
+| F10 | 09 Lease dates & deposits | ✅ | `leases` schema + `/api/leases`. |
+| F11 | 09 Rental schedules | ✅ | `rental-schedule.ts` generates instalments from lease terms. |
+| F12 | 09 Renewals | ✅ | `requestRenewal` / `renewLease`. |
+| F13 | 09 Reminders | ✅ | `leaseReminders` cron + notifications. |
+| F14 | 10 Telebirr, CBE Birr, Chapa/SantimPay | ⛔ | Blocked on merchant credentials. |
+| F15 | 10 Reservation holding wallet | 🟡 | Ledger + holds live; funding blocked. |
+| F16 | 10 Verified payments | 🟡 | Idempotent intents + HMAC-SHA256 webhook verification fail-closed; never issued a real paid state. |
+| F17 | 10 Milestone-based four-party commission splitting | 🟡 | Four-ish configurable parties + wallet settlement; single-shot, manually triggered. |
+| F18 | 11 Lead pipeline | ✅ | `/api/leads` + panel. |
+| F19 | 11 Dashboards & metrics | ✅ | `/api/reports` + role dashboards + `/admin/reports`, `/agent/reports`, `/owner/intelligence`. |
+| F20 | 11 Exports | ✅ | CSV export in `/api/reports` (`listings.csv`, `leads.csv`, `leases.csv`). |
+| F21 | 11 Agency subscriptions | ✅ | `/api/subscriptions`, `/admin/subscriptions` live, agency plans. |
+| F22 | 11 Featured boosts | ✅ | `/api/boosts` + expiry cron. |
+| F23 | 11 SuperAgent badges | ✅ | `/api/badges` + scoring. |
+| F24 | 11 Lead credits | ✅ | `/api/credits`, `/agent/credits` live. |
+| F25 | 12 Moderated ratings | ✅ | `/api/reviews` moderation + `/admin/reviews` live. |
+| F26 | 12 Email notifications | ❌ | No email provider wired (password-reset link returned in dev only). |
+| F27 | 12 SMS notifications | ❌ | No SMS provider wired. |
+| F28 | 12 Push notifications | ❌ | No push service (web-push/APNs/FCM) — in-app only. |
+| F29 | 12 Masked in-app chat | ✅ | Conversations API + live panels. |
+| F30 | 12 Masked in-app calls | ✅ | Call signalling + WebRTC overlay. |
+| F31 | 12 Live video co-touring | ✅ | Co-tour flow. |
+| F32 | Bilingual OTP / e-signature contracts (agency mandates, offers, leases) | 🟡 | Sale contracts complete (state machine, PDF, drawn/OTP signature); mandate & lease contract types missing; contract PDF is English-only; production OTP blocked. |
+| F33 | Price-per-sqm valuation engine | ✅ | `valuation.ts` / `valuation-math.ts` + UI. |
+| F34 | Rental yield engine | ✅ | `rentalYield()` + market-intelligence table. |
+| F35 | Post-lease tenant & maintenance portal | ⚪ | Tenant portal partly live (lease, payments, messages, market intelligence); maintenance screens removed by client instruction — confirm vs. this proposal. |
+| F36 | Monetization tiers | ✅ | Subscriptions, boosts, badges, credits all live. |
+| F37 | Phase 2 QA & approval | 🟡 | Internal tests/CI pass; no client approval record. |
+
+---
+
+## 8. Phase 3 — Intelligence & handover
+
+| # | Phase 3 item | Status | Evidence / notes |
+| --- | --- | --- | --- |
+| G1 | Price-per-sqm valuation | ✅ | Built (see F33). |
+| G2 | Rental yield analytics | ✅ | Built (see F34). |
+| G3 | Post-lease tenant / maintenance portal | ⚪ | See F35. |
+| G4 | Final testing | 🟡 | 63 tests + CI green; no UAT session evidence. |
+| G5 | Deployment | ✅ | Vercel + Neon config, crons, migration script, deployment guide. |
+| G6 | Training | ❌ | Not produced/delivered. |
+| G7 | Handover | 🟡 | Documentation package exists; formal sign-off/acceptance record missing. |
+
+---
+
+## 9. Roadmap & acceptance gates
+
+| # | Proposal line | Status | Notes |
+| --- | --- | --- | --- |
+| H1 | Requirements & architecture | ✅ | Architecture, API, schema, security docs in `documentation/`. |
+| H2 | Phase 1 QA | 🟡 | Automated tests present; no phase QA sign-off. |
+| H3 | Phase 2 QA & approval | 🟡 | Same. |
+| H4 | Phase 3 UAT / deployment / handover | 🟡 | Deployment done; UAT and handover sign-off outstanding. |
+| H5 | Client demonstration + agreed test cases + documented approval per phase | 🟡 | Not recorded. |
+
+---
+
+## 10. Commercial terms (not code)
+
+| # | Proposal term | Status | Notes |
+| --- | --- | --- | --- |
+| I1 | Baseline Phase 1: 50,000 ETB implementation + 40,000 ETB/yr support (90,000 ETB first year) | ⚪ | Commercial; out of code scope. |
+| I2 | Payment milestones 30 / 25 / 15 / 10 / 20% | ⚪ | Commercial. |
+| I3 | Hosting — cloud or on-premises | 🟡 | Cloud (Vercel + Neon) configured and documented; on-prem option not packaged. |
+| I4 | Third-party fees excluded (hosting, SMS, maps, gateway, domain) | ⚪ | Commercial. |
+| I5 | Expanded scope (Phase 1 apps/KYC/off-plan; Phase 2 dispatch, wallet, contracts, B2B; Phase 3 valuation/tenant portal) — price TBD | ⚪ | **Open business risk:** most of Phase 2 and Phase 3 scope is already built while its pricing is still "pending approval". |
+
+---
+
+## 11. What is genuinely done (highlights)
+
+- One authoritative Postgres backend: 40 tables, 72 API routes, role-based authorization checked per route, validation, rate limiting.
+- Verified-only publication pipeline: draft → pending review → published, with duplicate-listing fingerprint, proof-of-life cron, hash-chained audit trail and CSP nonce middleware.
+- Hybrid agent lifecycle: apply → owner/admin approval → assignment → availability → proximity dispatch → timed fallback plan → GPS check-in → performance score → referrals.
+- Rental & finance modules: leases → schedule → payments/receipts → reminders → renewals; reservations with unit holds; wallet ledger; configurable commission split and settlement.
+- Phase 2/3 intelligence: e-contracts with PDF + signature, 360°/video tours, live co-touring, masked chat & calls, valuation, rental yield, monetisation (subscriptions, boosts, badges, credits), reviews, reports with CSV export.
+- Quality gates: 63 tests / 9 files, CI (typecheck, test, build), test report and 11 handover documents in `documentation/`.
+
+## 12. What is not done — prioritized gap list
+
+**P1 — blocks Phase 1 acceptance**
+1. **Owner portal is still fixture-driven** (15 of 19 routes) — `/owner/properties`, `/owner/add-property`, `/owner/finance/*`, `/owner/verification`, `/owner/agents`, `/owner/approvals`. The live capability exists in `/dashboard/workspace`; the portal the proposal names does not surface it.
+2. **Admin screens still fixture** — `/admin/moderation`, `/admin/offers`, `/admin/listings`, `/admin/approvals`, `/admin/leads`, `/admin/notifications`, `/admin/security`, plus the `/admin` overview and people pages (`/admin/owners`, `/admin/agents`, `/admin/agencies`, `/admin/developers`, `/admin/customers`, `/admin/appointments`).
+3. **Customer pages still fixture** — `/customer/notifications` (linked from header bell), `/customer/offers`, `/customer/viewings`, `/customer/favorites`, `/customer/transactions`, `/customer/leads`.
+4. **Agent pages still fixture** — `/agent/applications`, `/agent/approvals`, `/agent/collaborations`, `/agent/offers`, `/agent/viewings`, `/agent/leads`, `/agent/properties`, `/agent/page`.
+5. **Public project/off-plan pages still fixture** — all 7 `/projects/*` routes; profiles (`/agents/[id]`, `/agencies/[id]`, `/developers/[id]`) English fixture copy.
+6. **Construction progress timelines** — no data model.
+7. **Installment calculators** — not built.
+8. **Android / iOS** — shells only; no signed builds, no store listings.
+9. **Staging acceptance & client sign-off** for the Phase 1 gate — not recorded.
+
+**P2 — required by Phase 2, not deliverable yet**
+10. Payment gateways live (Telebirr, CBE Birr, Chapa/SantimPay) — adapter/credentials vault ready, needs merchant accounts.
+11. Email, SMS and push notification providers.
+12. Contract types: agency mandates and lease e-contracts (only sale contracts exist); production OTP delivery.
+13. Milestone-based four-party commission splitting and buyer-agent default party; auto-trigger on sale rather than manual `/api/commissions`.
+14. Lead-level attribution (`leads` needs agent/referral linkage; currently signup-level only).
+15. Automatic timed fallback escalation (currently an advisory dispatch plan).
+
+**P3 — polish / compatibility / assurance**
+16. Ethiopian address support (kebele/woreda, structured address).
+17. ETB/USD toggle (currently a static label).
+18. 14/30-day listing freshness windows (currently a 90-day proof-of-life cycle).
+19. Bilingual translation of long-form detail pages.
+20. Backups restore drill documented; uptime monitoring/SLA reporting (≥ 99.5%).
+21. Training package.
+22. On-premises hosting packaging (if the client selects that option).
+
+**Conflicts to settle with the client**
+- **Maintenance portal:** this proposal lists a "Post-Lease Tenant & Maintenance Portal" (Phase 2/3 and Deliverables); the project removed maintenance at the client's earlier instruction. Confirm in writing which version governs.
+- **Expanded-scope pricing:** Phase 2 and most of Phase 3 are built, but the proposal still shows that scope's price as TBD.
+
+## 13. Bottom line
+
+Against the 155 proposal line items: **82 delivered (53%)**, **52 partial (34%)**, **10 not built (6%)**, **3 blocked on external credentials (2%)**, **8 contractual (5%)**.
+
+The **backend and business logic are effectively complete across all three phases**; the shortfall is concentrated in two places: (a) the **role-portal UI** — owner/admin/customer/agent pages that still render fixtures although the live APIs behind them exist, and (b) **external-provider and handover items** — payment gateways, email/SMS/push, mobile store builds, training, acceptance sign-offs, SLA monitoring. Phase 1 is functionally complete but not acceptance-ready until the owner-portal screens are wired to live data and the off-plan extras (progress timelines, installment calculator, public project pages) are addressed.
