@@ -1,9 +1,11 @@
 "use client"
 
 import { useState } from "react"
+import { Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "@/i18n-context"
 import { useMarketplace } from "@/context/marketplace-context"
 import { apiSend } from "@/lib/api"
+import { UnitInventory } from "@/components/dashboard/unit-inventory"
 import { formatPrice } from "@/lib/format"
 import type { DeveloperProject } from "@/lib/data-store"
 
@@ -272,15 +274,16 @@ export function ProjectsPanel({ projects, developerName, onChanged }: ProjectsPa
                   </div>
                   <h3 className="mt-2 text-base font-bold text-secondary">{project.name}</h3>
                   <p className="mt-1 text-xs text-muted">{project.location.neighborhood}, {project.location.subcity}</p>
-                  <p className="mt-2 text-sm font-extrabold text-primary">{formatPrice(project.priceFromEtb)} {t("perMonthShort")}</p>
+                  <p className="mt-2 text-sm font-extrabold text-primary">From {formatPrice(project.priceFromEtb)}</p>
                   <p className="mt-1 line-clamp-2 text-xs text-slate-600">{project.description}</p>
                 </div>
+                <UnitInventory project={project} token={token ?? null} onChanged={onChanged} />
                 <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
                   <button type="button" onClick={() => startEdit(project)} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-bold text-secondary transition-colors hover:border-primary hover:text-primary">
-                    <span className="h-3.5 w-3.5">✎</span> {t("edit")}
+                    <Pencil className="h-3.5 w-3.5" /> {t("edit")}
                   </button>
                   <button type="button" onClick={() => handleDelete(project)} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:border-rose-200">
-                    <span className="h-3.5 w-3.5">🗑</span> {t("delete")}
+                    <Trash2 className="h-3.5 w-3.5" /> {t("delete")}
                   </button>
                 </div>
               </article>

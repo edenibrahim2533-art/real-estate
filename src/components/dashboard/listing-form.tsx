@@ -30,6 +30,7 @@ interface ListingFormProps {
 export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
   const { t } = useTranslation()
   const { user, token } = useMarketplace()
+  const isAdmin = user?.role === "admin"
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -340,25 +341,32 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
         </label>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className={`flex items-center gap-2 ${isAdmin ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`}>
             <input
               type="checkbox"
               checked={featured}
+              disabled={!isAdmin}
               onChange={(e) => setFeatured(e.target.checked)}
               className="rounded border-border text-primary focus:ring-primary"
             />
             <span className="text-sm text-secondary">{t("featuredLabel")}</span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className={`flex items-center gap-2 ${isAdmin ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`}>
             <input
               type="checkbox"
               checked={cartaVerified}
+              disabled={!isAdmin}
               onChange={(e) => setCartaVerified(e.target.checked)}
               className="rounded border-border text-primary focus:ring-primary"
             />
             <span className="text-sm text-secondary">{t("cartaVerifiedLabel")}</span>
           </label>
         </div>
+        {!isAdmin && (
+          <p className="text-[11px] leading-5 text-muted">
+            Featured placement and Carta verification are applied by EthioEstate moderators after review.
+          </p>
+        )}
 
         <label className="block">
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">

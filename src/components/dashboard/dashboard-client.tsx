@@ -26,6 +26,8 @@ import {
 import type { LucideIcon } from "lucide-react"
 import { ListingForm } from "@/components/dashboard/listing-form"
 import { ProjectsPanel } from "@/components/dashboard/projects-panel"
+import { LeadsPanel } from "@/components/dashboard/leads-panel"
+import { AgentNetworkPanel } from "@/components/dashboard/agent-network-panel"
 import { useTranslation } from "@/i18n-context"
 import { useMarketplace } from "@/context/marketplace-context"
 import { apiGet, apiSend } from "@/lib/api"
@@ -51,6 +53,8 @@ const TAB_LABELS: Record<string, string> = {
   appointments: "tabAppointments",
   kyc: "tabKyc",
   projects: "tabProjects",
+  leads: "tabLeads",
+  network: "tabNetwork",
   audit: "tabAudit",
 }
 
@@ -359,17 +363,17 @@ export function DashboardClient() {
       case "admin":
         return ["overview", "moderation", "kycReview", "inquiries", "audit"]
       case "developer":
-        return ["overview", "listings", "projects", "inquiries", "kyc"]
+        return ["overview", "listings", "projects", "inquiries", "leads", "network", "kyc"]
       case "owner":
       case "agent":
-        return ["overview", "listings", "inquiries", "appointments", "kyc"]
+        return ["overview", "listings", "inquiries", "appointments", "leads", "network", "kyc"]
       default:
         return ["overview", "inquiries", "appointments", "kyc"]
     }
   }, [user])
 
   const loadData = useCallback(async () => {
-    if (!token || !user) return
+    if (!user) return
     setDataLoading(true)
     setLoadError(false)
     try {
@@ -377,14 +381,14 @@ export function DashboardClient() {
 
       if (user.role === "owner" || user.role === "agent" || user.role === "developer") {
         requests.push(
-          apiGet<{ properties: Property[] }>("/api/properties?mine=1&limit=200", token).then((data) =>
+          apiGet<{ properties: Property[] }>("/api/properties?mine=1&limit=200", token ?? undefined).then((data) =>
             setMyListings(data.properties)
           )
         )
       }
       if (user.role === "admin") {
         requests.push(
-          apiGet<{ properties: Property[] }>("/api/properties?status=all&limit=200", token).then((data) =>
+          apiGet<{ properties: Property[] }>("/api/properties?status=all&limit=200", token ?? undefined).then((data) =>
             setAllListings(data.properties)
           )
         )
@@ -398,23 +402,23 @@ export function DashboardClient() {
       }
 
       requests.push(
-        apiGet<{ inquiries: Inquiry[] }>("/api/inquiries", token).then((data) => setInquiries(data.inquiries))
+        apiGet<{ inquiries: Inquiry[] }>("/api/inquiries", token ?? undefined).then((data) => setInquiries(data.inquiries))
       )
       requests.push(
-        apiGet<{ appointments: Appointment[] }>("/api/appointments", token).then((data) =>
+        apiGet<{ appointments: Appointment[] }>("/api/appointments", token ?? undefined).then((data) =>
           setAppointments(data.appointments)
         )
       )
       requests.push(
-        apiGet<{ notifications: NotificationItem[] }>("/api/notifications", token).then((data) =>
+        apiGet<{ notifications: NotificationItem[] }>("/api/notifications", token ?? undefined).then((data) =>
           setNotifications(data.notifications)
         )
       )
       requests.push(
-        apiGet<{ submissions: KycSubmission[] }>("/api/kyc", token).then((data) => setKycSubs(data.submissions))
+        apiGet<{ submissions: KycSubmission[] }>("/api/kyc", token ?? undefined).then((data) => setKycSubs(data.submissions))
       )
       if (user.role === "admin") {
-        requests.push(apiGet<{ logs: AuditItem[] }>("/api/audit", token).then((data) => setAuditLogs(data.logs)))
+        requests.push(apiGet<{ logs: AuditItem[] }>("/api/audit", token ?? undefined).then((data) => setAuditLogs(data.logs)))
       }
 
       await Promise.all(requests)
@@ -426,7 +430,7 @@ export function DashboardClient() {
   }, [token, user])
 
   useEffect(() => {
-    if (authReady && token && user) loadData()
+    if (authReady && user) loadData()
   }, [authReady, token, user, loadData])
 
   useEffect(() => {
@@ -451,6 +455,16 @@ export function DashboardClient() {
     setShowForm(false)
     setEditing(null)
     loadData()
+  }
+
+  const confirmAvailability = async (property: Property) => {
+    try {
+      await apiSend(`/api/properties/${property.id}/proof-of-life`, "POST", {}, token ?? undefined)
+      toast.success(t("availabilityConfirmed"))
+      loadData()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("saveFailed"))
+    }
   }
 
   const handleDelete = async (property: Property) => {
@@ -886,6 +900,20 @@ export function DashboardClient() {
                           </p>
                         </div>
                       </div>
+                      {property.status === "published" &&
+                        property.proofOfLifeDueAt &&
+                        property.proofOfLifeDueAt < new Date().toISOString() && (
+                          <div className="mx-4 mb-2 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {t("proofOfLifeDue")}
+                            <button
+                              type="button"
+                              onClick={() => confirmAvailability(property)}
+                              className="ml-auto rounded-full bg-white px-2.5 py-1 font-bold text-amber-800"
+                            >
+                              {t("confirmAvailable")}
+                            </button>
+                          </div>
+                        )}
                       <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
                         <button
                           type="button"
@@ -1068,6 +1096,18 @@ export function DashboardClient() {
         {tab === "projects" && user.role === "developer" && (
           <ProjectsPanel projects={projects} developerName={user.agency || user.name} onChanged={loadData} />
         )}
+
+        {/* -------------------------------- Leads ------------------------------ */}
+        {tab === "leads" && user && (
+          <LeadsPanel
+            user={user}
+            token={token}
+            properties={user.role === "admin" ? allListings : myListings}
+          />
+        )}
+
+        {/* ---------------------------- Agent network -------------------------- */}
+        {tab === "network" && user && <AgentNetworkPanel user={user} token={token} properties={myListings} />}
 
         {/* ------------------------------ Moderation --------------------------- */}
         {tab === "moderation" && (

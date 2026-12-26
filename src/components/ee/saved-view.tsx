@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import { ListingCard } from "@/components/ee/listing-card"
 import { Card, Panel, Pill } from "@/components/ee/ui"
 import { useMarketplace } from "@/context/marketplace-context"
-import { listings, savedSearches } from "@/lib/ee-data"
+import { listings as staticListings, savedSearches, type Listing } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
 const tabs = [
@@ -18,7 +18,7 @@ const tabs = [
 
 type TabKey = (typeof tabs)[number]["key"]
 
-export function SavedView() {
+export function SavedView({ listings = staticListings }: { listings?: Listing[] }) {
   const { favorites, toggleFavorite } = useMarketplace()
   const [tab, setTab] = useState<TabKey>("all")
   const [alerting, setAlerting] = useState<string[]>(() =>

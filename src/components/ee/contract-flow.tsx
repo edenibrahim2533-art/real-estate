@@ -47,7 +47,7 @@ const etb = (value: number) => `ETB ${value.toLocaleString("en-US")}`
 type OtpTicket = { phoneMasked: string; demoCode: string; expiresAt: number }
 
 export function ContractFlow({ initial }: { initial: ContractView }) {
-  const { token, login } = useMarketplace()
+  const { user, token, login } = useMarketplace()
   const [contract, setContract] = useState<ContractView>(initial)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState("")
@@ -98,7 +98,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
           .join(":")
 
   const request = async (action: string, payload: Record<string, unknown> = {}) => {
-    if (!token) {
+    if (!user) {
       setAuthOpen(true)
       return null
     }
@@ -107,7 +107,10 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
     try {
       const response = await fetch(`/api/contracts/${contract.id}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ action, ...payload }),
       })
       const body = await response.json().catch(() => ({}))
@@ -181,7 +184,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
   }
 
   const download = async (docId: string) => {
-    if (!token) {
+    if (!user) {
       setAuthOpen(true)
       return
     }
@@ -189,7 +192,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
     setError("")
     try {
       const response = await fetch(`/api/contracts/${contract.id}/document?doc=${docId}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       if (!response.ok) {
         const body = await response.json().catch(() => ({}))

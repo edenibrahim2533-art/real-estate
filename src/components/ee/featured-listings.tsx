@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Box, Play } from "lucide-react"
 import { ListingCard } from "@/components/ee/listing-card"
-import { listings, type ListingType } from "@/lib/ee-data"
+import { listings as staticListings, type Listing, type ListingType } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
 const filters: Array<{ label: string; value: ListingType | "all" }> = [
@@ -16,7 +16,7 @@ const filters: Array<{ label: string; value: ListingType | "all" }> = [
   { label: "Land", value: "Land" },
 ]
 
-export function FeaturedListings() {
+export function FeaturedListings({ listings = staticListings }: { listings?: Listing[] }) {
   const [filter, setFilter] = useState<ListingType | "all">("all")
   const visible = listings
     .filter((listing) => !listing.offPlan)

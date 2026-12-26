@@ -18,6 +18,7 @@ import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { MarketplaceSearch } from "@/components/ee/marketplace-search"
 import { FeaturedListings } from "@/components/ee/featured-listings"
+import { listPublishedListings } from "@/lib/catalogue"
 import { Avatar, Pill } from "@/components/ee/ui"
 import { IMG, etb, featuredAgents, projects, trustItems } from "@/lib/ee-data"
 
@@ -31,7 +32,8 @@ const stats = [
 const trustIcons = [ShieldCheck, Users, BadgeCheck, CreditCard, FileText, Coins]
 const featuredProject = projects[0]
 
-export default function HomePage() {
+export default async function HomePage() {
+  const listings = await listPublishedListings()
   return (
     <>
       <SiteHeader />
@@ -97,7 +99,7 @@ export default function HomePage() {
         </section>
 
         <section className="mx-auto max-w-[1400px] px-4 pb-14 sm:px-6 lg:px-8" id="featured">
-          <FeaturedListings />
+          <FeaturedListings listings={listings} />
         </section>
 
         <section className="mx-auto grid max-w-[1400px] gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8">

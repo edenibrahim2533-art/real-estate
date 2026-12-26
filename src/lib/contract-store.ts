@@ -242,7 +242,7 @@ function isBuyer(user: UserRecord, contract: Contract): boolean {
   return user.id === contract.buyerId
 }
 
-export function markReviewed(contractId: string, user: UserRecord): ContractResult {
+export async function markReviewed(contractId: string, user: UserRecord): Promise<ContractResult> {
   const contract = getContract(contractId)
   if (!contract) return fail(404, "Contract not found.")
   if (!isBuyer(user, contract)) return fail(403, "Only the buyer named on this contract can review it.")
@@ -250,7 +250,7 @@ export function markReviewed(contractId: string, user: UserRecord): ContractResu
 
   contract.status = "signature"
   pushEvent(contract, user.name, "Contract reviewed and accepted by the buyer")
-  createAudit(user, "contract.reviewed", `${contract.id} · ${contract.title}`)
+  await createAudit(user, "contract.reviewed", `${contract.id} · ${contract.title}`)
   return { ok: true, contract }
 }
 
@@ -273,11 +273,11 @@ export function requestSignatureOtp(contractId: string, user: UserRecord): Signa
   return { ok: true, phoneMasked: maskPhone(contract.buyerPhone), expiresAt, delivery: "demo", demoCode: code }
 }
 
-export function signContract(
+export async function signContract(
   contractId: string,
   user: UserRecord,
   input: { method: "drawn" | "otp"; signerName: string; consent: boolean; image?: string; code?: string }
-): ContractResult {
+): Promise<ContractResult> {
   const contract = getContract(contractId)
   if (!contract) return fail(404, "Contract not found.")
   if (!isBuyer(user, contract)) return fail(403, "Only the buyer named on this contract can sign it.")
@@ -322,19 +322,19 @@ export function signContract(
   contract.status = "payment"
   contract.paymentDueAt = new Date(Date.now() + PAYMENT_WINDOW_MS).toISOString()
   pushEvent(contract, signerName, `Contract signed digitally (${contract.signature.method === "drawn" ? "drawn signature" : "phone OTP"})`)
-  createAudit(user, "contract.signed", `${contract.id} · ${contract.title}`)
-  notify(user.id, "Contract signed", `${contract.id} is signed. Pay the remaining amount to complete the purchase.`, "system")
+  await createAudit(user, "contract.signed", `${contract.id} · ${contract.title}`)
+  await notify(user.id, "Contract signed", `${contract.id} is signed. Pay the remaining amount to complete the purchase.`, "system")
   if (contract.listingAgentId) {
-    notify(contract.listingAgentId, "Contract signed", `${contract.buyerName} signed ${contract.id}. Awaiting payment.`, "system")
+    await notify(contract.listingAgentId, "Contract signed", `${contract.buyerName} signed ${contract.id}. Awaiting payment.`, "system")
   }
   return { ok: true, contract }
 }
 
-export function payContract(
+export async function payContract(
   contractId: string,
   user: UserRecord,
   input: { method?: string }
-): ContractResult {
+): Promise<ContractResult> {
   const contract = getContract(contractId)
   if (!contract) return fail(404, "Contract not found.")
   if (!isBuyer(user, contract)) return fail(403, "Only the buyer named on this contract can pay it.")
@@ -354,11 +354,11 @@ export function payContract(
   contract.payment = { method, amountEtb, reference, paidAt: now() }
   contract.status = "completed"
   pushEvent(contract, user.name, `Payment received via ${method} (${reference})`)
-  createAudit(user, "contract.payment_received", `${contract.id} · ${method} · ETB ${amountEtb.toLocaleString("en-US")}`)
-  notify(user.id, "Payment received", `${reference}: ETB ${amountEtb.toLocaleString("en-US")} received for ${contract.id}.`, "system")
-  notify(contract.ownerId, "Sale payment received", `${contract.id} completed. Escrow releases funds after the commission split.`, "system")
+  await createAudit(user, "contract.payment_received", `${contract.id} · ${method} · ETB ${amountEtb.toLocaleString("en-US")}`)
+  await notify(user.id, "Payment received", `${reference}: ETB ${amountEtb.toLocaleString("en-US")} received for ${contract.id}.`, "system")
+  await notify(contract.ownerId, "Sale payment received", `${contract.id} completed. Escrow releases funds after the commission split.`, "system")
   if (contract.listingAgentId) {
-    notify(contract.listingAgentId, "Sale payment received", `${contract.id} completed. Commission will follow the four-party split.`, "system")
+    await notify(contract.listingAgentId, "Sale payment received", `${contract.id} completed. Commission will follow the four-party split.`, "system")
   }
   return { ok: true, contract }
 }

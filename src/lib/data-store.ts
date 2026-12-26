@@ -1,3 +1,14 @@
+import { randomBytes } from "node:crypto"
+import { and, asc, desc, eq, gte, ilike, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm"
+import { db } from "@/lib/db"
+import * as tables from "@/lib/db/schema"
+import { hashPassword } from "@/lib/password"
+import type { PanoramaScene, PropertyDetail, PropertyModel, PropertyVideo } from "./property-details"
+
+/* -------------------------------------------------------------------------- */
+/*                                    types                                   */
+/* -------------------------------------------------------------------------- */
+
 export interface PropertyLocation {
   city: string
   subcity: string
@@ -13,30 +24,49 @@ export interface PropertyAgent {
   email: string
 }
 
+export interface PropertyMedia {
+  panoramas?: PanoramaScene[]
+  video?: PropertyVideo | null
+  model?: PropertyModel | null
+  floorPlans?: { id: string; label: string; src: string }[]
+}
+
+export type PropertyStatus = "published" | "pending_review" | "sold" | "rented" | "rejected" | "archived"
+
 export interface Property {
   id: string
+  slug?: string | null
   title: string
   description: string
   purpose: "sale" | "rent"
   propertyType: "house" | "apartment" | "condo" | "land" | "commercial" | "villa"
-  status: "published" | "pending_review" | "sold" | "rented" | "rejected"
+  status: PropertyStatus
   priceEtb: number
   priceUsd?: number
   location: PropertyLocation
+  lat?: number
+  lng?: number
   bedrooms: number
   bathrooms: number
   areaSqm: number
   yearBuilt?: number
   images: string[]
   amenities: string[]
+  features?: string[]
+  media?: PropertyMedia | null
+  detail?: PropertyDetail | null
   featured: boolean
   cartaVerified: boolean
   cartaId?: string
   viewsCount: number
-  createdAt: string
-  updatedAt: string
   ownerId: string
   agent: PropertyAgent
+  locationPrivacy?: "exact" | "approximate"
+  lastVerifiedAt?: string
+  proofOfLifeDueAt?: string
+  duplicateOfId?: string | null
+  createdAt: string
+  updatedAt: string
 }
 
 export interface Inquiry {
@@ -83,6 +113,7 @@ export interface KycSubmission {
 
 export interface DeveloperProject {
   id: string
+  slug?: string | null
   developerUserId: string
   name: string
   description: string
@@ -94,6 +125,25 @@ export interface DeveloperProject {
   completionDate: string
   status: "pre-construction" | "under-construction" | "completed"
   images: string[]
+  createdAt: string
+}
+
+export type UnitStatus = "available" | "held" | "reserved" | "sold"
+
+export interface Unit {
+  id: string
+  projectId: string
+  block: string
+  floor: number
+  unitNumber: string
+  unitType: string
+  bedrooms: number
+  bathrooms: number
+  areaSqm: number
+  priceEtb: number
+  status: UnitStatus
+  holdExpiresAt?: string | null
+  heldBy?: string | null
   createdAt: string
 }
 
@@ -110,7 +160,10 @@ export interface User {
 }
 
 export interface UserRecord extends User {
-  password: string
+  passwordHash: string
+  mfaEnabled?: boolean
+  mfaSecret?: string | null
+  mfaRecoveryCodes?: string[] | null
 }
 
 export interface Notification {
@@ -129,655 +182,77 @@ export interface AuditLog {
   actorName: string
   action: string
   target: string
+  detail?: Record<string, unknown> | null
   createdAt: string
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                   helpers                                  */
-/* -------------------------------------------------------------------------- */
+export const LEAD_STAGES = [
+  "new",
+  "contacted",
+  "qualified",
+  "viewing",
+  "negotiation",
+  "closed_won",
+  "closed_lost",
+] as const
 
-let counter = 1000
-export function nextId(prefix: string): string {
-  counter += 1
-  return `${prefix}-${counter}`
-}
+export type LeadStage = (typeof LEAD_STAGES)[number]
 
-const now = () => new Date().toISOString()
-const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
-
-const img = (id: string) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`
-
-/* -------------------------------------------------------------------------- */
-/*                                    users                                   */
-/* -------------------------------------------------------------------------- */
-
-export const users: UserRecord[] = [
-  {
-    id: "u-buyer",
-    name: "Abebe Kebede",
-    email: "buyer@demo.com",
-    phone: "+251 911 234 567",
-    role: "buyer",
-    isVerified: true,
-    kycStatus: "verified",
-    createdAt: daysAgo(120),
-    password: "demo123",
-  },
-  {
-    id: "u-owner",
-    name: "Meron Tadesse",
-    email: "owner@demo.com",
-    phone: "+251 912 345 678",
-    role: "owner",
-    isVerified: true,
-    kycStatus: "verified",
-    createdAt: daysAgo(200),
-    password: "demo123",
-  },
-  {
-    id: "u-agent",
-    name: "Samuel Tadesse",
-    email: "agent@demo.com",
-    phone: "+251 913 456 789",
-    role: "agent",
-    isVerified: true,
-    kycStatus: "verified",
-    agency: "Addis Prime Realty",
-    createdAt: daysAgo(300),
-    password: "demo123",
-  },
-  {
-    id: "u-developer",
-    name: "Yohannes Bekele",
-    email: "developer@demo.com",
-    phone: "+251 914 567 890",
-    role: "developer",
-    isVerified: true,
-    kycStatus: "verified",
-    agency: "Sheba Developments",
-    createdAt: daysAgo(400),
-    password: "demo123",
-  },
-  {
-    id: "u-admin",
-    name: "Admin User",
-    email: "admin@demo.com",
-    phone: "+251 900 000 000",
-    role: "admin",
-    isVerified: true,
-    kycStatus: "verified",
-    createdAt: daysAgo(500),
-    password: "demo123",
-  },
-]
-
-const globalSessionStore = globalThis as typeof globalThis & {
-  __ethioEstateSessions?: Map<string, string>
-}
-
-export const sessions = globalSessionStore.__ethioEstateSessions ??
-  (globalSessionStore.__ethioEstateSessions = new Map<string, string>())
-
-export function publicUser(record: UserRecord): User {
-  const { password: _password, ...rest } = record
-  return rest
-}
-
-export function findUserByEmail(email: string): UserRecord | undefined {
-  return users.find((user) => user.email.toLowerCase() === email.toLowerCase())
-}
-
-export function findUserById(id: string): UserRecord | undefined {
-  return users.find((user) => user.id === id)
-}
-
-export function userFromToken(token?: string | null): UserRecord | undefined {
-  if (!token) return undefined
-  const userId = sessions.get(token)
-  if (!userId) return undefined
-  return findUserById(userId)
-}
-
-export function userFromRequest(request: Request): UserRecord | undefined {
-  const authorization = request.headers.get("authorization")
-  const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null
-  return userFromToken(token)
-}
-
-/* -------------------------------------------------------------------------- */
-/*                                 properties                                 */
-/* -------------------------------------------------------------------------- */
-
-const agent = (id: string, name: string, agency: string, phone: string, email: string): PropertyAgent => ({
-  id,
-  name,
-  agency,
-  phone,
-  email,
-})
-
-export const properties: Property[] = [
-  {
-    id: "p-1",
-    title: "Luxury 4-Bedroom Villa with Garden",
-    description:
-      "A stunning contemporary villa in the heart of Bole Atlas. Featuring floor-to-ceiling windows, a private landscaped garden, a chef's kitchen and a rooftop terrace with skyline views. Fully serviced compound with 24/7 security and backup generator.",
-    purpose: "sale",
-    propertyType: "villa",
-    status: "published",
-    priceEtb: 42_000_000,
-    priceUsd: 320_000,
-    location: { city: "Addis Ababa", subcity: "Bole", neighborhood: "Bole Atlas", address: "Atlas Road" },
-    bedrooms: 4,
-    bathrooms: 4,
-    areaSqm: 420,
-    yearBuilt: 2021,
-    images: [img("photo-1613490493576-7fde63acd811"), img("photo-1600596542815-ffad4c1539a9"), img("photo-1600607687939-ce8a6c25118c")],
-    amenities: ["Private garden", "24/7 security", "Backup generator", "Parking", "Gym", "Smart home"],
-    featured: true,
-    cartaVerified: true,
-    cartaId: "CARTA-AA-10234",
-    viewsCount: 1284,
-    createdAt: daysAgo(12),
-    updatedAt: daysAgo(2),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-2",
-    title: "Modern 2-Bedroom Apartment in Kazanchis",
-    description:
-      "Bright and airy apartment on the 8th floor with panoramic city views. Open-plan living, imported finishes, and a shared rooftop lounge. Walking distance to the UNECA and Kazanchis business district.",
-    purpose: "rent",
-    propertyType: "apartment",
-    status: "published",
-    priceEtb: 65_000,
-    priceUsd: 1_150,
-    location: { city: "Addis Ababa", subcity: "Kirkos", neighborhood: "Kazanchis" },
-    bedrooms: 2,
-    bathrooms: 2,
-    areaSqm: 118,
-    yearBuilt: 2019,
-    images: [img("photo-1522708323590-d24dbb6b0267"), img("photo-1502672260266-1c1ef2d93688")],
-    amenities: ["Elevator", "Rooftop lounge", "Parking", "Furnished", "Gym"],
-    featured: true,
-    cartaVerified: true,
-    cartaId: "CARTA-AA-20871",
-    viewsCount: 942,
-    createdAt: daysAgo(20),
-    updatedAt: daysAgo(4),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-3",
-    title: "Family House in CMC with Large Compound",
-    description:
-      "Spacious G+1 family home on a 500 sqm compound in CMC. Four bedrooms, a study, a maid's room and a mature garden. Quiet residential street with easy access to Ring Road and top international schools.",
-    purpose: "sale",
-    propertyType: "house",
-    status: "published",
-    priceEtb: 28_500_000,
-    priceUsd: 215_000,
-    location: { city: "Addis Ababa", subcity: "Yeka", neighborhood: "CMC" },
-    bedrooms: 4,
-    bathrooms: 3,
-    areaSqm: 310,
-    yearBuilt: 2015,
-    images: [img("photo-1568605114967-8130f3a36994"), img("photo-1570129477492-45c003edd2be")],
-    amenities: ["Large compound", "Garden", "Parking", "Servant quarter", "Water tank"],
-    featured: false,
-    cartaVerified: true,
-    cartaId: "CARTA-AA-30112",
-    viewsCount: 611,
-    createdAt: daysAgo(30),
-    updatedAt: daysAgo(9),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-4",
-    title: "Penthouse Condo in Bole Medhanealem",
-    description:
-      "Two-storey penthouse with a private plunge pool and 180° views over Bole. Delivered with premium European appliances, underfloor heating and two parking bays. 40/60 payment plan available.",
-    purpose: "sale",
-    propertyType: "condo",
-    status: "published",
-    priceEtb: 36_000_000,
-    priceUsd: 275_000,
-    location: { city: "Addis Ababa", subcity: "Bole", neighborhood: "Bole Medhanealem" },
-    bedrooms: 3,
-    bathrooms: 3,
-    areaSqm: 260,
-    yearBuilt: 2023,
-    images: [img("photo-1512917774080-9991f1c4c750"), img("photo-1600585154340-be6161a56a0c")],
-    amenities: ["Private pool", "Concierge", "Two parking bays", "Underfloor heating", "Gym", "Sauna"],
-    featured: true,
-    cartaVerified: false,
-    cartaId: "CARTA-AA-40998",
-    viewsCount: 1502,
-    createdAt: daysAgo(6),
-    updatedAt: daysAgo(1),
-    ownerId: "u-developer",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-5",
-    title: "Commercial Office Floor in Kazanchis",
-    description:
-      "Grade-A office floor of 480 sqm in a landmark tower. Column-free layout, raised flooring, dedicated fibre and four elevators. Ideal for corporate headquarters or a tech campus.",
-    purpose: "rent",
-    propertyType: "commercial",
-    status: "published",
-    priceEtb: 480_000,
-    priceUsd: 8_500,
-    location: { city: "Addis Ababa", subcity: "Kirkos", neighborhood: "Kazanchis" },
-    bedrooms: 0,
-    bathrooms: 4,
-    areaSqm: 480,
-    yearBuilt: 2020,
-    images: [img("photo-1497366216548-37526070297c"), img("photo-1497366811353-6870744d04b2")],
-    amenities: ["Fibre internet", "Four elevators", "Backup power", "Security", "Cafeteria"],
-    featured: false,
-    cartaVerified: true,
-    cartaId: "CARTA-AA-50123",
-    viewsCount: 388,
-    createdAt: daysAgo(45),
-    updatedAt: daysAgo(15),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-6",
-    title: "Serviced 1-Bedroom Apartment in Sarbet",
-    description:
-      "Fully serviced one-bedroom apartment with weekly housekeeping, high-speed internet and a shared co-working lounge. Perfect for young professionals and short stays.",
-    purpose: "rent",
-    propertyType: "apartment",
-    status: "published",
-    priceEtb: 38_000,
-    priceUsd: 680,
-    location: { city: "Addis Ababa", subcity: "Kirkos", neighborhood: "Sarbet" },
-    bedrooms: 1,
-    bathrooms: 1,
-    areaSqm: 62,
-    yearBuilt: 2022,
-    images: [img("photo-1560448204-e02f11c3d0e2"), img("photo-1493809842364-78817add7ffb")],
-    amenities: ["Furnished", "Housekeeping", "Co-working lounge", "Internet", "Laundry"],
-    featured: false,
-    cartaVerified: true,
-    cartaId: "CARTA-AA-60234",
-    viewsCount: 274,
-    createdAt: daysAgo(18),
-    updatedAt: daysAgo(3),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-7",
-    title: "Residential Plot in Ayat (500 sqm)",
-    description:
-      "Clean, ready-to-build residential plot in Ayat with a valid carta and access road. Utilities available on the street. Ideal for a private villa or a small apartment building.",
-    purpose: "sale",
-    propertyType: "land",
-    status: "published",
-    priceEtb: 9_800_000,
-    priceUsd: 74_000,
-    location: { city: "Addis Ababa", subcity: "Yeka", neighborhood: "Ayati" },
-    bedrooms: 0,
-    bathrooms: 0,
-    areaSqm: 500,
-    images: [img("photo-1500382017468-9049fed747ef")],
-    amenities: ["Carta ready", "Access road", "Utilities on street"],
-    featured: false,
-    cartaVerified: true,
-    cartaId: "CARTA-AA-70345",
-    viewsCount: 199,
-    createdAt: daysAgo(60),
-    updatedAt: daysAgo(20),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-8",
-    title: "G+2 Apartment Building in Gerji",
-    description:
-      "Income-generating G+2 building with six two-bedroom units, all currently rented. Strong rental yield in a high-demand neighbourhood close to Gerji Mebrat Hail.",
-    purpose: "sale",
-    propertyType: "apartment",
-    status: "published",
-    priceEtb: 52_000_000,
-    priceUsd: 395_000,
-    location: { city: "Addis Ababa", subcity: "Yeka", neighborhood: "Gerji" },
-    bedrooms: 12,
-    bathrooms: 8,
-    areaSqm: 720,
-    yearBuilt: 2018,
-    images: [img("photo-1545324418-cc1a3fa10c00"), img("photo-1460317442991-0ec209397118")],
-    amenities: ["Six rented units", "Parking", "Water tank", "Generator"],
-    featured: false,
-    cartaVerified: true,
-    cartaId: "CARTA-AA-80456",
-    viewsCount: 455,
-    createdAt: daysAgo(75),
-    updatedAt: daysAgo(25),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-9",
-    title: "Garden Apartment in Old Airport",
-    description:
-      "Ground-floor garden apartment with a private patio in a quiet, leafy compound. Recently renovated kitchen and bathrooms. Two parking spaces included.",
-    purpose: "rent",
-    propertyType: "apartment",
-    status: "pending_review",
-    priceEtb: 55_000,
-    priceUsd: 980,
-    location: { city: "Addis Ababa", subcity: "Nifas Silk-Lafto", neighborhood: "Old Airport" },
-    bedrooms: 2,
-    bathrooms: 2,
-    areaSqm: 105,
-    yearBuilt: 2012,
-    images: [img("photo-1502005229762-cf1b2da7c5d6")],
-    amenities: ["Private patio", "Garden", "Parking", "Renovated"],
-    featured: false,
-    cartaVerified: false,
-    viewsCount: 12,
-    createdAt: daysAgo(2),
-    updatedAt: daysAgo(2),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-  {
-    id: "p-10",
-    title: "Duplex in Summit with Roof Terrace",
-    description:
-      "Three-bedroom duplex in a gated community in Summit. Includes a roof terrace, a shared playground and a community clubhouse. Ideal for growing families.",
-    purpose: "sale",
-    propertyType: "house",
-    status: "pending_review",
-    priceEtb: 24_000_000,
-    priceUsd: 182_000,
-    location: { city: "Addis Ababa", subcity: "Yeka", neighborhood: "Summit" },
-    bedrooms: 3,
-    bathrooms: 3,
-    areaSqm: 240,
-    yearBuilt: 2020,
-    images: [img("photo-1580587771525-78b9dba3b914")],
-    amenities: ["Roof terrace", "Gated community", "Playground", "Clubhouse"],
-    featured: false,
-    cartaVerified: false,
-    viewsCount: 8,
-    createdAt: daysAgo(1),
-    updatedAt: daysAgo(1),
-    ownerId: "u-owner",
-    agent: agent("u-agent", "Samuel Tadesse", "Addis Prime Realty", "+251 913 456 789", "agent@demo.com"),
-  },
-]
-
-/* -------------------------------------------------------------------------- */
-/*                                  projects                                  */
-/* -------------------------------------------------------------------------- */
-
-export const projects: DeveloperProject[] = [
-  {
-    id: "pr-1",
-    developerUserId: "u-developer",
-    name: "Sheba Heights Residences",
-    description:
-      "A 24-storey residential tower in Bole with 180 apartments, a sky lounge, infinity pool and a private park. Delivery in phases with a flexible 30/70 payment plan.",
-    location: { city: "Addis Ababa", subcity: "Bole", neighborhood: "Bole Rwanda" },
-    totalUnits: 180,
-    unitsSold: 112,
-    unitsAvailable: 68,
-    priceFromEtb: 18_500_000,
-    completionDate: "2027-06-30",
-    status: "under-construction",
-    images: [img("photo-1545324418-cc1a3fa10c00"), img("photo-1486406146926-c627a92ad1ab")],
-    createdAt: daysAgo(150),
-  },
-  {
-    id: "pr-2",
-    developerUserId: "u-developer",
-    name: "Entoto Green Villas",
-    description:
-      "Forty gated villas on the Entoto hillside with panoramic views, private gardens and solar-ready roofs. A rare low-density community minutes from the city centre.",
-    location: { city: "Addis Ababa", subcity: "Gullele", neighborhood: "Entoto" },
-    totalUnits: 40,
-    unitsSold: 9,
-    unitsAvailable: 31,
-    priceFromEtb: 32_000_000,
-    completionDate: "2026-12-15",
-    status: "pre-construction",
-    images: [img("photo-1600596542815-ffad4c1539a9"), img("photo-1600607687920-4e2a09cf159d")],
-    createdAt: daysAgo(60),
-  },
-  {
-    id: "pr-3",
-    developerUserId: "u-developer",
-    name: "Kazanchis Business Suites",
-    description:
-      "A mixed-use development combining 60 serviced apartments with two floors of Grade-A offices and a retail arcade. Completed and ready for handover.",
-    location: { city: "Addis Ababa", subcity: "Kirkos", neighborhood: "Kazanchis" },
-    totalUnits: 60,
-    unitsSold: 60,
-    unitsAvailable: 0,
-    priceFromEtb: 21_000_000,
-    completionDate: "2024-09-01",
-    status: "completed",
-    images: [img("photo-1497366216548-37526070297c")],
-    createdAt: daysAgo(400),
-  },
-]
-
-/* -------------------------------------------------------------------------- */
-/*                              leads + activity                              */
-/* -------------------------------------------------------------------------- */
-
-export const inquiries: Inquiry[] = [
-  {
-    id: "i-1",
-    propertyId: "p-1",
-    propertyTitle: "Luxury 4-Bedroom Villa with Garden",
-    userId: "u-buyer",
-    userName: "Abebe Kebede",
-    userEmail: "buyer@demo.com",
-    userPhone: "+251 911 234 567",
-    message: "I would like to arrange a viewing this weekend. Is the price negotiable?",
-    status: "new",
-    createdAt: daysAgo(1),
-  },
-  {
-    id: "i-2",
-    propertyId: "p-2",
-    propertyTitle: "Modern 2-Bedroom Apartment in Kazanchis",
-    userId: "u-buyer",
-    userName: "Abebe Kebede",
-    userEmail: "buyer@demo.com",
-    userPhone: "+251 911 234 567",
-    message: "Is the apartment still available for a 12-month lease?",
-    status: "contacted",
-    createdAt: daysAgo(4),
-  },
-]
-
-export const appointments: Appointment[] = [
-  {
-    id: "a-1",
-    propertyId: "p-1",
-    propertyTitle: "Luxury 4-Bedroom Villa with Garden",
-    userId: "u-buyer",
-    userName: "Abebe Kebede",
-    userEmail: "buyer@demo.com",
-    userPhone: "+251 911 234 567",
-    date: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10),
-    timeSlot: "10:00 - 11:00",
-    type: "in-person",
-    status: "pending",
-    createdAt: daysAgo(1),
-  },
-]
-
-export const notifications: Notification[] = [
-  {
-    id: "n-1",
-    userId: "u-owner",
-    title: "New inquiry received",
-    message: "Abebe Kebede asked about Luxury 4-Bedroom Villa with Garden.",
-    kind: "inquiry",
-    read: false,
-    createdAt: daysAgo(1),
-  },
-  {
-    id: "n-2",
-    userId: "u-owner",
-    title: "Viewing request",
-    message: "A viewing has been requested for your villa in Bole Atlas.",
-    kind: "appointment",
-    read: false,
-    createdAt: daysAgo(1),
-  },
-  {
-    id: "n-3",
-    userId: "u-buyer",
-    title: "Welcome to EthioEstate",
-    message: "Complete your KYC to unlock faster offers and secure messaging.",
-    kind: "system",
-    read: false,
-    createdAt: daysAgo(10),
-  },
-  {
-    id: "n-4",
-    userId: "u-admin",
-    title: "2 listings awaiting review",
-    message: "Two new listings are pending moderation.",
-    kind: "system",
-    read: false,
-    createdAt: daysAgo(1),
-  },
-]
-
-export const kycSubmissions: KycSubmission[] = [
-  {
-    id: "k-1",
-    userId: "u-buyer",
-    userName: "Abebe Kebede",
-    userRole: "buyer",
-    idType: "national_id",
-    idNumber: "ET-3920-1188",
-    documentUrl: "https://example.com/kyc/abebe-national-id.pdf",
-    status: "verified",
-    submittedAt: daysAgo(100),
-    reviewedAt: daysAgo(98),
-    notes: "Verified against national registry.",
-  },
-]
-
-export const auditLogs: AuditLog[] = [
-  {
-    id: "l-1",
-    actorId: "u-admin",
-    actorName: "Admin User",
-    action: "kyc.verified",
-    target: "Abebe Kebede",
-    createdAt: daysAgo(98),
-  },
-  {
-    id: "l-2",
-    actorId: "u-admin",
-    actorName: "Admin User",
-    action: "listing.published",
-    target: "Luxury 4-Bedroom Villa with Garden",
-    createdAt: daysAgo(11),
-  },
-]
-
-/* -------------------------------------------------------------------------- */
-/*                                  mutations                                 */
-/* -------------------------------------------------------------------------- */
-
-export function createAudit(actor: UserRecord | null, action: string, target: string) {
-  auditLogs.unshift({
-    id: nextId("l"),
-    actorId: actor?.id ?? "system",
-    actorName: actor?.name ?? "System",
-    action,
-    target,
-    createdAt: now(),
-  })
-}
-
-export function notify(userId: string, title: string, message: string, kind: Notification["kind"]) {
-  notifications.unshift({
-    id: nextId("n"),
-    userId,
-    title,
-    message,
-    kind,
-    read: false,
-    createdAt: now(),
-  })
-}
-
-export function createProperty(input: Omit<Property, "id" | "createdAt" | "updatedAt" | "viewsCount">): Property {
-  const property: Property = {
-    ...input,
-    id: nextId("p"),
-    viewsCount: 0,
-    createdAt: now(),
-    updatedAt: now(),
-  }
-  properties.unshift(property)
-  return property
-}
-
-export function updateProperty(id: string, patch: Partial<Property>): Property | undefined {
-  const property = properties.find((item) => item.id === id)
-  if (!property) return undefined
-  Object.assign(property, patch, { updatedAt: now() })
-  return property
-}
-
-export function deleteProperty(id: string): boolean {
-  const index = properties.findIndex((item) => item.id === id)
-  if (index === -1) return false
-  properties.splice(index, 1)
-  return true
-}
-
-export function createUser(input: {
+export interface Lead {
+  id: string
   name: string
-  email: string
-  phone?: string
-  password: string
-  role: User["role"]
-}): UserRecord {
-  const record: UserRecord = {
-    id: nextId("u"),
-    name: input.name,
-    email: input.email,
-    phone: input.phone,
-    role: input.role,
-    isVerified: false,
-    kycStatus: "none",
-    createdAt: now(),
-    password: input.password,
-  }
-  users.push(record)
-  return record
+  email?: string | null
+  phone?: string | null
+  source: string
+  stage: string
+  propertyId?: string | null
+  propertyTitle?: string | null
+  ownerId: string
+  valueEtb?: number | null
+  notes: string
+  createdAt: string
+  updatedAt: string
 }
 
-export function createSession(userId: string): string {
-  const token = `tok-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
-  sessions.set(token, userId)
-  return token
+export interface AgentApplication {
+  id: string
+  agentUserId: string
+  agentName: string
+  targetType: string
+  targetId: string
+  targetName: string
+  message: string
+  status: "pending" | "approved" | "rejected" | "withdrawn"
+  decidedBy?: string | null
+  decidedAt?: string | null
+  createdAt: string
 }
 
-/* -------------------------------------------------------------------------- */
-/*                         offers + saved properties                          */
-/* -------------------------------------------------------------------------- */
+export interface AgentAssignment {
+  id: string
+  propertyId: string
+  propertyTitle: string
+  agentUserId: string
+  agentName: string
+  ownerId: string
+  commissionPercent?: number | null
+  status: "active" | "revoked"
+  createdAt: string
+}
+
+export interface Collaboration {
+  id: string
+  fromAgentId: string
+  fromAgentName: string
+  toAgentId: string
+  toAgentName: string
+  propertyId?: string | null
+  propertyTitle?: string | null
+  message: string
+  splitPercent: number
+  status: "pending" | "accepted" | "declined"
+  createdAt: string
+}
 
 export type OfferStatus = "submitted" | "countered" | "accepted" | "declined" | "withdrawn"
 
@@ -795,60 +270,1450 @@ export interface Offer {
   createdAt: string
 }
 
-export const offers: Offer[] = []
+/* -------------------------------------------------------------------------- */
+/*                                   helpers                                  */
+/* -------------------------------------------------------------------------- */
 
-export function createOffer(input: {
+export function nextId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}${randomBytes(3).toString("hex")}`
+}
+
+export const nowIso = () => new Date().toISOString()
+
+const isUniqueViolation = (error: unknown): boolean => {
+  const code = (error as { code?: string } | null)?.code
+  return code === "23505"
+}
+
+const isoPlusDays = (days: number, from = Date.now()) => new Date(from + days * 86_400_000).toISOString()
+
+/* -------------------------------------------------------------------------- */
+/*                                    users                                   */
+/* -------------------------------------------------------------------------- */
+
+type UserRow = typeof tables.users.$inferSelect
+
+function toUserRecord(row: UserRow): UserRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone ?? undefined,
+    role: row.role as User["role"],
+    isVerified: row.isVerified,
+    kycStatus: row.kycStatus as User["kycStatus"],
+    agency: row.agency ?? undefined,
+    createdAt: row.createdAt,
+    passwordHash: row.passwordHash,
+    mfaEnabled: row.mfaEnabled,
+    mfaSecret: row.mfaSecret,
+    mfaRecoveryCodes: row.mfaRecoveryCodes,
+  }
+}
+
+export function publicUser(record: UserRecord): User {
+  const { passwordHash: _passwordHash, mfaEnabled: _mfaEnabled, mfaSecret: _mfaSecret, mfaRecoveryCodes: _codes, ...rest } =
+    record
+  return rest
+}
+
+export async function findUserByEmail(email: string): Promise<UserRecord | undefined> {
+  const [row] = await db
+    .select()
+    .from(tables.users)
+    .where(sql`lower(${tables.users.email}) = lower(${email})`)
+    .limit(1)
+  return row ? toUserRecord(row) : undefined
+}
+
+export async function findUserById(id: string): Promise<UserRecord | undefined> {
+  const [row] = await db.select().from(tables.users).where(eq(tables.users.id, id)).limit(1)
+  return row ? toUserRecord(row) : undefined
+}
+
+export async function listUsers(): Promise<UserRecord[]> {
+  const rows = await db.select().from(tables.users).orderBy(desc(tables.users.createdAt))
+  return rows.map(toUserRecord)
+}
+
+export async function createUser(input: {
+  name: string
+  email: string
+  phone?: string
+  role: User["role"]
+  isVerified?: boolean
+  kycStatus?: User["kycStatus"]
+  agency?: string
+  password: string
+}): Promise<UserRecord> {
+  const passwordHash = await hashPassword(input.password)
+  const [row] = await db
+    .insert(tables.users)
+    .values({
+      id: nextId("u"),
+      name: input.name,
+      email: input.email.toLowerCase(),
+      phone: input.phone ?? null,
+      role: input.role,
+      isVerified: input.isVerified ?? false,
+      kycStatus: input.kycStatus ?? "none",
+      agency: input.agency ?? null,
+      createdAt: nowIso(),
+      passwordHash,
+    })
+    .returning()
+  return toUserRecord(row)
+}
+
+export type UserPatch = Partial<
+  Pick<UserRecord, "name" | "phone" | "role" | "isVerified" | "kycStatus" | "agency" | "mfaEnabled" | "mfaSecret" | "mfaRecoveryCodes">
+>
+
+export async function updateUser(id: string, patch: UserPatch): Promise<UserRecord | undefined> {
+  const values: Partial<typeof tables.users.$inferInsert> = {}
+  if (patch.name !== undefined) values.name = patch.name
+  if (patch.phone !== undefined) values.phone = patch.phone ?? null
+  if (patch.role !== undefined) values.role = patch.role
+  if (patch.isVerified !== undefined) values.isVerified = patch.isVerified
+  if (patch.kycStatus !== undefined) values.kycStatus = patch.kycStatus
+  if (patch.agency !== undefined) values.agency = patch.agency ?? null
+  if (patch.mfaEnabled !== undefined) values.mfaEnabled = patch.mfaEnabled
+  if (patch.mfaSecret !== undefined) values.mfaSecret = patch.mfaSecret ?? null
+  if (patch.mfaRecoveryCodes !== undefined) values.mfaRecoveryCodes = patch.mfaRecoveryCodes ?? null
+  if (Object.keys(values).length === 0) return findUserById(id)
+  const [row] = await db.update(tables.users).set(values).where(eq(tables.users.id, id)).returning()
+  return row ? toUserRecord(row) : undefined
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                  sessions                                  */
+/* -------------------------------------------------------------------------- */
+
+export const SESSION_COOKIE = "ee_session"
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000
+
+export async function createSession(userId: string): Promise<string> {
+  const token = randomBytes(32).toString("hex")
+  const now = Date.now()
+  await db.insert(tables.sessions).values({
+    token,
+    userId,
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + SESSION_TTL_MS).toISOString(),
+  })
+  return token
+}
+
+export async function destroySession(token?: string | null): Promise<void> {
+  if (!token) return
+  await db.delete(tables.sessions).where(eq(tables.sessions.token, token))
+}
+
+export async function userFromToken(token?: string | null): Promise<UserRecord | undefined> {
+  if (!token) return undefined
+  const [row] = await db.select().from(tables.sessions).where(eq(tables.sessions.token, token)).limit(1)
+  if (!row) return undefined
+  if (row.expiresAt <= nowIso()) {
+    await db.delete(tables.sessions).where(eq(tables.sessions.token, token))
+    return undefined
+  }
+  return findUserById(row.userId)
+}
+
+export function tokenFromRequest(request: Request): string | null {
+  const authorization = request.headers.get("authorization")
+  if (authorization?.startsWith("Bearer ")) {
+    const bearer = authorization.slice(7).trim()
+    if (bearer) return bearer
+  }
+  const cookieHeader = request.headers.get("cookie")
+  if (!cookieHeader) return null
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=")
+    if (separator === -1) continue
+    if (part.slice(0, separator).trim() === SESSION_COOKIE) {
+      const value = part.slice(separator + 1).trim()
+      return value ? decodeURIComponent(value) : null
+    }
+  }
+  return null
+}
+
+export function userFromRequest(request: Request): Promise<UserRecord | undefined> {
+  return userFromToken(tokenFromRequest(request))
+}
+
+export async function pruneExpiredSessions(): Promise<number> {
+  const rows = await db.delete(tables.sessions).where(lt(tables.sessions.expiresAt, nowIso())).returning({ token: tables.sessions.token })
+  return rows.length
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                 properties                                 */
+/* -------------------------------------------------------------------------- */
+
+type PropertyRow = typeof tables.properties.$inferSelect
+
+function toProperty(row: PropertyRow): Property {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    purpose: row.purpose as Property["purpose"],
+    propertyType: row.propertyType as Property["propertyType"],
+    status: row.status as PropertyStatus,
+    priceEtb: Number(row.priceEtb),
+    priceUsd: row.priceUsd ?? undefined,
+    location: row.location,
+    lat: row.lat ?? undefined,
+    lng: row.lng ?? undefined,
+    bedrooms: row.bedrooms,
+    bathrooms: row.bathrooms,
+    areaSqm: row.areaSqm,
+    yearBuilt: row.yearBuilt ?? undefined,
+    images: row.images ?? [],
+    amenities: row.amenities ?? [],
+    features: row.features ?? [],
+    media: (row.media ?? null) as PropertyMedia | null,
+    detail: (row.detail ?? null) as unknown as PropertyDetail | null,
+    featured: row.featured,
+    cartaVerified: row.cartaVerified,
+    cartaId: row.cartaId ?? undefined,
+    viewsCount: row.viewsCount,
+    ownerId: row.ownerId,
+    agent: {
+      id: (row.agent as { id?: string } | null)?.id ?? "",
+      name: row.agent?.name ?? "",
+      agency: (row.agent as { agency?: string } | null)?.agency ?? "",
+      phone: row.agent?.phone ?? "",
+      email: row.agent?.email ?? "",
+    },
+    locationPrivacy: row.locationPrivacy as Property["locationPrivacy"],
+    lastVerifiedAt: row.lastVerifiedAt ?? undefined,
+    proofOfLifeDueAt: row.proofOfLifeDueAt ?? undefined,
+    duplicateOfId: row.duplicateOfId ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
+}
+
+export type PropertySortKey = "createdAt" | "priceEtb" | "viewsCount" | "updatedAt"
+
+export interface PropertyFilters {
+  q?: string
+  location?: string
+  minPrice?: number
+  maxPrice?: number
+  minBedrooms?: number
+  propertyType?: string
+  purpose?: string
+  status?: PropertyStatus | "all"
+  featured?: boolean
+  cartaVerified?: boolean
+  ownerId?: string
+  ids?: string[]
+  sortBy?: PropertySortKey
+  sortDir?: "asc" | "desc"
+  limit?: number
+}
+
+function propertyOrder(sortBy?: PropertySortKey, sortDir?: "asc" | "desc") {
+  const dir = sortDir === "asc" ? asc : desc
+  switch (sortBy) {
+    case "priceEtb":
+      return dir(tables.properties.priceEtb)
+    case "viewsCount":
+      return dir(tables.properties.viewsCount)
+    case "updatedAt":
+      return dir(tables.properties.updatedAt)
+    default:
+      return dir(tables.properties.createdAt)
+  }
+}
+
+export async function listProperties(filters: PropertyFilters = {}): Promise<Property[]> {
+  const conditions: SQL[] = []
+  if (filters.ownerId) conditions.push(eq(tables.properties.ownerId, filters.ownerId))
+  if (filters.ids) {
+    if (filters.ids.length === 0) return []
+    const match = or(inArray(tables.properties.id, filters.ids), inArray(tables.properties.slug, filters.ids))
+    if (match) conditions.push(match)
+  }
+  if (filters.status && filters.status !== "all") conditions.push(eq(tables.properties.status, filters.status))
+  if (filters.purpose) conditions.push(eq(tables.properties.purpose, filters.purpose))
+  if (filters.propertyType) conditions.push(eq(tables.properties.propertyType, filters.propertyType))
+  if (typeof filters.featured === "boolean") conditions.push(eq(tables.properties.featured, filters.featured))
+  if (typeof filters.cartaVerified === "boolean") conditions.push(eq(tables.properties.cartaVerified, filters.cartaVerified))
+  if (typeof filters.minPrice === "number" && Number.isFinite(filters.minPrice)) {
+    conditions.push(gte(tables.properties.priceEtb, filters.minPrice))
+  }
+  if (typeof filters.maxPrice === "number" && Number.isFinite(filters.maxPrice)) {
+    conditions.push(sql`${tables.properties.priceEtb} <= ${filters.maxPrice}`)
+  }
+  if (typeof filters.minBedrooms === "number" && Number.isFinite(filters.minBedrooms)) {
+    conditions.push(gte(tables.properties.bedrooms, filters.minBedrooms))
+  }
+  const query = (filters.q ?? filters.location ?? "").trim()
+  if (query) {
+    const term = `%${query}%`
+    const match = or(
+      ilike(tables.properties.title, term),
+      ilike(tables.properties.description, term),
+      sql`${tables.properties.location}::text ILIKE ${term}`,
+    )
+    if (match) conditions.push(match)
+  }
+
+  const limit = Math.min(Math.max(filters.limit ?? 200, 1), 500)
+  const rows = await db
+    .select()
+    .from(tables.properties)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(propertyOrder(filters.sortBy, filters.sortDir))
+    .limit(limit)
+  return rows.map(toProperty)
+}
+
+export async function getProperty(id: string): Promise<Property | undefined> {
+  const [row] = await db.select().from(tables.properties).where(eq(tables.properties.id, id)).limit(1)
+  return row ? toProperty(row) : undefined
+}
+
+export async function getPropertyByKey(key: string): Promise<Property | undefined> {
+  const [row] = await db
+    .select()
+    .from(tables.properties)
+    .where(or(eq(tables.properties.slug, key), eq(tables.properties.id, key)))
+    .limit(1)
+  return row ? toProperty(row) : undefined
+}
+
+export type NewProperty = Omit<Property, "id" | "createdAt" | "updatedAt" | "viewsCount"> & { id?: string }
+
+export async function createProperty(input: NewProperty): Promise<Property> {
+  const timestamp = nowIso()
+  const [row] = await db
+    .insert(tables.properties)
+    .values({
+      id: input.id ?? nextId("p"),
+      slug: input.slug ?? null,
+      title: input.title,
+      description: input.description,
+      purpose: input.purpose,
+      propertyType: input.propertyType,
+      status: input.status,
+      priceEtb: input.priceEtb,
+      priceUsd: input.priceUsd ?? null,
+      location: input.location,
+      lat: input.lat ?? null,
+      lng: input.lng ?? null,
+      bedrooms: input.bedrooms,
+      bathrooms: input.bathrooms,
+      areaSqm: input.areaSqm,
+      yearBuilt: input.yearBuilt ?? null,
+      images: input.images ?? [],
+      amenities: input.amenities ?? [],
+      features: input.features ?? [],
+      media: (input.media ?? null) as Record<string, unknown> | null,
+      detail: (input.detail ?? null) as unknown as Record<string, unknown> | null,
+      featured: input.featured ?? false,
+      cartaVerified: input.cartaVerified ?? false,
+      cartaId: input.cartaId ?? null,
+      viewsCount: 0,
+      ownerId: input.ownerId,
+      agent: {
+        id: input.agent?.id ?? "",
+        name: input.agent?.name ?? "",
+        agency: input.agent?.agency ?? "",
+        phone: input.agent?.phone,
+        email: input.agent?.email,
+      } as typeof tables.properties.$inferInsert.agent,
+      locationPrivacy: input.locationPrivacy ?? "approximate",
+      lastVerifiedAt: input.lastVerifiedAt ?? timestamp,
+      proofOfLifeDueAt: input.proofOfLifeDueAt ?? isoPlusDays(90),
+      duplicateOfId: input.duplicateOfId ?? null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
+    .returning()
+  return toProperty(row)
+}
+
+export async function updateProperty(id: string, patch: Partial<Property>): Promise<Property | undefined> {
+  const values: Partial<typeof tables.properties.$inferInsert> = {}
+  if (patch.slug !== undefined) values.slug = patch.slug
+  if (patch.title !== undefined) values.title = patch.title
+  if (patch.description !== undefined) values.description = patch.description
+  if (patch.purpose !== undefined) values.purpose = patch.purpose
+  if (patch.propertyType !== undefined) values.propertyType = patch.propertyType
+  if (patch.status !== undefined) values.status = patch.status
+  if (patch.priceEtb !== undefined) values.priceEtb = patch.priceEtb
+  if (patch.priceUsd !== undefined) values.priceUsd = patch.priceUsd ?? null
+  if (patch.location !== undefined) values.location = patch.location
+  if (patch.lat !== undefined) values.lat = patch.lat ?? null
+  if (patch.lng !== undefined) values.lng = patch.lng ?? null
+  if (patch.bedrooms !== undefined) values.bedrooms = patch.bedrooms
+  if (patch.bathrooms !== undefined) values.bathrooms = patch.bathrooms
+  if (patch.areaSqm !== undefined) values.areaSqm = patch.areaSqm
+  if (patch.yearBuilt !== undefined) values.yearBuilt = patch.yearBuilt ?? null
+  if (patch.images !== undefined) values.images = patch.images
+  if (patch.amenities !== undefined) values.amenities = patch.amenities
+  if (patch.features !== undefined) values.features = patch.features ?? []
+  if (patch.media !== undefined) values.media = (patch.media ?? null) as Record<string, unknown> | null
+  if (patch.detail !== undefined) {
+    values.detail = (patch.detail ?? null) as unknown as Record<string, unknown> | null
+  }
+  if (patch.featured !== undefined) values.featured = patch.featured
+  if (patch.cartaVerified !== undefined) values.cartaVerified = patch.cartaVerified
+  if (patch.cartaId !== undefined) values.cartaId = patch.cartaId ?? null
+  if (patch.ownerId !== undefined) values.ownerId = patch.ownerId
+  if (patch.agent !== undefined) {
+    values.agent = {
+      id: patch.agent.id,
+      name: patch.agent.name,
+      agency: patch.agent.agency,
+      phone: patch.agent.phone,
+      email: patch.agent.email,
+    } as typeof tables.properties.$inferInsert.agent
+  }
+  if (patch.locationPrivacy !== undefined) values.locationPrivacy = patch.locationPrivacy
+  if (patch.lastVerifiedAt !== undefined) values.lastVerifiedAt = patch.lastVerifiedAt ?? null
+  if (patch.proofOfLifeDueAt !== undefined) values.proofOfLifeDueAt = patch.proofOfLifeDueAt ?? null
+  if (patch.duplicateOfId !== undefined) values.duplicateOfId = patch.duplicateOfId ?? null
+  values.updatedAt = nowIso()
+  const [row] = await db.update(tables.properties).set(values).where(eq(tables.properties.id, id)).returning()
+  return row ? toProperty(row) : undefined
+}
+
+export async function deleteProperty(id: string): Promise<boolean> {
+  const rows = await db.delete(tables.properties).where(eq(tables.properties.id, id)).returning({ id: tables.properties.id })
+  return rows.length > 0
+}
+
+export async function recordPropertyView(id: string): Promise<void> {
+  await db
+    .update(tables.properties)
+    .set({ viewsCount: sql`${tables.properties.viewsCount} + 1` })
+    .where(eq(tables.properties.id, id))
+}
+
+export interface DuplicateMatch {
+  id: string
+  title: string
+  slug?: string | null
+  priceEtb: number
+  similarity: number
+  reason: "same_title" | "similar_title" | "same_price"
+}
+
+const TITLE_NOISE = new Set([
+  "for", "sale", "rent", "in", "the", "a", "an", "and", "of", "with", "at", "by", "on",
+  "new", "luxury", "modern", "beautiful", "spacious", "perfect", "prime", "located",
+])
+
+function titleTokens(title: string): Set<string> {
+  return new Set(
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((token) => token.length > 1 && !TITLE_NOISE.has(token)),
+  )
+}
+
+function titleSimilarity(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0
+  let shared = 0
+  for (const token of a) if (b.has(token)) shared += 1
+  return shared / (a.size + b.size - shared)
+}
+
+/**
+ * Suspects a re-post when a listing shares the same neighbourhood and either a
+ * near-identical title or a near-identical asking price with a similar title.
+ */
+export async function findDuplicateProperties(input: {
+  title: string
+  neighborhood: string
+  priceEtb: number
+  excludeId?: string
+}): Promise<DuplicateMatch[]> {
+  const neighborhood = input.neighborhood.trim().toLowerCase()
+  if (!neighborhood) return []
+  const conditions: SQL[] = [
+    ne(tables.properties.status, "rejected"),
+    sql`lower(coalesce(${tables.properties.location}->>'neighborhood', '')) = ${neighborhood}`,
+  ]
+  if (input.excludeId) conditions.push(ne(tables.properties.id, input.excludeId))
+  const rows = await db
+    .select({
+      id: tables.properties.id,
+      slug: tables.properties.slug,
+      title: tables.properties.title,
+      priceEtb: tables.properties.priceEtb,
+    })
+    .from(tables.properties)
+    .where(and(...conditions))
+    .limit(50)
+
+  const inputTokens = titleTokens(input.title)
+  const inputNorm = input.title.trim().toLowerCase()
+  const matches: DuplicateMatch[] = []
+  for (const row of rows) {
+    const similarity = titleSimilarity(inputTokens, titleTokens(row.title))
+    const sameTitle = row.title.trim().toLowerCase() === inputNorm
+    const priceGap = input.priceEtb > 0 ? Math.abs(Number(row.priceEtb) - input.priceEtb) / input.priceEtb : 1
+    let reason: DuplicateMatch["reason"] | null = null
+    if (sameTitle) reason = "same_title"
+    else if (similarity >= 0.6) reason = "similar_title"
+    else if (priceGap <= 0.05 && similarity >= 0.34) reason = "same_price"
+    if (reason) {
+      matches.push({ id: row.id, title: row.title, slug: row.slug, priceEtb: Number(row.priceEtb), similarity, reason })
+    }
+  }
+  return matches.sort((a, b) => b.similarity - a.similarity).slice(0, 5)
+}
+
+export async function confirmPropertyStillAvailable(id: string, actor: UserRecord | null): Promise<Property | undefined> {
+  const timestamp = nowIso()
+  const updated = await updateProperty(id, { lastVerifiedAt: timestamp, proofOfLifeDueAt: isoPlusDays(90) })
+  if (updated) {
+    await createAudit(actor, "listing.proof_of_life_confirmed", updated.title, { propertyId: updated.id })
+  }
+  return updated
+}
+
+/** Notifies owners of live listings that have passed their proof-of-life check date. */
+export async function flagStaleListings(): Promise<{ flagged: number; propertyIds: string[] }> {
+  const timestamp = nowIso()
+  const stale = await db
+    .select({ id: tables.properties.id, title: tables.properties.title, ownerId: tables.properties.ownerId })
+    .from(tables.properties)
+    .where(
+      and(
+        eq(tables.properties.status, "published"),
+        sql`${tables.properties.proofOfLifeDueAt} is not null`,
+        lt(tables.properties.proofOfLifeDueAt, timestamp),
+      ),
+    )
+    .limit(100)
+  for (const listing of stale) {
+    await updateProperty(listing.id, { proofOfLifeDueAt: isoPlusDays(7) })
+    await notify(
+      listing.ownerId,
+      "Confirm your listing is still available",
+      `${listing.title} has passed its proof-of-life check. Confirm it is still available or mark it sold/rented.`,
+      "system",
+    )
+    await createAudit(null, "listing.proof_of_life_flagged", listing.title, { propertyId: listing.id })
+  }
+  return { flagged: stale.length, propertyIds: stale.map((row) => row.id) }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                          developer projects & units                       */
+/* -------------------------------------------------------------------------- */
+
+type ProjectRow = typeof tables.projects.$inferSelect
+
+function toProject(row: ProjectRow): DeveloperProject {
+  return {
+    id: row.id,
+    slug: row.slug,
+    developerUserId: row.developerUserId,
+    name: row.name,
+    description: row.description,
+    location: row.location,
+    totalUnits: row.totalUnits,
+    unitsSold: row.unitsSold,
+    unitsAvailable: row.unitsAvailable,
+    priceFromEtb: Number(row.priceFromEtb),
+    completionDate: row.completionDate,
+    status: row.status as DeveloperProject["status"],
+    images: row.images ?? [],
+    createdAt: row.createdAt,
+  }
+}
+
+export async function listProjects(filters: { developerUserId?: string; status?: string } = {}): Promise<DeveloperProject[]> {
+  const conditions: SQL[] = []
+  if (filters.developerUserId) conditions.push(eq(tables.projects.developerUserId, filters.developerUserId))
+  if (filters.status) conditions.push(eq(tables.projects.status, filters.status))
+  const rows = await db
+    .select()
+    .from(tables.projects)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.projects.createdAt))
+  return rows.map(toProject)
+}
+
+export async function getProject(key: string): Promise<DeveloperProject | undefined> {
+  const [row] = await db
+    .select()
+    .from(tables.projects)
+    .where(or(eq(tables.projects.id, key), eq(tables.projects.slug, key)))
+    .limit(1)
+  return row ? toProject(row) : undefined
+}
+
+export type NewProject = Omit<DeveloperProject, "id" | "unitsSold" | "unitsAvailable" | "totalUnits" | "createdAt"> & {
+  id?: string
+}
+
+export async function createProject(input: NewProject): Promise<DeveloperProject> {
+  const [row] = await db
+    .insert(tables.projects)
+    .values({
+      id: input.id ?? nextId("pr"),
+      slug: input.slug ?? null,
+      developerUserId: input.developerUserId,
+      name: input.name,
+      description: input.description,
+      location: input.location,
+      totalUnits: 0,
+      unitsSold: 0,
+      unitsAvailable: 0,
+      priceFromEtb: input.priceFromEtb,
+      completionDate: input.completionDate,
+      status: input.status,
+      images: input.images ?? [],
+      createdAt: nowIso(),
+    })
+    .returning()
+  return toProject(row)
+}
+
+export async function updateProject(id: string, patch: Partial<DeveloperProject>): Promise<DeveloperProject | undefined> {
+  const values: Partial<typeof tables.projects.$inferInsert> = {}
+  if (patch.slug !== undefined) values.slug = patch.slug
+  if (patch.name !== undefined) values.name = patch.name
+  if (patch.description !== undefined) values.description = patch.description
+  if (patch.location !== undefined) values.location = patch.location
+  if (patch.priceFromEtb !== undefined) values.priceFromEtb = patch.priceFromEtb
+  if (patch.completionDate !== undefined) values.completionDate = patch.completionDate
+  if (patch.status !== undefined) values.status = patch.status
+  if (patch.images !== undefined) values.images = patch.images
+  if (Object.keys(values).length === 0) return getProject(id)
+  const [row] = await db.update(tables.projects).set(values).where(eq(tables.projects.id, id)).returning()
+  return row ? toProject(row) : undefined
+}
+
+export async function deleteProject(id: string): Promise<boolean> {
+  await db.delete(tables.units).where(eq(tables.units.projectId, id))
+  const rows = await db.delete(tables.projects).where(eq(tables.projects.id, id)).returning({ id: tables.projects.id })
+  return rows.length > 0
+}
+
+type UnitRow = typeof tables.units.$inferSelect
+
+function toUnit(row: UnitRow): Unit {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    block: row.block,
+    floor: row.floor,
+    unitNumber: row.unitNumber,
+    unitType: row.unitType,
+    bedrooms: row.bedrooms,
+    bathrooms: row.bathrooms,
+    areaSqm: row.areaSqm,
+    priceEtb: Number(row.priceEtb),
+    status: row.status as UnitStatus,
+    holdExpiresAt: row.holdExpiresAt,
+    heldBy: row.heldBy,
+    createdAt: row.createdAt,
+  }
+}
+
+export async function listUnits(projectId: string, filters: { status?: UnitStatus } = {}): Promise<Unit[]> {
+  const conditions: SQL[] = [eq(tables.units.projectId, projectId)]
+  if (filters.status) conditions.push(eq(tables.units.status, filters.status))
+  const rows = await db
+    .select()
+    .from(tables.units)
+    .where(and(...conditions))
+    .orderBy(asc(tables.units.block), asc(tables.units.floor), asc(tables.units.unitNumber))
+  return rows.map(toUnit)
+}
+
+export async function getUnit(id: string): Promise<Unit | undefined> {
+  const [row] = await db.select().from(tables.units).where(eq(tables.units.id, id)).limit(1)
+  return row ? toUnit(row) : undefined
+}
+
+export type NewUnit = Omit<Unit, "id" | "status" | "holdExpiresAt" | "heldBy" | "createdAt"> & { id?: string }
+
+export async function createUnit(input: NewUnit): Promise<Unit> {
+  const [row] = await db
+    .insert(tables.units)
+    .values({
+      id: input.id ?? nextId("un"),
+      projectId: input.projectId,
+      block: input.block,
+      floor: input.floor,
+      unitNumber: input.unitNumber,
+      unitType: input.unitType,
+      bedrooms: input.bedrooms,
+      bathrooms: input.bathrooms,
+      areaSqm: input.areaSqm,
+      priceEtb: input.priceEtb,
+      status: "available",
+      createdAt: nowIso(),
+    })
+    .returning()
+  return toUnit(row)
+}
+
+export async function updateUnit(id: string, patch: Partial<Unit>): Promise<Unit | undefined> {
+  const values: Partial<typeof tables.units.$inferInsert> = {}
+  if (patch.block !== undefined) values.block = patch.block
+  if (patch.floor !== undefined) values.floor = patch.floor
+  if (patch.unitNumber !== undefined) values.unitNumber = patch.unitNumber
+  if (patch.unitType !== undefined) values.unitType = patch.unitType
+  if (patch.bedrooms !== undefined) values.bedrooms = patch.bedrooms
+  if (patch.bathrooms !== undefined) values.bathrooms = patch.bathrooms
+  if (patch.areaSqm !== undefined) values.areaSqm = patch.areaSqm
+  if (patch.priceEtb !== undefined) values.priceEtb = patch.priceEtb
+  if (patch.status !== undefined) values.status = patch.status
+  if (Object.keys(values).length === 0) return getUnit(id)
+  const [row] = await db.update(tables.units).set(values).where(eq(tables.units.id, id)).returning()
+  return row ? toUnit(row) : undefined
+}
+
+/** Atomically claims an available unit for a short window; returns undefined when already taken. */
+export async function holdUnit(id: string, userId: string, minutes = 30): Promise<Unit | undefined> {
+  await releaseExpiredHolds()
+  const [row] = await db
+    .update(tables.units)
+    .set({ status: "held", heldBy: userId, holdExpiresAt: isoPlusDays(minutes / (60 * 24)) })
+    .where(and(eq(tables.units.id, id), eq(tables.units.status, "available")))
+    .returning()
+  return row ? toUnit(row) : undefined
+}
+
+/** Converts an active hold (same holder) or a free unit into a reservation. */
+export async function reserveUnit(id: string, userId?: string): Promise<Unit | undefined> {
+  await releaseExpiredHolds()
+  const match = userId
+    ? or(
+        eq(tables.units.status, "available"),
+        and(eq(tables.units.status, "held"), eq(tables.units.heldBy, userId)),
+      )
+    : eq(tables.units.status, "available")
+  const [row] = await db
+    .update(tables.units)
+    .set({ status: "reserved", holdExpiresAt: null })
+    .where(and(eq(tables.units.id, id), match))
+    .returning()
+  return row ? toUnit(row) : undefined
+}
+
+export async function markUnitSold(id: string): Promise<Unit | undefined> {
+  const [row] = await db
+    .update(tables.units)
+    .set({ status: "sold", holdExpiresAt: null, heldBy: null })
+    .where(and(eq(tables.units.id, id), inArray(tables.units.status, ["available", "reserved"])))
+    .returning()
+  return row ? toUnit(row) : undefined
+}
+
+export async function releaseExpiredHolds(): Promise<Unit[]> {
+  const rows = await db
+    .update(tables.units)
+    .set({ status: "available", holdExpiresAt: null, heldBy: null })
+    .where(and(eq(tables.units.status, "held"), lt(tables.units.holdExpiresAt, nowIso())))
+    .returning()
+  return rows.map(toUnit)
+}
+
+export async function syncProjectCounts(projectId: string): Promise<void> {
+  const rows = await db
+    .select({ status: tables.units.status, count: sql<number>`count(*)::int` })
+    .from(tables.units)
+    .where(eq(tables.units.projectId, projectId))
+    .groupBy(tables.units.status)
+  const total = rows.reduce((sum, row) => sum + Number(row.count), 0)
+  // Until individual units are registered, the project keeps its planned totals.
+  if (total === 0) return
+  const sold = rows.filter((row) => row.status === "sold").reduce((sum, row) => sum + Number(row.count), 0)
+  const available = rows
+    .filter((row) => row.status === "available")
+    .reduce((sum, row) => sum + Number(row.count), 0)
+  await db
+    .update(tables.projects)
+    .set({ totalUnits: total, unitsSold: sold, unitsAvailable: available })
+    .where(eq(tables.projects.id, projectId))
+}
+
+/* -------------------------------------------------------------------------- */
+/*                          inquiries & appointments                          */
+/* -------------------------------------------------------------------------- */
+
+export async function listInquiries(filters: { userId?: string; propertyId?: string; propertyIds?: string[] } = {}): Promise<Inquiry[]> {
+  const conditions: SQL[] = []
+  if (filters.userId) conditions.push(eq(tables.inquiries.userId, filters.userId))
+  if (filters.propertyId) conditions.push(eq(tables.inquiries.propertyId, filters.propertyId))
+  if (filters.propertyIds) {
+    if (filters.propertyIds.length === 0) return []
+    conditions.push(inArray(tables.inquiries.propertyId, filters.propertyIds))
+  }
+  const rows = await db
+    .select()
+    .from(tables.inquiries)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.inquiries.createdAt))
+  return rows as unknown as Inquiry[]
+}
+
+export async function createInquiry(input: {
+  propertyId: string
+  propertyTitle: string
+  user: UserRecord
+  message: string
+}): Promise<Inquiry> {
+  const [row] = await db
+    .insert(tables.inquiries)
+    .values({
+      id: nextId("in"),
+      propertyId: input.propertyId,
+      propertyTitle: input.propertyTitle,
+      userId: input.user.id,
+      userName: input.user.name,
+      userEmail: input.user.email,
+      userPhone: input.user.phone ?? "",
+      message: input.message,
+      status: "new",
+      createdAt: nowIso(),
+    })
+    .returning()
+  return row as unknown as Inquiry
+}
+
+export async function getInquiry(id: string): Promise<Inquiry | undefined> {
+  const [row] = await db.select().from(tables.inquiries).where(eq(tables.inquiries.id, id)).limit(1)
+  return row ? (row as unknown as Inquiry) : undefined
+}
+
+export async function updateInquiryStatus(id: string, status: Inquiry["status"]): Promise<Inquiry | undefined> {
+  const [row] = await db.update(tables.inquiries).set({ status }).where(eq(tables.inquiries.id, id)).returning()
+  return row ? (row as unknown as Inquiry) : undefined
+}
+
+export async function listAppointments(filters: { userId?: string; propertyIds?: string[] } = {}): Promise<Appointment[]> {
+  const conditions: SQL[] = []
+  if (filters.userId) conditions.push(eq(tables.appointments.userId, filters.userId))
+  if (filters.propertyIds) {
+    if (filters.propertyIds.length === 0) return []
+    conditions.push(inArray(tables.appointments.propertyId, filters.propertyIds))
+  }
+  const rows = await db
+    .select()
+    .from(tables.appointments)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.appointments.createdAt))
+  return rows as unknown as Appointment[]
+}
+
+export async function createAppointment(input: {
+  propertyId: string
+  propertyTitle: string
+  user: UserRecord
+  date: string
+  timeSlot: string
+  type: Appointment["type"]
+}): Promise<Appointment> {
+  const [row] = await db
+    .insert(tables.appointments)
+    .values({
+      id: nextId("ap"),
+      propertyId: input.propertyId,
+      propertyTitle: input.propertyTitle,
+      userId: input.user.id,
+      userName: input.user.name,
+      userEmail: input.user.email,
+      userPhone: input.user.phone ?? "",
+      date: input.date,
+      timeSlot: input.timeSlot,
+      type: input.type,
+      status: "pending",
+      createdAt: nowIso(),
+    })
+    .returning()
+  return row as unknown as Appointment
+}
+
+export async function getAppointment(id: string): Promise<Appointment | undefined> {
+  const [row] = await db.select().from(tables.appointments).where(eq(tables.appointments.id, id)).limit(1)
+  return row ? (row as unknown as Appointment) : undefined
+}
+
+export async function updateAppointmentStatus(id: string, status: Appointment["status"]): Promise<Appointment | undefined> {
+  const [row] = await db.update(tables.appointments).set({ status }).where(eq(tables.appointments.id, id)).returning()
+  return row ? (row as unknown as Appointment) : undefined
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                notifications                               */
+/* -------------------------------------------------------------------------- */
+
+export async function notify(userId: string, title: string, message: string, kind: Notification["kind"]): Promise<Notification> {
+  const [row] = await db
+    .insert(tables.notifications)
+    .values({ id: nextId("n"), userId, title, message, kind, read: false, createdAt: nowIso() })
+    .returning()
+  return row as unknown as Notification
+}
+
+export async function listNotifications(userId: string, limit = 50): Promise<Notification[]> {
+  const rows = await db
+    .select()
+    .from(tables.notifications)
+    .where(eq(tables.notifications.userId, userId))
+    .orderBy(desc(tables.notifications.createdAt))
+    .limit(Math.min(Math.max(limit, 1), 200))
+  return rows as unknown as Notification[]
+}
+
+export async function markNotificationRead(id: string, userId: string): Promise<Notification | undefined> {
+  const [row] = await db
+    .update(tables.notifications)
+    .set({ read: true })
+    .where(and(eq(tables.notifications.id, id), eq(tables.notifications.userId, userId)))
+    .returning()
+  return row ? (row as unknown as Notification) : undefined
+}
+
+export async function markAllNotificationsRead(userId: string): Promise<void> {
+  await db
+    .update(tables.notifications)
+    .set({ read: true })
+    .where(and(eq(tables.notifications.userId, userId), eq(tables.notifications.read, false)))
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                    KYC                                     */
+/* -------------------------------------------------------------------------- */
+
+export async function listKycSubmissions(
+  filters: { userId?: string; status?: KycSubmission["status"] } = {},
+): Promise<KycSubmission[]> {
+  const conditions: SQL[] = []
+  if (filters.userId) conditions.push(eq(tables.kycSubmissions.userId, filters.userId))
+  if (filters.status) conditions.push(eq(tables.kycSubmissions.status, filters.status))
+  const rows = await db
+    .select()
+    .from(tables.kycSubmissions)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.kycSubmissions.submittedAt))
+  return rows as unknown as KycSubmission[]
+}
+
+export async function getKycSubmission(id: string): Promise<KycSubmission | undefined> {
+  const [row] = await db.select().from(tables.kycSubmissions).where(eq(tables.kycSubmissions.id, id)).limit(1)
+  return row ? (row as unknown as KycSubmission) : undefined
+}
+
+export async function findPendingKycForUser(userId: string): Promise<KycSubmission | undefined> {
+  const [row] = await db
+    .select()
+    .from(tables.kycSubmissions)
+    .where(and(eq(tables.kycSubmissions.userId, userId), eq(tables.kycSubmissions.status, "pending")))
+    .limit(1)
+  return row ? (row as unknown as KycSubmission) : undefined
+}
+
+export async function createKycSubmission(input: {
+  user: UserRecord
+  idType: KycSubmission["idType"]
+  idNumber: string
+  documentUrl: string
+}): Promise<KycSubmission> {
+  const [row] = await db
+    .insert(tables.kycSubmissions)
+    .values({
+      id: nextId("kyc"),
+      userId: input.user.id,
+      userName: input.user.name,
+      userRole: input.user.role,
+      idType: input.idType,
+      idNumber: input.idNumber,
+      documentUrl: input.documentUrl,
+      status: "pending",
+      submittedAt: nowIso(),
+    })
+    .returning()
+  return row as unknown as KycSubmission
+}
+
+export async function reviewKycSubmission(
+  id: string,
+  decision: "verified" | "rejected",
+  reviewer: UserRecord,
+  notes?: string,
+): Promise<KycSubmission | undefined> {
+  const [row] = await db
+    .update(tables.kycSubmissions)
+    .set({ status: decision, reviewedAt: nowIso(), notes: notes ?? null })
+    .where(eq(tables.kycSubmissions.id, id))
+    .returning()
+  if (!row) return undefined
+  await updateUser(row.userId, { kycStatus: decision, isVerified: decision === "verified" ? true : undefined })
+  await notify(
+    row.userId,
+    decision === "verified" ? "Identity verified" : "Identity verification rejected",
+    decision === "verified"
+      ? "Your KYC documents were approved. You now have full access to listing and transaction features."
+      : `Your KYC submission was rejected.${notes ? ` Reason: ${notes}` : " Please resubmit with clearer documents."}`,
+    "kyc",
+  )
+  await createAudit(reviewer, `kyc.${decision}`, row.userName, { submissionId: id })
+  return row as unknown as KycSubmission
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                   audit                                    */
+/* -------------------------------------------------------------------------- */
+
+export async function createAudit(
+  actor: UserRecord | null,
+  action: string,
+  target: string,
+  detail?: Record<string, unknown>,
+): Promise<AuditLog> {
+  const [row] = await db
+    .insert(tables.auditLogs)
+    .values({
+      id: nextId("al"),
+      actorId: actor?.id ?? "system",
+      actorName: actor?.name ?? "System",
+      action,
+      target,
+      detail: detail ?? null,
+      createdAt: nowIso(),
+    })
+    .returning()
+  return row as unknown as AuditLog
+}
+
+export async function listAuditLogs(limit = 100): Promise<AuditLog[]> {
+  const rows = await db
+    .select()
+    .from(tables.auditLogs)
+    .orderBy(desc(tables.auditLogs.createdAt))
+    .limit(Math.min(Math.max(limit, 1), 500))
+  return rows as unknown as AuditLog[]
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                   offers                                   */
+/* -------------------------------------------------------------------------- */
+
+export async function listOffers(filters: { userId?: string; propertyId?: string; propertyIds?: string[] } = {}): Promise<Offer[]> {
+  const conditions: SQL[] = []
+  if (filters.userId) conditions.push(eq(tables.offers.userId, filters.userId))
+  if (filters.propertyId) conditions.push(eq(tables.offers.propertyId, filters.propertyId))
+  if (filters.propertyIds) {
+    if (filters.propertyIds.length === 0) return []
+    conditions.push(inArray(tables.offers.propertyId, filters.propertyIds))
+  }
+  const rows = await db
+    .select()
+    .from(tables.offers)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.offers.createdAt))
+  return rows as unknown as Offer[]
+}
+
+export async function getOffer(id: string): Promise<Offer | undefined> {
+  const [row] = await db.select().from(tables.offers).where(eq(tables.offers.id, id)).limit(1)
+  return row ? (row as unknown as Offer) : undefined
+}
+
+export async function createOffer(input: {
   propertyId: string
   propertyTitle: string
   user: UserRecord
   amountEtb: number
   financing: Offer["financing"]
   message: string
-}): Offer {
-  const offer: Offer = {
-    id: nextId("o"),
-    propertyId: input.propertyId,
-    propertyTitle: input.propertyTitle,
-    userId: input.user.id,
-    userName: input.user.name,
-    userEmail: input.user.email,
-    amountEtb: input.amountEtb,
-    financing: input.financing,
-    message: input.message,
-    status: "submitted",
-    createdAt: now(),
-  }
-  offers.unshift(offer)
-  notify(input.user.id, "Offer submitted", `Your offer on ${input.propertyTitle} has been sent to the listing agent.`, "inquiry")
+}): Promise<Offer> {
+  const [row] = await db
+    .insert(tables.offers)
+    .values({
+      id: nextId("o"),
+      propertyId: input.propertyId,
+      propertyTitle: input.propertyTitle,
+      userId: input.user.id,
+      userName: input.user.name,
+      userEmail: input.user.email,
+      amountEtb: input.amountEtb,
+      financing: input.financing,
+      message: input.message,
+      status: "submitted",
+      createdAt: nowIso(),
+    })
+    .returning()
+  const offer = row as unknown as Offer
+  await notify(input.user.id, "Offer submitted", `Your offer on ${input.propertyTitle} has been sent to the listing agent.`, "inquiry")
   return offer
 }
 
-// Saved property keys per user. Stored on globalThis so the map survives dev hot reloads.
-const favoritesStore = globalThis as typeof globalThis & {
-  __ethioEstateFavorites?: Map<string, Set<string>>
+export async function updateOfferStatus(id: string, status: OfferStatus): Promise<Offer | undefined> {
+  const [row] = await db.update(tables.offers).set({ status }).where(eq(tables.offers.id, id)).returning()
+  return row ? (row as unknown as Offer) : undefined
 }
 
-export const savedProperties =
-  favoritesStore.__ethioEstateFavorites ?? (favoritesStore.__ethioEstateFavorites = new Map<string, Set<string>>())
+/* -------------------------------------------------------------------------- */
+/*                                  favorites                                 */
+/* -------------------------------------------------------------------------- */
 
-export function getSavedProperties(userId: string): string[] {
-  return Array.from(savedProperties.get(userId) ?? [])
+export async function getSavedProperties(userId: string): Promise<string[]> {
+  const rows = await db
+    .select({ propertyId: tables.favorites.propertyId })
+    .from(tables.favorites)
+    .where(eq(tables.favorites.userId, userId))
+    .orderBy(desc(tables.favorites.createdAt))
+  return rows.map((row) => row.propertyId)
 }
 
-export function isPropertySaved(userId: string, propertyId: string): boolean {
-  return savedProperties.get(userId)?.has(propertyId) ?? false
+export async function isPropertySaved(userId: string, propertyId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ propertyId: tables.favorites.propertyId })
+    .from(tables.favorites)
+    .where(and(eq(tables.favorites.userId, userId), eq(tables.favorites.propertyId, propertyId)))
+    .limit(1)
+  return Boolean(row)
 }
 
-export function saveProperty(userId: string, propertyId: string): string[] {
-  const set = savedProperties.get(userId) ?? new Set<string>()
-  set.add(propertyId)
-  savedProperties.set(userId, set)
-  return Array.from(set)
+export async function saveProperty(userId: string, propertyId: string): Promise<string[]> {
+  await db
+    .insert(tables.favorites)
+    .values({ userId, propertyId, createdAt: nowIso() })
+    .onConflictDoNothing()
+  return getSavedProperties(userId)
 }
 
-export function unsaveProperty(userId: string, propertyId: string): string[] {
-  const set = savedProperties.get(userId) ?? new Set<string>()
-  set.delete(propertyId)
-  savedProperties.set(userId, set)
-  return Array.from(set)
+export async function unsaveProperty(userId: string, propertyId: string): Promise<string[]> {
+  await db
+    .delete(tables.favorites)
+    .where(and(eq(tables.favorites.userId, userId), eq(tables.favorites.propertyId, propertyId)))
+  return getSavedProperties(userId)
 }
+
+/* -------------------------------------------------------------------------- */
+/*                                   leads                                    */
+/* -------------------------------------------------------------------------- */
+
+export async function listLeads(ownerId?: string): Promise<Lead[]> {
+  const rows = await db
+    .select()
+    .from(tables.leads)
+    .where(ownerId ? eq(tables.leads.ownerId, ownerId) : undefined)
+    .orderBy(desc(tables.leads.createdAt))
+  return rows as unknown as Lead[]
+}
+
+export async function getLead(id: string): Promise<Lead | undefined> {
+  const [row] = await db.select().from(tables.leads).where(eq(tables.leads.id, id)).limit(1)
+  return row ? (row as unknown as Lead) : undefined
+}
+
+export async function createLead(input: {
+  ownerId: string
+  name: string
+  email?: string
+  phone?: string
+  source?: string
+  stage?: string
+  propertyId?: string
+  propertyTitle?: string
+  valueEtb?: number
+  notes?: string
+}): Promise<Lead> {
+  const timestamp = nowIso()
+  const [row] = await db
+    .insert(tables.leads)
+    .values({
+      id: nextId("lead"),
+      name: input.name,
+      email: input.email ?? null,
+      phone: input.phone ?? null,
+      source: input.source ?? "website",
+      stage: input.stage ?? "new",
+      propertyId: input.propertyId ?? null,
+      propertyTitle: input.propertyTitle ?? null,
+      ownerId: input.ownerId,
+      valueEtb: input.valueEtb ?? null,
+      notes: input.notes ?? "",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
+    .returning()
+  return row as unknown as Lead
+}
+
+export async function updateLead(id: string, patch: Partial<Lead>): Promise<Lead | undefined> {
+  const values: Partial<typeof tables.leads.$inferInsert> = { updatedAt: nowIso() }
+  if (patch.name !== undefined) values.name = patch.name
+  if (patch.email !== undefined) values.email = patch.email ?? null
+  if (patch.phone !== undefined) values.phone = patch.phone ?? null
+  if (patch.source !== undefined) values.source = patch.source
+  if (patch.stage !== undefined) values.stage = patch.stage
+  if (patch.propertyId !== undefined) values.propertyId = patch.propertyId ?? null
+  if (patch.propertyTitle !== undefined) values.propertyTitle = patch.propertyTitle ?? null
+  if (patch.valueEtb !== undefined) values.valueEtb = patch.valueEtb ?? null
+  if (patch.notes !== undefined) values.notes = patch.notes
+  const [row] = await db.update(tables.leads).set(values).where(eq(tables.leads.id, id)).returning()
+  return row ? (row as unknown as Lead) : undefined
+}
+
+export async function deleteLead(id: string): Promise<boolean> {
+  const rows = await db.delete(tables.leads).where(eq(tables.leads.id, id)).returning({ id: tables.leads.id })
+  return rows.length > 0
+}
+
+/* -------------------------------------------------------------------------- */
+/*                         hybrid agent collaboration                         */
+/* -------------------------------------------------------------------------- */
+
+export async function createAgentApplication(input: {
+  agent: UserRecord
+  targetType: string
+  targetId: string
+  targetName: string
+  message: string
+}): Promise<AgentApplication | undefined> {
+  const [existing] = await db
+    .select({ id: tables.agentApplications.id })
+    .from(tables.agentApplications)
+    .where(
+      and(
+        eq(tables.agentApplications.agentUserId, input.agent.id),
+        eq(tables.agentApplications.targetType, input.targetType),
+        eq(tables.agentApplications.targetId, input.targetId),
+        eq(tables.agentApplications.status, "pending"),
+      ),
+    )
+    .limit(1)
+  if (existing) return undefined
+  const [row] = await db
+    .insert(tables.agentApplications)
+    .values({
+      id: nextId("app"),
+      agentUserId: input.agent.id,
+      agentName: input.agent.name,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      targetName: input.targetName,
+      message: input.message,
+      status: "pending",
+      createdAt: nowIso(),
+    })
+    .returning()
+  return row as unknown as AgentApplication
+}
+
+export async function listAgentApplications(
+  filters: { agentUserId?: string; status?: AgentApplication["status"]; targetIds?: string[] } = {},
+): Promise<AgentApplication[]> {
+  const conditions: SQL[] = []
+  if (filters.agentUserId) conditions.push(eq(tables.agentApplications.agentUserId, filters.agentUserId))
+  if (filters.status) conditions.push(eq(tables.agentApplications.status, filters.status))
+  if (filters.targetIds) {
+    if (filters.targetIds.length === 0) return []
+    conditions.push(inArray(tables.agentApplications.targetId, filters.targetIds))
+  }
+  const rows = await db
+    .select()
+    .from(tables.agentApplications)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.agentApplications.createdAt))
+  return rows as unknown as AgentApplication[]
+}
+
+export async function decideAgentApplication(
+  id: string,
+  decision: "approved" | "rejected",
+  decider: UserRecord,
+): Promise<{ application: AgentApplication; assignment?: AgentAssignment } | undefined> {
+  const [row] = await db
+    .update(tables.agentApplications)
+    .set({ status: decision, decidedBy: decider.id, decidedAt: nowIso() })
+    .where(and(eq(tables.agentApplications.id, id), eq(tables.agentApplications.status, "pending")))
+    .returning()
+  if (!row) return undefined
+  const application = row as unknown as AgentApplication
+  let assignment: AgentAssignment | undefined
+  if (decision === "approved") {
+    const property =
+      application.targetType === "property" ? await getPropertyByKey(application.targetId) : undefined
+    const project = application.targetType === "project" ? await getProject(application.targetId) : undefined
+    const ownerId = property?.ownerId ?? project?.developerUserId
+    if (ownerId && (property || project)) {
+      assignment = await createAgentAssignment({
+        propertyId: property ? property.slug ?? property.id : application.targetId,
+        propertyTitle: property?.title ?? project?.name ?? application.targetName,
+        agent: { id: application.agentUserId, name: application.agentName },
+        ownerId,
+      })
+    }
+  }
+  await notify(
+    application.agentUserId,
+    decision === "approved" ? "Agent application approved" : "Agent application declined",
+    decision === "approved"
+      ? `You can now represent ${application.targetName}. Leads will be routed to you automatically.`
+      : `Your request to represent ${application.targetName} was declined.`,
+    "system",
+  )
+  await createAudit(decider, `agent_application.${decision}`, application.targetName, { applicationId: id })
+  return { application, assignment }
+}
+
+export async function listAgentAssignments(
+  filters: { ownerId?: string; agentUserId?: string; propertyId?: string; propertyIds?: string[]; status?: AgentAssignment["status"] } = {},
+): Promise<AgentAssignment[]> {
+  const conditions: SQL[] = []
+  if (filters.ownerId) conditions.push(eq(tables.agentAssignments.ownerId, filters.ownerId))
+  if (filters.agentUserId) conditions.push(eq(tables.agentAssignments.agentUserId, filters.agentUserId))
+  if (filters.propertyId) conditions.push(eq(tables.agentAssignments.propertyId, filters.propertyId))
+  if (filters.propertyIds) {
+    if (filters.propertyIds.length === 0) return []
+    conditions.push(inArray(tables.agentAssignments.propertyId, filters.propertyIds))
+  }
+  if (filters.status) conditions.push(eq(tables.agentAssignments.status, filters.status))
+  const rows = await db
+    .select()
+    .from(tables.agentAssignments)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.agentAssignments.createdAt))
+  return rows as unknown as AgentAssignment[]
+}
+
+export async function createAgentAssignment(input: {
+  propertyId: string
+  propertyTitle: string
+  agent: { id: string; name: string }
+  ownerId: string
+  commissionPercent?: number
+}): Promise<AgentAssignment> {
+  const [existing] = await db
+    .select()
+    .from(tables.agentAssignments)
+    .where(
+      and(
+        eq(tables.agentAssignments.propertyId, input.propertyId),
+        eq(tables.agentAssignments.agentUserId, input.agent.id),
+        eq(tables.agentAssignments.status, "active"),
+      ),
+    )
+    .limit(1)
+  if (existing) return existing as unknown as AgentAssignment
+  const [row] = await db
+    .insert(tables.agentAssignments)
+    .values({
+      id: nextId("as"),
+      propertyId: input.propertyId,
+      propertyTitle: input.propertyTitle,
+      agentUserId: input.agent.id,
+      agentName: input.agent.name,
+      ownerId: input.ownerId,
+      commissionPercent: input.commissionPercent ?? null,
+      status: "active",
+      createdAt: nowIso(),
+    })
+    .returning()
+  return row as unknown as AgentAssignment
+}
+
+export async function revokeAgentAssignment(id: string): Promise<AgentAssignment | undefined> {
+  const [row] = await db
+    .update(tables.agentAssignments)
+    .set({ status: "revoked" })
+    .where(and(eq(tables.agentAssignments.id, id), eq(tables.agentAssignments.status, "active")))
+    .returning()
+  return row ? (row as unknown as AgentAssignment) : undefined
+}
+
+/** Picks the active agent representing a listing, used for lead routing. */
+export async function findAssignedAgent(propertyId: string): Promise<AgentAssignment | undefined> {
+  const [row] = await db
+    .select()
+    .from(tables.agentAssignments)
+    .where(and(eq(tables.agentAssignments.propertyId, propertyId), eq(tables.agentAssignments.status, "active")))
+    .limit(1)
+  return row ? (row as unknown as AgentAssignment) : undefined
+}
+
+export async function listCollaborations(userId: string): Promise<Collaboration[]> {
+  const rows = await db
+    .select()
+    .from(tables.collaborations)
+    .where(or(eq(tables.collaborations.fromAgentId, userId), eq(tables.collaborations.toAgentId, userId)))
+    .orderBy(desc(tables.collaborations.createdAt))
+  return rows as unknown as Collaboration[]
+}
+
+export async function createCollaboration(input: {
+  from: { id: string; name: string }
+  to: { id: string; name: string }
+  propertyId?: string
+  propertyTitle?: string
+  message: string
+  splitPercent: number
+}): Promise<Collaboration> {
+  const [row] = await db
+    .insert(tables.collaborations)
+    .values({
+      id: nextId("col"),
+      fromAgentId: input.from.id,
+      fromAgentName: input.from.name,
+      toAgentId: input.to.id,
+      toAgentName: input.to.name,
+      propertyId: input.propertyId ?? null,
+      propertyTitle: input.propertyTitle ?? null,
+      message: input.message,
+      splitPercent: input.splitPercent,
+      status: "pending",
+      createdAt: nowIso(),
+    })
+    .returning()
+  await notify(
+    input.to.id,
+    "New collaboration request",
+    `${input.from.name} proposed a ${input.splitPercent}/${100 - input.splitPercent} split${
+      input.propertyTitle ? ` on ${input.propertyTitle}` : ""
+    }.`,
+    "system",
+  )
+  return row as unknown as Collaboration
+}
+
+export async function updateCollaborationStatus(
+  id: string,
+  status: Collaboration["status"],
+  actor: UserRecord,
+): Promise<Collaboration | undefined> {
+  const [row] = await db
+    .update(tables.collaborations)
+    .set({ status })
+    .where(
+      and(
+        eq(tables.collaborations.id, id),
+        eq(tables.collaborations.toAgentId, actor.id),
+        eq(tables.collaborations.status, "pending"),
+      ),
+    )
+    .returning()
+  if (!row) return undefined
+  await notify(
+    row.fromAgentId,
+    status === "accepted" ? "Collaboration accepted" : "Collaboration declined",
+    `${actor.name} ${status} your collaboration request${row.propertyTitle ? ` on ${row.propertyTitle}` : ""}.`,
+    "system",
+  )
+  return row as unknown as Collaboration
+}
+
+export { isUniqueViolation }

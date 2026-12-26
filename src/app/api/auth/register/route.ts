@@ -1,26 +1,55 @@
 import { NextResponse } from "next/server"
 import { createUser, createSession, publicUser, findUserByEmail } from "@/lib/data-store"
+import { setSessionCookie } from "@/lib/session-cookie"
+
+const SELF_SERVE_ROLES = ["buyer", "owner", "agent", "developer"] as const
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(request: Request) {
-  const body = await request.json()
+  const body = await request.json().catch(() => null)
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
+  }
 
-  const { firstName, lastName, email, password, role } = body
+  const firstName = typeof body.firstName === "string" ? body.firstName.trim() : ""
+  const lastName = typeof body.lastName === "string" ? body.lastName.trim() : ""
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
+  const phone = typeof body.phone === "string" && body.phone.trim() ? body.phone.trim() : undefined
+  const password = typeof body.password === "string" ? body.password : ""
+  const role = SELF_SERVE_ROLES.includes(body.role)
+    ? (body.role as (typeof SELF_SERVE_ROLES)[number])
+    : null
 
-  if (!firstName || !lastName || !email || !password || !role) {
+  if (!firstName || !lastName || !email || !password) {
     return NextResponse.json(
       { error: "Missing required fields" },
       { status: 400 }
     )
   }
 
-  if (password.length < 6) {
+  if (!role) {
+    return NextResponse.json(
+      { error: "Choose a valid account type." },
+      { status: 400 }
+    )
+  }
+
+  if (!EMAIL_PATTERN.test(email) || email.length > 254) {
+    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 })
+  }
+
+  if (firstName.length > 80 || lastName.length > 80 || (phone && phone.length > 40)) {
+    return NextResponse.json({ error: "One of the details you entered is too long." }, { status: 400 })
+  }
+
+  if (password.length < 6 || password.length > 200) {
     return NextResponse.json(
       { error: "Password must be at least 6 characters" },
       { status: 400 }
     )
   }
 
-  const existing = findUserByEmail(email)
+  const existing = await findUserByEmail(email)
   if (existing) {
     return NextResponse.json(
       { error: "Email already registered" },
@@ -28,18 +57,23 @@ export async function POST(request: Request) {
     )
   }
 
-  const record = createUser({
+  const record = await createUser({
     name: `${firstName} ${lastName}`,
     email,
-    phone: body.phone,
+    phone,
     password,
     role,
   })
 
-  const token = createSession(record.id)
-  return NextResponse.json({
-    success: true,
-    token,
-    user: publicUser(record),
-  })
+  const token = await createSession(record.id)
+  const response = NextResponse.json(
+    {
+      success: true,
+      token,
+      user: publicUser(record),
+    },
+    { status: 201 }
+  )
+  setSessionCookie(response, token)
+  return response
 }

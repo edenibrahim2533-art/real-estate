@@ -16,7 +16,7 @@ import {
 } from "lucide-react"
 import { ListingCard } from "@/components/ee/listing-card"
 import { MarketplaceMap, type MapPin as MapPinData } from "@/components/ee/marketplace-map"
-import { etb, listings, type ListingType } from "@/lib/ee-data"
+import { etb, listings as staticListings, type Listing, type ListingType } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
 const typeOptions: Array<{ label: string; value: ListingType; count: number }> = [
@@ -54,7 +54,7 @@ export interface SearchInitial {
   q?: string
 }
 
-export function SearchExperience({ initial }: { initial: SearchInitial }) {
+export function SearchExperience({ initial, listings = staticListings }: { initial: SearchInitial; listings?: Listing[] }) {
   const [purpose, setPurpose] = useState(initial.purpose === "rent" ? "rent" : "sale")
   const [query, setQuery] = useState(initial.q ?? "")
   const [location, setLocation] = useState(initial.location || "Addis Ababa")

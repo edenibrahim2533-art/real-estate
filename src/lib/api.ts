@@ -4,6 +4,7 @@ export async function apiGet<T>(url: string, token?: string): Promise<T> {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
+    credentials: "same-origin",
     cache: "no-store",
   })
   if (!res.ok) {
@@ -25,6 +26,7 @@ export async function apiSend<T>(
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
+    credentials: "same-origin",
     body: body ? JSON.stringify(body) : undefined,
   })
   if (!res.ok) {

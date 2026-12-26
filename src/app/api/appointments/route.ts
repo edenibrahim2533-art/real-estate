@@ -1,41 +1,30 @@
 import { NextResponse } from "next/server"
-import { appointments, Appointment, properties, userFromRequest, createAudit } from "@/lib/data-store"
-import { listings } from "@/lib/ee-data"
+import { createAppointment, createAudit, listAppointments, notify, userFromRequest, type Appointment } from "@/lib/data-store"
+import { manageablePropertyKeys, resolvePublicPropertyTarget } from "@/lib/catalogue"
 
 const MAX_ADVANCE_DAYS = 180
 
-function resolvePropertyTitle(propertyId: unknown): { propertyId: string; propertyTitle: string } | null {
-  if (typeof propertyId !== "string") return null
-  const key = propertyId.trim()
-  if (!key || key.length > 120) return null
-  const listing = listings.find((item) => item.slug === key)
-  if (listing) return { propertyId: key, propertyTitle: listing.title }
-  const property = properties.find((item) => item.id === key)
-  if (property) return { propertyId: key, propertyTitle: property.title }
-  return null
-}
-
 export async function GET(request: Request) {
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  let result = [...appointments]
-
+  let result
   if (user.role === "buyer") {
-    result = result.filter((a) => a.userId === user.id)
+    result = await listAppointments({ userId: user.id })
   } else if (user.role === "owner" || user.role === "agent") {
-    const myPropertyIds = properties.filter((p) => p.ownerId === user.id).map((p) => p.id)
-    result = result.filter((a) => myPropertyIds.includes(a.propertyId))
+    const keys = await manageablePropertyKeys(user)
+    result = keys.length ? await listAppointments({ propertyIds: keys }) : []
+  } else {
+    result = await listAppointments()
   }
-  // admin sees all
 
   return NextResponse.json({ appointments: result })
 }
 
 export async function POST(request: Request) {
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -45,7 +34,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
   }
 
-  const target = resolvePropertyTitle(body.propertyId)
+  const target = await resolvePublicPropertyTarget(body.propertyId)
   if (!target) return NextResponse.json({ error: "Unknown property" }, { status: 400 })
 
   const date = typeof body.date === "string" ? body.date.trim() : ""
@@ -77,38 +66,43 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose an in-person or live video viewing." }, { status: 400 })
   }
 
-  const duplicate = appointments.find(
+  const mine = await listAppointments({ userId: user.id })
+  const duplicate = mine.find(
     (a) =>
       a.propertyId === target.propertyId &&
-      a.userId === user.id &&
       a.date === date &&
       a.timeSlot === timeSlot &&
-      a.status !== "cancelled"
+      a.status !== "cancelled",
   )
   if (duplicate) {
     return NextResponse.json(
       { error: "You already requested this viewing slot. Check My Viewings for its status.", appointment: duplicate },
-      { status: 409 }
+      { status: 409 },
     )
   }
 
-  const newAppointment: Appointment = {
-    id: `a-${Date.now()}`,
+  const appointment = await createAppointment({
     propertyId: target.propertyId,
     propertyTitle: target.propertyTitle,
-    userId: user.id,
-    userName: user.name,
-    userEmail: user.email,
-    userPhone: user.phone ?? "—",
+    user,
     date,
     timeSlot,
     type,
-    status: "pending",
-    createdAt: new Date().toISOString(),
+  })
+  await createAudit(
+    user,
+    "appointment.created",
+    `New ${type === "virtual-tour" ? "video tour" : "viewing"} request for ${target.propertyTitle}`,
+    { appointmentId: appointment.id },
+  )
+  if (target.ownerId) {
+    await notify(
+      target.ownerId,
+      "New viewing request",
+      `${user.name} requested a ${type === "virtual-tour" ? "video tour" : "viewing"} of ${target.propertyTitle} on ${date} (${timeSlot}).`,
+      "appointment",
+    )
   }
 
-  appointments.push(newAppointment)
-  createAudit(user, "appointment.created", `New ${type === "virtual-tour" ? "video tour" : "viewing"} request for ${target.propertyTitle}`)
-
-  return NextResponse.json({ appointment: newAppointment }, { status: 201 })
+  return NextResponse.json({ appointment }, { status: 201 })
 }

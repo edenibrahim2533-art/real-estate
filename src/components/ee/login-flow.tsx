@@ -74,7 +74,7 @@ export function LoginFlow() {
     const requestedPath = new URLSearchParams(window.location.search).get("next")
     const safePath = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
       ? requestedPath
-      : "/dashboard"
+      : "/dashboard/workspace"
     router.replace(safePath)
   }
 

@@ -3,7 +3,7 @@ import { userFromRequest } from "@/lib/data-store"
 import { listContractsFor, toContractView } from "@/lib/contract-store"
 
 export async function GET(request: Request) {
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }

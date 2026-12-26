@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { SearchExperience } from "@/components/ee/search-experience"
+import { listPublishedListings } from "@/lib/catalogue"
 
 export const metadata: Metadata = {
   title: "Search properties in Addis Ababa | EthioEstate",
@@ -19,6 +20,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       <SiteHeader />
       <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <SearchExperience
+          listings={await listPublishedListings()}
           initial={{
             purpose: pick("purpose"),
             propertyType: pick("propertyType"),

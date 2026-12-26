@@ -99,7 +99,7 @@ export default function LoginPage() {
                 ))}
               </ul>
               <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-5 text-golddeep">
-                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Explore any workspace in demo mode without signing in.
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Each workspace opens only for its own role — sign in with a demo account or your own details.
               </p>
             </div>
 

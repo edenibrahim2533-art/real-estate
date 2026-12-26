@@ -12,7 +12,7 @@ import {
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -39,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   switch (body.action) {
     case "review": {
-      const result = markReviewed(id, user)
+      const result = await markReviewed(id, user)
       return result.ok
         ? NextResponse.json({ contract: toContractView(result.contract) })
         : NextResponse.json({ error: result.error }, { status: result.status })
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return result.ok ? NextResponse.json(result) : NextResponse.json({ error: result.error }, { status: result.status })
     }
     case "sign": {
-      const result = signContract(id, user, {
+      const result = await signContract(id, user, {
         method: body.method === "otp" ? "otp" : "drawn",
         signerName: typeof body.signerName === "string" ? body.signerName : "",
         consent: body.consent === true,
@@ -61,7 +61,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         : NextResponse.json({ error: result.error }, { status: result.status })
     }
     case "pay": {
-      const result = payContract(id, user, { method: typeof body.method === "string" ? body.method : undefined })
+      const result = await payContract(id, user, { method: typeof body.method === "string" ? body.method : undefined })
       return result.ok
         ? NextResponse.json({ contract: toContractView(result.contract) })
         : NextResponse.json({ error: result.error }, { status: result.status })

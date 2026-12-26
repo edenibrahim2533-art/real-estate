@@ -1,42 +1,31 @@
 import { NextResponse } from "next/server"
-import { inquiries, Inquiry, properties, userFromRequest, createAudit } from "@/lib/data-store"
-import { listings } from "@/lib/ee-data"
+import { createAudit, createInquiry, listInquiries, notify, userFromRequest } from "@/lib/data-store"
+import { manageablePropertyKeys, resolvePublicPropertyTarget } from "@/lib/catalogue"
 
 const MIN_MESSAGE_LENGTH = 5
 const MAX_MESSAGE_LENGTH = 2000
 
-function resolvePropertyTitle(propertyId: unknown): { propertyId: string; propertyTitle: string } | null {
-  if (typeof propertyId !== "string") return null
-  const key = propertyId.trim()
-  if (!key || key.length > 120) return null
-  const listing = listings.find((item) => item.slug === key)
-  if (listing) return { propertyId: key, propertyTitle: listing.title }
-  const property = properties.find((item) => item.id === key)
-  if (property) return { propertyId: key, propertyTitle: property.title }
-  return null
-}
-
 export async function GET(request: Request) {
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  let result = [...inquiries]
-
+  let result
   if (user.role === "buyer") {
-    result = result.filter((i) => i.userId === user.id)
+    result = await listInquiries({ userId: user.id })
   } else if (user.role === "owner" || user.role === "agent") {
-    const myPropertyIds = properties.filter((p) => p.ownerId === user.id).map((p) => p.id)
-    result = result.filter((i) => myPropertyIds.includes(i.propertyId))
+    const keys = await manageablePropertyKeys(user)
+    result = keys.length ? await listInquiries({ propertyIds: keys }) : []
+  } else {
+    result = await listInquiries()
   }
-  // admin sees all
 
   return NextResponse.json({ inquiries: result })
 }
 
 export async function POST(request: Request) {
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -46,7 +35,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
   }
 
-  const target = resolvePropertyTitle(body.propertyId)
+  const target = await resolvePublicPropertyTarget(body.propertyId)
   if (!target) return NextResponse.json({ error: "Unknown property" }, { status: 400 })
 
   const message = typeof body.message === "string" ? body.message.trim() : ""
@@ -57,21 +46,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Messages are limited to 2,000 characters." }, { status: 400 })
   }
 
-  const newInquiry: Inquiry = {
-    id: `i-${Date.now()}`,
+  const inquiry = await createInquiry({
     propertyId: target.propertyId,
     propertyTitle: target.propertyTitle,
-    userId: user.id,
-    userName: user.name,
-    userEmail: user.email,
-    userPhone: user.phone ?? "—",
+    user,
     message,
-    status: "new",
-    createdAt: new Date().toISOString(),
+  })
+  await createAudit(user, "inquiry.created", `New inquiry for ${target.propertyTitle}`, { inquiryId: inquiry.id })
+  if (target.ownerId) {
+    await notify(
+      target.ownerId,
+      "New inquiry",
+      `${user.name} asked about ${target.propertyTitle}.`,
+      "inquiry",
+    )
   }
 
-  inquiries.push(newInquiry)
-  createAudit(user, "inquiry.created", `New inquiry for ${target.propertyTitle}`)
-
-  return NextResponse.json({ inquiry: newInquiry }, { status: 201 })
+  return NextResponse.json({ inquiry }, { status: 201 })
 }

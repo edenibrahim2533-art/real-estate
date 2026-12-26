@@ -1,30 +1,42 @@
 import { NextResponse } from "next/server"
-import { kycSubmissions, KycSubmission, createAudit, userFromRequest } from "@/lib/data-store"
+import { getKycSubmission, reviewKycSubmission, userFromRequest } from "@/lib/data-store"
+
+const REVIEW_DECISIONS = ["verified", "rejected"] as const
 
 export async function PATCH(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  if (user.role !== "admin") {
+    return NextResponse.json(
+      { error: "Only moderators can review KYC submissions." },
+      { status: 403 },
+    )
+  }
 
-  const submission = kycSubmissions.find((s) => s.id === id)
+  const submission = await getKycSubmission(id)
   if (!submission) {
     return NextResponse.json({ error: "KYC submission not found" }, { status: 404 })
   }
-
-  if (user.role !== "admin" && submission.userId !== user.id) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  if (submission.status !== "pending") {
+    return NextResponse.json({ error: "This KYC submission has already been reviewed." }, { status: 409 })
   }
 
-  const body = await request.json()
-  submission.status = body.status as KycSubmission["status"]
-  submission.reviewedAt = new Date().toISOString()
-  submission.notes = body.notes ?? submission.notes
-  createAudit(user, `kyc.${body.status}`, `KYC ${body.status} for ${submission.userName}`)
+  const body = await request.json().catch(() => null)
+  const decision = REVIEW_DECISIONS.includes(body?.status)
+    ? (body.status as (typeof REVIEW_DECISIONS)[number])
+    : null
+  if (!decision) {
+    return NextResponse.json({ error: "Choose verify or reject." }, { status: 400 })
+  }
 
-  return NextResponse.json({ submission })
+  const notes = typeof body.notes === "string" && body.notes.trim() ? body.notes.trim().slice(0, 500) : undefined
+  const updated = await reviewKycSubmission(id, decision, user, notes)
+
+  return NextResponse.json({ submission: updated ?? submission })
 }

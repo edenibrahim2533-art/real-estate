@@ -1,5 +1,5 @@
 import { IMG, listings, type Listing, type ListingType } from "./ee-data"
-import { properties, type Property } from "./data-store"
+import type { Property } from "./data-store"
 
 export type AmenityKey =
   | "bed"
@@ -460,10 +460,11 @@ const NEIGHBOURHOOD_COORDS: Record<string, [number, number]> = {
   Summit: [9.06, 38.85],
 }
 
-function listingFromProperty(property: Property): Listing {
+export function listingFromProperty(property: Property): Listing {
   const coords = NEIGHBOURHOOD_COORDS[property.location.neighborhood] ?? [9.02, 38.79]
+  const verifiedAt = property.lastVerifiedAt ?? property.updatedAt
   return {
-    slug: property.id,
+    slug: property.slug ?? property.id,
     title: property.title,
     type: TYPE_MAP[property.propertyType],
     purpose: property.purpose,
@@ -476,15 +477,15 @@ function listingFromProperty(property: Property): Listing {
     area: property.areaSqm,
     image: property.images[0] ?? IMG.apartment,
     verified: property.status === "published" && property.cartaVerified,
-    freshness: `Updated ${new Date(property.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
+    freshness: `Updated ${new Date(verifiedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
     tag: property.featured ? "Featured" : undefined,
-    agent: { name: property.agent.name, avatar: IMG.avatarAgent },
-    lat: coords[0],
-    lng: coords[1],
+    agent: { name: property.agent.name || "EthioEstate Team", avatar: IMG.avatarAgent },
+    lat: property.lat ?? coords[0],
+    lng: property.lng ?? coords[1],
   }
 }
 
-function detailFromProperty(property: Property, listing: Listing): PropertyDetail {
+export function detailFromProperty(property: Property, listing: Listing): PropertyDetail {
   const livingRooms = property.bedrooms > 0 ? 1 : 0
   return {
     description: property.description,
@@ -535,17 +536,34 @@ export interface PropertyRecord {
   shareUrl: string
 }
 
-export function resolveProperty(key: string): PropertyRecord | null {
-  const listing = listings.find((item) => item.slug === key)
-  if (listing) {
-    return { listing, detail: getPropertyDetail(listing), shareUrl: `/properties/${listing.slug}` }
+/**
+ * Builds the public detail record for a database listing. Rich media stored on
+ * the row (panoramas, video, 3D model) overrides the generated defaults, and
+ * curated details from the static catalogue are kept for seeded listings.
+ */
+export function recordFromProperty(property: Property): PropertyRecord {
+  const listing = listingFromProperty(property)
+  const seedListing = listings.find((item) => item.slug === listing.slug)
+  const base = seedListing ? getPropertyDetail(seedListing) : detailFromProperty(property, listing)
+  const stored = property.detail ?? null
+  const media = property.media ?? {}
+  const detail: PropertyDetail = {
+    ...base,
+    ...(stored ?? {}),
+    photos: base.photos.length
+      ? base.photos
+      : property.images.map((src, index) => ({
+          id: `${property.id}-${index}`,
+          room: index === 0 ? "Exterior" : "Interior",
+          src,
+          alt: `${property.title} — photo ${index + 1}`,
+        })),
+    panoramas: media.panoramas ?? stored?.panoramas ?? base.panoramas,
+    video: media.video ?? stored?.video ?? base.video,
+    model: media.model ?? stored?.model ?? base.model,
+    locationPrivacy: property.locationPrivacy ?? base.locationPrivacy,
   }
-  const property = properties.find((item) => item.id === key)
-  if (property) {
-    const adapted = listingFromProperty(property)
-    return { listing: adapted, detail: detailFromProperty(property, adapted), shareUrl: `/properties/${adapted.slug}` }
-  }
-  return null
+  return { listing, detail, shareUrl: `/properties/${listing.slug}` }
 }
 
 export function similarListings(listing: Listing, limit = 3): Listing[] {

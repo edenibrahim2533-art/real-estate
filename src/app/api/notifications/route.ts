@@ -1,32 +1,28 @@
 import { NextResponse } from "next/server"
-import { notifications, userFromRequest } from "@/lib/data-store"
+import { listNotifications, markAllNotificationsRead, markNotificationRead, userFromRequest } from "@/lib/data-store"
 
 export async function GET(request: Request) {
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const result = notifications.filter((n) => n.userId === user.id)
-
-  return NextResponse.json({ notifications: result })
+  const notifications = await listNotifications(user.id)
+  return NextResponse.json({ notifications })
 }
 
 export async function PATCH(request: Request) {
-  const user = userFromRequest(request)
+  const user = await userFromRequest(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const body = await request.json()
+  const body = await request.json().catch(() => null)
 
-  if (body.all) {
-    notifications.forEach((n) => {
-      if (n.userId === user.id) n.read = true
-    })
-  } else if (body.id) {
-    const notification = notifications.find((n) => n.id === body.id && n.userId === user.id)
-    if (notification) notification.read = true
+  if (body?.all) {
+    await markAllNotificationsRead(user.id)
+  } else if (typeof body?.id === "string") {
+    await markNotificationRead(body.id, user.id)
   }
 
   return NextResponse.json({ success: true })

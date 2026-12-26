@@ -94,12 +94,12 @@ export function InboxView() {
 
   useEffect(() => {
     if (!authReady) return
-    if (!token || !user) {
+    if (!user) {
       setLoaded(true)
       return
     }
     let alive = true
-    apiGet<{ inquiries: Inquiry[] }>("/api/inquiries", token)
+    apiGet<{ inquiries: Inquiry[] }>("/api/inquiries", token ?? undefined)
       .then(({ inquiries }) => {
         if (!alive) return
         const mapped = inquiries.map(fromApiInquiry)

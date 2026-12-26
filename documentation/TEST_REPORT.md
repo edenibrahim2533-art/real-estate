@@ -1,0 +1,147 @@
+# EthioEstate — Test & Validation Report (26 December 2026)
+
+**Scope:** authentication, session handling, RBAC on pages and APIs, property listing lifecycle,
+project CRUD, KYC review, inquiry/appointment authorization, register validation.
+**Environment:** local dev server (`pnpm run dev`, port 3000), Node 24, no database (in-memory
+store). State resets when the server restarts.
+**Type:** manual evidence (curl + agent-browser). No automated test suite exists yet.
+
+---
+
+## 1. Static checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `npx tsc --noEmit` | **Pass** (0 errors) |
+| Production build | `npx next build` | **Pass** — all routes compiled; `/dashboard/workspace` present; build completed in ~64 s. |
+
+> Note: running `next build` while `next dev` is running overwrites `.next`. After the build the
+> dev server returned 500 until the `preview` service was restarted; it was restarted and verified
+> (`/` 200, `/login` 200, `/api/properties` 200).
+
+---
+
+## 2. Authentication and sessions
+
+| Test | Expected | Observed |
+| --- | --- | --- |
+| Login with wrong password (`admin@demo.com`) | 401 | **401** |
+| Login with `demo123` | 200, `ee_session` cookie set, no `passwordHash` in body | **200**, cookie present, no hash leak |
+| Session used on other route handlers (`/api/audit`, `/api/properties?status=all`) | 200 | **200** |
+| Register with `role: "admin"` | 400 | **400** "Choose a valid account type." |
+| Register with malformed email | 400 | **400** "Enter a valid email address." |
+| Register valid buyer | 201, cookie, user returned | **201** |
+| Duplicate registration | 409 | **409** "Email already registered" |
+| `/api/auth/me` with fresh session | 200 user | **200** `newbuyer2@example.com` |
+| `POST /api/auth/logout` then `/api/auth/me` | 200 then 401 | **200 → 401** |
+| Cross-route visibility of a newly registered user | `/api/auth/me` finds user | **Pass** (after moving collections to `globalThis`) |
+
+---
+
+## 3. Route guards (unauthenticated and role-based)
+
+| Request | Expected | Observed |
+| --- | --- | --- |
+| `GET /admin` (no cookie) | redirect to login with `next=/admin` | **307** `/login?next=%2Fadmin` |
+| `GET /owner` (no cookie) | redirect to login | **307** `/login?next=%2Fowner` |
+| buyer → `/admin`, `/owner` | redirect `/dashboard` | **307** `/dashboard` |
+| buyer → `/customer`, `/tenant` | 200 | **200**, **200** |
+| owner → `/owner` | 200 | **200** |
+| agent → `/agent`, `/agency` | 200 | **200**, **200** |
+| developer → `/owner` | 200 | **200** |
+| admin → `/admin` | 200 | **200** |
+
+---
+
+## 4. API authorization (negative and positive cases)
+
+### KYC
+| Test | Expected | Observed |
+| --- | --- | --- |
+| Buyer PATCH own submission `k-1` → `verified` (self-verify attempt) | 403 | **403** "Only moderators can review KYC submissions." |
+| Owner PATCH `k-1` → `rejected` | 403 | **403** same message |
+| Admin PATCH already-reviewed `k-1` | 409 | **409** "This KYC submission has already been reviewed." |
+| New buyer submits KYC | 201 `pending` | **201** `pending` |
+| Same buyer submits again while pending | 409 | **409** |
+| Admin verifies submission | 200 `verified` | **200**; applicant `kycStatus: verified`, `isVerified: true` |
+| Invalid document link / unknown ID type | 400 | covered by validation (see code) |
+
+### Inquiries
+| Test | Expected | Observed |
+| --- | --- | --- |
+| Buyer (requester) PATCH `i-1` → `closed` | 403 | **403** "Forbidden" |
+| Agent of record for `p-1` PATCH `i-1` → `contacted` | 200 | **200** |
+| Owner PATCH `i-1` with invalid status `hacked` | 400 | **400** "Choose a valid inquiry status." |
+| Admin PATCH `i-1` → `contacted` | 200 | **200** |
+
+### Appointments
+| Test | Expected | Observed |
+| --- | --- | --- |
+| Owner of `p-1` PATCH `a-1` → `confirmed` | 200 | **200** |
+| Buyer (requester) PATCH `a-1` → `completed` | 403 | **403** "Forbidden" |
+| Buyer (requester) PATCH `a-1` → `cancelled` | 200 | **200** |
+| Agent PATCH `a-1` with invalid status | 400 | **400** "Choose a valid appointment status." |
+
+### Properties
+| Test | Expected | Observed |
+| --- | --- | --- |
+| Public `GET /api/properties` | published only | **200**, 8 listings, all `published` |
+| Public `GET /api/properties?status=pending_review` | 403 | **403** |
+| Admin `GET /api/properties?status=all` | all statuses | **200**, 10 listings |
+| Owner `GET /api/properties?mine=1` | own listings, any status | **200**, 9 listings (published + pending_review) |
+| Buyer `GET /api/properties?mine=1` | 200 empty | **200**, 0 |
+| Public `GET /api/properties/p-9` (pending) | 404 (not leaked) | **404** |
+| Owner `GET /api/properties/p-9` | 200 | **200** `pending_review` |
+| Owner PATCH `p-9` `{status: "published"}` | 403 | **403** "Only moderators can change listing status." |
+| Owner PATCH `p-3` `{featured: true}` (was false) | 403 | **403** "Only moderators can feature a listing." |
+| Owner PATCH `p-9` `{cartaVerified: true}` | 403 | **403** "Only moderators can verify a Carta title." |
+| Owner PATCH `p-1` `{ownerId: "u-buyer"}` | 400 unknown field | **400** "These fields cannot be updated: ownerId" |
+| Agent of record PATCH `p-1` content | 200, listing returns to `pending_review` | **200**, `status: pending_review`, `featured: false` |
+| Buyer PATCH `p-1` | 403 | **403** |
+| Buyer DELETE `p-1` | 403 | **403** |
+| Admin PATCH `p-10` → `published` | 200 | **200** (visible in public list) |
+| Admin reverts `p-10` → `pending_review` | 200 | **200** |
+| Owner POST new listing | 201 `pending_review`, `cartaVerified: false`, `ownerId` = self | **201** |
+| Public list/detail before approval | absent / 404 | **absent**, **404** |
+| Owner tries to publish own new listing | 403 | **403** |
+| Admin publishes + verifies Carta | 200 | **200** `published`, `cartaVerified: true`; appears in public list |
+| Owner edits published listing | 200 → `pending_review` | **200** `pending_review` |
+| Owner deletes own listing | 200 | **200** |
+
+### Projects
+| Test | Expected | Observed |
+| --- | --- | --- |
+| Buyer POST project | 403 | **403** "Only developers can create projects." |
+| Developer POST with `totalUnits: -5` | 400 | **400** "Enter a valid number of units." |
+| Developer POST valid | 201 | **201** (`unitsAvailable` = `totalUnits`) |
+| `GET /api/projects/{id}` | 200 | **200** (previously no route existed) |
+| Owner PATCH someone else's project | 403 | **403** |
+| Owning developer PATCH | 200 | **200** updated fields |
+| Owning developer DELETE | 200 | **200** |
+
+---
+
+## 5. Browser verification (agent-browser, Chromium, 863×844, light)
+
+| Step | Result |
+| --- | --- |
+| Open `/admin` logged out | Redirected to `/login?next=%2Fadmin`; heading "Welcome Back" |
+| Click "Administrator admin@demo.com", "Sign In" | Landed on `/admin`; heading "Welcome back, Admin" |
+| Open `/dashboard/workspace`, reload | Session persisted from cookie; numbers loaded (10 listings, 2 needs review, 2 inquiries, 1 pending KYC) |
+| "Listing review" tab | Two `pending_review` listings with Approve/Reject actions |
+| Click "Approve and publish" on "Duplex in Summit with Roof Terrace" | Toast "Approve and publish"; item moved to PUBLISHED; queue count 2 → 1; `GET /api/properties/p-10` returned `published`; reverted to `pending_review` afterwards |
+| Restart dev server, `/login` → Administrator → Sign In | Landed on `/dashboard/workspace`; heading "Welcome back, Admin User" (new default post-login path) |
+| Public home `/` | Title "EthioEstate | Ethiopia's Real Estate Marketplace", H1 "Premium Properties Across Ethiopia" (rendered normally) |
+| Error console | No application errors during the flows above (React DevTools info and a Next.js smooth-scroll warning only) |
+
+Screenshot: `/tmp/v0-workspace/browser/screenshots/dashboard-moderation.png` (session artifact).
+
+---
+
+## 6. Known limitations of this verification
+
+- No automated assertions; the same cases should be captured as API integration tests.
+- In-memory store: all results reset on server restart; not suitable for production.
+- Not exercised this session: contracts API flow, offers API, favorites API, inquiry/appointment
+  creation via the UI (creation paths were reviewed statically), static portal pages, mobile.
+- The static marketing/portal pages were not re-verified page by page.

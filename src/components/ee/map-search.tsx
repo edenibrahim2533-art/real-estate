@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, BedDouble, MapPin, Ruler } from "lucide-react"
 import { MarketplaceMap } from "@/components/ee/marketplace-map"
-import { etb, listings, type ListingType } from "@/lib/ee-data"
+import { etb, listings as staticListings, type Listing, type ListingType } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
 const typeOptions: Array<{ label: string; value: "all" | ListingType }> = [
@@ -16,7 +16,7 @@ const typeOptions: Array<{ label: string; value: "all" | ListingType }> = [
   { label: "Land", value: "Land" },
 ]
 
-export function MapSearch({ initialPurpose }: { initialPurpose: "sale" | "rent" }) {
+export function MapSearch({ initialPurpose, listings = staticListings }: { initialPurpose: "sale" | "rent"; listings?: Listing[] }) {
   const [purpose, setPurpose] = useState<"sale" | "rent">(initialPurpose)
   const [type, setType] = useState<"all" | ListingType>("all")
   const [selected, setSelected] = useState<string | null>(null)

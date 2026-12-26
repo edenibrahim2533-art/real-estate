@@ -1,174 +1,252 @@
 import { NextResponse } from "next/server"
-import { properties, Property, createProperty, userFromToken, findUserById } from "@/lib/data-store"
+import { randomBytes } from "node:crypto"
+import {
+  createAudit,
+  createProperty,
+  findDuplicateProperties,
+  getPropertyByKey,
+  listAgentAssignments,
+  listProperties,
+  notify,
+  userFromRequest,
+  type Property,
+  type PropertyFilters,
+  type PropertySortKey,
+  type PropertyStatus,
+} from "@/lib/data-store"
 
-interface FilterOptions {
-  location?: string
-  minPrice?: number
-  maxPrice?: number
-  minBedrooms?: number
-  propertyType?: Property["propertyType"]
-  purpose?: Property["purpose"]
-  featured?: boolean
-  cartaVerified?: boolean
-  status?: Property["status"] | "all"
-  mine?: boolean
-  limit?: number
-  sortBy?: "createdAt" | "priceEtb" | "viewsCount"
-  sortDir?: "asc" | "desc"
+const PROPERTY_TYPES: Property["propertyType"][] = ["house", "apartment", "condo", "land", "commercial", "villa"]
+const PROPERTY_STATUSES: PropertyStatus[] = ["published", "pending_review", "sold", "rented", "rejected", "archived"]
+const SORT_KEYS: PropertySortKey[] = ["createdAt", "priceEtb", "viewsCount", "updatedAt"]
+const MAX_IMAGES = 20
+const MAX_AMENITIES = 40
+const LISTING_ROLES = ["owner", "agent", "developer", "admin"]
+
+function isImageRef(value: unknown): value is string {
+  if (typeof value !== "string") return false
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 500) return false
+  return trimmed.startsWith("/") || /^https?:\/\//i.test(trimmed)
 }
 
-function parseFilters(request: Request): FilterOptions {
-  const url = new URL(request.url)
-  const f: FilterOptions = {}
-  const location = url.searchParams.get("location")
-  if (location) f.location = location
-  const minPrice = url.searchParams.get("minPrice")
-  if (minPrice) f.minPrice = Number(minPrice)
-  const maxPrice = url.searchParams.get("maxPrice")
-  if (maxPrice) f.maxPrice = Number(maxPrice)
-  const minBedrooms = url.searchParams.get("minBedrooms")
-  if (minBedrooms) f.minBedrooms = Number(minBedrooms)
-  const propertyType = url.searchParams.get("propertyType")
-  if (propertyType) f.propertyType = propertyType as Property["propertyType"]
-  const purpose = url.searchParams.get("purpose")
-  if (purpose) f.purpose = purpose as Property["purpose"]
-  const featured = url.searchParams.get("featured")
-  if (featured !== null) f.featured = featured === "true"
-  const cartaVerified = url.searchParams.get("cartaVerified")
-  if (cartaVerified !== null) f.cartaVerified = cartaVerified === "true"
-  const status = url.searchParams.get("status")
-  if (status) f.status = status as Property["status"] | "all"
-  const mine = url.searchParams.get("mine")
-  if (mine !== null) f.mine = mine === "1"
-  const limit = url.searchParams.get("limit")
-  if (limit) f.limit = Number(limit)
-  const sortBy = url.searchParams.get("sortBy")
-  if (sortBy) f.sortBy = sortBy as FilterOptions["sortBy"]
-  const sortDir = url.searchParams.get("sortDir")
-  if (sortDir) f.sortDir = sortDir as FilterOptions["sortDir"]
-  return f
+function slugify(value: string) {
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 70) || "listing"
+  )
 }
 
-function tokenUser(request: Request) {
-  const auth = request.headers.get("authorization")
-  const token = auth?.startsWith("Bearer ") ? auth.slice(7) : null
-  return userFromToken(token)
+async function uniqueSlug(title: string): Promise<string> {
+  const base = slugify(title)
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const candidate = `${base}-${randomBytes(2).toString("hex")}`
+    if (!(await getPropertyByKey(candidate))) return candidate
+  }
+  return `${base}-${Date.now().toString(36)}`
+}
+
+function parseFilters(params: URLSearchParams): PropertyFilters {
+  const filters: PropertyFilters = {}
+  const numeric = (key: string) => {
+    const raw = params.get(key)
+    if (raw === null || raw === "") return undefined
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) ? parsed : undefined
+  }
+  const q = params.get("q") ?? params.get("search")
+  if (q) filters.q = q.trim()
+  const location = params.get("location")
+  if (location) filters.location = location.trim()
+  filters.minPrice = numeric("minPrice")
+  filters.maxPrice = numeric("maxPrice")
+  filters.minBedrooms = numeric("minBedrooms")
+  const limit = numeric("limit")
+  if (limit !== undefined) filters.limit = limit
+  const propertyType = params.get("propertyType")
+  if (propertyType && PROPERTY_TYPES.includes(propertyType as Property["propertyType"])) {
+    filters.propertyType = propertyType
+  }
+  const purpose = params.get("purpose")
+  if (purpose === "sale" || purpose === "rent") filters.purpose = purpose
+  const featured = params.get("featured")
+  if (featured !== null) filters.featured = featured === "true"
+  const cartaVerified = params.get("cartaVerified")
+  if (cartaVerified !== null) filters.cartaVerified = cartaVerified === "true"
+  const sortBy = params.get("sortBy")
+  if (sortBy && SORT_KEYS.includes(sortBy as PropertySortKey)) filters.sortBy = sortBy as PropertySortKey
+  const sortDir = params.get("sortDir")
+  if (sortDir === "asc" || sortDir === "desc") filters.sortDir = sortDir
+  return filters
 }
 
 export async function GET(request: Request) {
-  const filters = parseFilters(request)
-  const user = tokenUser(request)
-  let result = [...properties]
+  const params = new URL(request.url).searchParams
+  const user = await userFromRequest(request)
+  const filters = parseFilters(params)
+  const wantsMine = params.get("mine") === "1" || params.get("mine") === "true"
+  const requestedStatus = params.get("status")
 
-  if (filters.mine) {
+  if (requestedStatus && requestedStatus !== "published" && requestedStatus !== "all" && !wantsMine) {
+    // Unpublished listings stay private to moderators and their owners.
+    if (!user || user.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+  }
+
+  if (wantsMine) {
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
-    result = result.filter((p) => p.ownerId === user.id)
-  }
-
-  if (filters.location) {
-    const q = filters.location.toLowerCase()
-    result = result.filter(
-      (p) =>
-        p.location.city.toLowerCase().includes(q) ||
-        p.location.subcity.toLowerCase().includes(q) ||
-        p.location.neighborhood.toLowerCase().includes(q) ||
-        p.title.toLowerCase().includes(q)
-    )
-  }
-
-  if (filters.minPrice !== undefined) {
-    result = result.filter((p) => p.priceEtb >= filters.minPrice!)
-  }
-  if (filters.maxPrice !== undefined) {
-    result = result.filter((p) => p.priceEtb <= filters.maxPrice!)
-  }
-  if (filters.minBedrooms !== undefined) {
-    result = result.filter((p) => p.bedrooms >= filters.minBedrooms!)
-  }
-  if (filters.propertyType) {
-    result = result.filter((p) => p.propertyType === filters.propertyType)
-  }
-  if (filters.purpose) {
-    result = result.filter((p) => p.purpose === filters.purpose)
-  }
-  if (filters.featured !== undefined) {
-    result = result.filter((p) => p.featured === filters.featured)
-  }
-  if (filters.cartaVerified !== undefined) {
-    result = result.filter((p) => p.cartaVerified === filters.cartaVerified)
-  }
-  if (filters.status && filters.status !== "all") {
-    result = result.filter((p) => p.status === filters.status)
-  }
-
-  const sortBy = filters.sortBy || "createdAt"
-  const sortDir = filters.sortDir || "desc"
-  result.sort((a, b) => {
-    const aVal = sortBy === "priceEtb" ? a.priceEtb : sortBy === "viewsCount" ? a.viewsCount : a.createdAt
-    const bVal = sortBy === "priceEtb" ? b.priceEtb : sortBy === "viewsCount" ? b.viewsCount : b.createdAt
-    if (typeof aVal === "string" && typeof bVal === "string") {
-      return sortDir === "asc" ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal)
+    if (user.role === "agent") {
+      const assignments = await listAgentAssignments({ agentUserId: user.id, status: "active" })
+      const own = await listProperties({ ownerId: user.id, status: "all" })
+      const keys = new Set<string>()
+      for (const property of own) {
+        keys.add(property.id)
+        if (property.slug) keys.add(property.slug)
+      }
+      for (const assignment of assignments) keys.add(assignment.propertyId)
+      filters.ids = [...keys]
+      filters.status = "all"
+    } else {
+      filters.ownerId = user.id
+      if (requestedStatus && PROPERTY_STATUSES.includes(requestedStatus as PropertyStatus)) {
+        filters.status = requestedStatus as PropertyStatus
+      } else if (requestedStatus !== "all") {
+        filters.status = "all"
+      }
     }
-    return sortDir === "asc" ? (aVal > bVal ? 1 : -1) : aVal < bVal ? 1 : -1
-  })
-
-  if (filters.limit) {
-    result = result.slice(0, filters.limit)
+  } else if (user?.role === "admin" && requestedStatus) {
+    if (requestedStatus === "all" || PROPERTY_STATUSES.includes(requestedStatus as PropertyStatus)) {
+      filters.status = requestedStatus as PropertyStatus | "all"
+    }
+  } else if (user?.role !== "admin") {
+    filters.status = "published"
   }
 
-  return NextResponse.json({ properties: result })
+  const properties = await listProperties(filters)
+  return NextResponse.json({ properties })
 }
 
 export async function POST(request: Request) {
-  const user = tokenUser(request)
-  if (!user || (user.role !== "owner" && user.role !== "agent" && user.role !== "developer" && user.role !== "admin")) {
+  const user = await userFromRequest(request)
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  if (!LISTING_ROLES.includes(user.role)) {
+    return NextResponse.json(
+      { error: "Only owners, agents and developers can publish listings." },
+      { status: 403 },
+    )
+  }
 
-  const body = await request.json()
+  const body = await request.json().catch(() => null)
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
+  }
+
+  const title = typeof body.title === "string" ? body.title.trim() : ""
+  const description = typeof body.description === "string" ? body.description.trim() : ""
+  const purpose = body.purpose === "sale" || body.purpose === "rent" ? body.purpose : null
+  const propertyType = PROPERTY_TYPES.includes(body.propertyType)
+    ? (body.propertyType as Property["propertyType"])
+    : null
+  const priceEtb = Number(body.priceEtb)
+  const priceUsd =
+    body.priceUsd === undefined || body.priceUsd === null || body.priceUsd === ""
+      ? undefined
+      : Number(body.priceUsd)
+  const bedrooms = Number(body.bedrooms ?? 0)
+  const bathrooms = Number(body.bathrooms ?? 0)
+  const areaSqm = Number(body.areaSqm)
+  const yearBuilt =
+    body.yearBuilt === undefined || body.yearBuilt === null || body.yearBuilt === ""
+      ? undefined
+      : Number(body.yearBuilt)
+  const location = body.location && typeof body.location === "object" ? body.location : {}
+  const city = typeof location.city === "string" ? location.city.trim() : ""
+  const subcity = typeof location.subcity === "string" ? location.subcity.trim() : ""
+  const neighborhood = typeof location.neighborhood === "string" ? location.neighborhood.trim() : ""
+  const address =
+    typeof location.address === "string" && location.address.trim()
+      ? location.address.trim().slice(0, 200)
+      : undefined
+  const images = Array.isArray(body.images) ? body.images.filter(isImageRef).slice(0, MAX_IMAGES) : []
+  const amenities = Array.isArray(body.amenities)
+    ? body.amenities
+        .filter((item: unknown): item is string => typeof item === "string" && item.trim().length > 0)
+        .map((item: string) => item.trim().slice(0, 60))
+        .slice(0, MAX_AMENITIES)
+    : []
 
   if (
-    !body.title ||
-    !body.description ||
-    !body.purpose ||
-    !body.propertyType ||
-    !body.priceEtb ||
-    !body.location?.city ||
-    !body.location?.subcity ||
-    !body.location?.neighborhood ||
-    body.bedrooms === undefined ||
-    body.bathrooms === undefined ||
-    !body.areaSqm ||
-    !body.images?.length
+    !title ||
+    title.length > 160 ||
+    !description ||
+    description.length > 5000 ||
+    !purpose ||
+    !propertyType ||
+    !city ||
+    !subcity ||
+    !neighborhood
   ) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
   }
+  if (!Number.isFinite(priceEtb) || priceEtb <= 0) {
+    return NextResponse.json({ error: "Enter a valid price in ETB." }, { status: 400 })
+  }
+  if (priceUsd !== undefined && (!Number.isFinite(priceUsd) || priceUsd <= 0)) {
+    return NextResponse.json({ error: "Enter a valid price in USD." }, { status: 400 })
+  }
+  if (!Number.isFinite(areaSqm) || areaSqm <= 0) {
+    return NextResponse.json({ error: "Enter a valid area in square metres." }, { status: 400 })
+  }
+  if (
+    !Number.isInteger(bedrooms) ||
+    bedrooms < 0 ||
+    bedrooms > 500 ||
+    !Number.isInteger(bathrooms) ||
+    bathrooms < 0 ||
+    bathrooms > 500
+  ) {
+    return NextResponse.json({ error: "Enter valid bedroom and bathroom counts." }, { status: 400 })
+  }
+  if (
+    yearBuilt !== undefined &&
+    (!Number.isInteger(yearBuilt) || yearBuilt < 1900 || yearBuilt > new Date().getFullYear() + 10)
+  ) {
+    return NextResponse.json({ error: "Enter a valid year built." }, { status: 400 })
+  }
+  if (images.length === 0) {
+    return NextResponse.json({ error: "Add at least one listing photo." }, { status: 400 })
+  }
 
-  const newProperty = createProperty({
-    title: body.title,
-    description: body.description,
-    purpose: body.purpose,
-    propertyType: body.propertyType,
+  const duplicates = await findDuplicateProperties({ title, neighborhood, priceEtb })
+  const primaryDuplicate = duplicates[0]
+
+  const property = await createProperty({
+    slug: await uniqueSlug(title),
+    title,
+    description,
+    purpose,
+    propertyType,
     status: "pending_review",
-    priceEtb: Number(body.priceEtb),
-    priceUsd: body.priceUsd ? Number(body.priceUsd) : undefined,
-    location: {
-      city: body.location.city,
-      subcity: body.location.subcity,
-      neighborhood: body.location.neighborhood,
-      address: body.location.address,
-    },
-    bedrooms: Number(body.bedrooms ?? 0),
-    bathrooms: Number(body.bathrooms ?? 0),
-    areaSqm: Number(body.areaSqm),
-    yearBuilt: body.yearBuilt ? Number(body.yearBuilt) : undefined,
-    images: body.images,
-    amenities: body.amenities ?? [],
+    priceEtb,
+    priceUsd,
+    location: { city, subcity, neighborhood, address },
+    bedrooms,
+    bathrooms,
+    areaSqm,
+    yearBuilt,
+    images,
+    amenities,
     featured: false,
     cartaVerified: false,
-    cartaId: body.cartaId,
+    cartaId:
+      typeof body.cartaId === "string" && body.cartaId.trim() ? body.cartaId.trim().slice(0, 80) : undefined,
     ownerId: user.id,
     agent: {
       id: user.id,
@@ -177,7 +255,24 @@ export async function POST(request: Request) {
       phone: user.phone ?? "—",
       email: user.email,
     },
+    duplicateOfId: primaryDuplicate ? primaryDuplicate.id : null,
   })
 
-  return NextResponse.json({ property: newProperty }, { status: 201 })
+  await createAudit(user, "listing.submitted", `New listing ${property.id}: ${title}`, { propertyId: property.id })
+  if (primaryDuplicate) {
+    await createAudit(
+      user,
+      "listing.duplicate_suspected",
+      `${title} resembles ${primaryDuplicate.title} (${primaryDuplicate.reason}); linked to ${primaryDuplicate.id}`,
+      { propertyId: property.id, duplicateOfId: primaryDuplicate.id, duplicates },
+    )
+    await notify(
+      user.id,
+      "Similar listing detected",
+      `Your listing "${title}" looks similar to "${primaryDuplicate.title}" in ${neighborhood}. It is linked and flagged for moderator review.`,
+      "system",
+    )
+  }
+
+  return NextResponse.json({ property, duplicates }, { status: 201 })
 }

@@ -170,7 +170,7 @@ export function RegisterFlow() {
             to list or transact.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-[13.5px] font-bold text-cream" href="/dashboard">
+            <Link className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-[13.5px] font-bold text-cream" href="/dashboard/workspace">
               Go to my dashboard <ArrowRight className="h-4 w-4" />
             </Link>
             <Link className="inline-flex h-11 items-center rounded-xl border border-line px-5 text-[13.5px] font-bold" href="/search">

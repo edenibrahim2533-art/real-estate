@@ -87,6 +87,22 @@ export default function DashboardPage() {
           rentals and market intelligence.
         </p>
 
+        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-primary/30 bg-brandsoft/60 p-5">
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[15px] font-bold text-foreground">Live workspace dashboard</p>
+            <p className="text-[12.5px] leading-6 text-muted">
+              Manage your listings, moderation queue, KYC reviews, inquiries, viewings and projects against the live
+              API.
+            </p>
+          </div>
+          <Link
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream transition hover:bg-deep"
+            href="/dashboard/workspace"
+          >
+            Open dashboard <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {workspaces.map(({ title, desc, href, icon: Icon, tone, tag }) => (
             <Link

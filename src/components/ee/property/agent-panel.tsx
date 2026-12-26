@@ -499,7 +499,7 @@ function SecureMessageDialog({
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle")
   const [error, setError] = useState("")
 
-  if (!user || !token) {
+  if (!user) {
     return <AuthPrompt purpose={kind === "chat" ? "send a secure message" : "submit an inquiry"} />
   }
 
@@ -514,7 +514,7 @@ function SecureMessageDialog({
     setError("")
     try {
       const body = kind === "inquiry" ? `Topic: ${topic}\n${trimmed}` : trimmed
-      await apiSend("/api/inquiries", "POST", { propertyId, propertyTitle, message: body }, token)
+      await apiSend("/api/inquiries", "POST", { propertyId, propertyTitle, message: body }, token ?? undefined)
       setStatus("sent")
     } catch (requestError) {
       setStatus("error")
@@ -598,7 +598,7 @@ function AppointmentDialog({
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle")
   const [error, setError] = useState("")
 
-  if (!user || !token) {
+  if (!user) {
     return <AuthPrompt purpose={kind === "in-person" ? "book a viewing" : "request a live video tour"} />
   }
 
@@ -620,7 +620,7 @@ function AppointmentDialog({
         "/api/appointments",
         "POST",
         { propertyId, propertyTitle, date, timeSlot: slot, type: kind },
-        token
+        token ?? undefined
       )
       setStatus("sent")
     } catch (requestError) {
@@ -725,7 +725,7 @@ function OfferDialog({
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle")
   const [error, setError] = useState("")
 
-  if (!user || !token) {
+  if (!user) {
     return <AuthPrompt purpose="make an offer" />
   }
 
@@ -749,7 +749,7 @@ function OfferDialog({
         "/api/offers",
         "POST",
         { propertyId, amountEtb: numericAmount, financing, message: message.trim() },
-        token
+        token ?? undefined
       )
       setStatus("sent")
     } catch (requestError) {

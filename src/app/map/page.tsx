@@ -4,6 +4,7 @@ import { Map as MapIcon, SlidersHorizontal } from "lucide-react"
 import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { MapSearch } from "@/components/ee/map-search"
+import { listPublishedListings } from "@/lib/catalogue"
 
 export const metadata: Metadata = {
   title: "Map search for properties in Addis Ababa | EthioEstate",
@@ -48,7 +49,7 @@ export default async function MapSearchPage({ searchParams }: { searchParams: Se
         </div>
 
         <div className="mt-6">
-          <MapSearch initialPurpose={initialPurpose} />
+          <MapSearch initialPurpose={initialPurpose} listings={await listPublishedListings()} />
         </div>
 
         <section className="mt-8 grid gap-4 rounded-2xl border border-line bg-white p-5 shadow-card sm:grid-cols-3">

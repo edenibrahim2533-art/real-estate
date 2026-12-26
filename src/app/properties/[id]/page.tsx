@@ -13,13 +13,13 @@ import {
   SimilarProperties,
 } from "@/components/ee/property/property-info"
 import { etb } from "@/lib/ee-data"
-import { resolveProperty, similarListings } from "@/lib/property-details"
+import { getPublishedPropertyRecord, similarPublishedListings } from "@/lib/catalogue"
 
 type Params = Promise<{ id: string }>
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params
-  const record = resolveProperty(id)
+  const record = await getPublishedPropertyRecord(id)
   if (!record) return { title: "Property not found | EthioEstate" }
   const { listing, detail } = record
   return {
@@ -37,10 +37,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function PropertyDetailPage({ params }: { params: Params }) {
   const { id } = await params
-  const record = resolveProperty(id)
+  const record = await getPublishedPropertyRecord(id)
   if (!record) notFound()
   const { listing, detail, shareUrl } = record
-  const similar = similarListings(listing, 3)
+  const similar = await similarPublishedListings(listing, 3)
   const mapLabel = listing.location.split(",").slice(0, 2).join(",").trim()
 
   return (

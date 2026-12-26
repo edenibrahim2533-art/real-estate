@@ -43,13 +43,16 @@ export function ContactActions({
   }
 
   const submit = async () => {
-    if (!token || !message.trim()) return
+    if (!user || !message.trim()) return
     setStatus("sending")
     setError("")
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ propertyId, propertyTitle, message: message.trim() }),
       })
       if (!response.ok) {

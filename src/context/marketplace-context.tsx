@@ -1,11 +1,11 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { apiGet, apiSend } from "@/lib/api"
 import { formatPrice as libFormatPrice } from "@/lib/format"
-import type { User, Property } from "@/lib/data-store"
+import type { User } from "@/lib/data-store"
 
 interface MarketplaceContextType {
   user: User | null
@@ -39,36 +39,36 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>([])
   const router = useRouter()
 
+  // The session itself lives in an httpOnly cookie, so the browser rehydrates the
+  // signed-in user from the server instead of from readable client storage.
   useEffect(() => {
-    const storedToken = localStorage.getItem("token")
-    const storedUser = localStorage.getItem("user")
+    let cancelled = false
     const storedFavs = localStorage.getItem("favorites")
-
-    if (storedToken && storedUser) {
-      setToken(storedToken)
-      setUser(JSON.parse(storedUser))
-    }
     if (storedFavs) {
-      setFavorites(JSON.parse(storedFavs))
+      try {
+        const parsed: unknown = JSON.parse(storedFavs)
+        if (Array.isArray(parsed)) setFavorites(parsed.filter((id): id is string => typeof id === "string"))
+      } catch {
+        // Ignore corrupted device favorites and start fresh.
+      }
     }
-    setAuthReady(true)
+
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (res) => (res.ok ? ((await res.json()) as { user: User | null }).user : null))
+      .then((sessionUser) => {
+        if (!cancelled && sessionUser) setUser(sessionUser)
+      })
+      .catch(() => {
+        // Offline: continue as a guest until the network returns.
+      })
+      .finally(() => {
+        if (!cancelled) setAuthReady(true)
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
-
-  useEffect(() => {
-    if (token) {
-      localStorage.setItem("token", token)
-    } else {
-      localStorage.removeItem("token")
-    }
-  }, [token])
-
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem("user", JSON.stringify(user))
-    } else {
-      localStorage.removeItem("user")
-    }
-  }, [user])
 
   useEffect(() => {
     localStorage.setItem("favorites", JSON.stringify(favorites))
@@ -76,17 +76,17 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
   // Signed-in visitors keep favorites on their account; anything saved as a guest is merged in once.
   useEffect(() => {
-    if (!token) return
+    if (!user) return
     let cancelled = false
     const sync = async () => {
       try {
-        const data = await apiGet<{ favorites: string[] }>("/api/favorites", token)
+        const data = await apiGet<{ favorites: string[] }>("/api/favorites")
         if (cancelled) return
         const serverKeys = new Set(data.favorites)
         setFavorites((current) => {
           const localOnly = current.filter((id) => !serverKeys.has(id))
           localOnly.forEach((propertyId) => {
-            void apiSend("/api/favorites", "POST", { propertyId }, token).catch(() => {})
+            void apiSend("/api/favorites", "POST", { propertyId }).catch(() => {})
           })
           return Array.from(new Set([...current, ...data.favorites]))
         })
@@ -98,17 +98,17 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [user])
 
-  const refreshUser = async () => {
-    if (!token) return
+  const refreshUser = useCallback(async () => {
     try {
-      const data = await apiGet<{ user: User }>("/api/auth/login?token=" + token, token)
+      const data = await apiGet<{ user: User }>("/api/auth/me")
       setUser(data.user)
     } catch {
-      logout()
+      setUser(null)
+      setToken(null)
     }
-  }
+  }, [])
 
   const login = async (email: string, password: string) => {
     try {
@@ -149,18 +149,20 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = () => {
+    void fetch("/api/auth/logout", { method: "POST" }).catch(() => {})
     setToken(null)
     setUser(null)
     router.push("/")
+    router.refresh()
   }
 
   const toggleFavorite = (propertyId: string) => {
     const exists = favorites.includes(propertyId)
     setFavorites(exists ? favorites.filter((id) => id !== propertyId) : [...favorites, propertyId])
-    if (token) {
+    if (user) {
       const request = exists
-        ? apiSend("/api/favorites?propertyId=" + encodeURIComponent(propertyId), "DELETE", undefined, token)
-        : apiSend("/api/favorites", "POST", { propertyId }, token)
+        ? apiSend("/api/favorites?propertyId=" + encodeURIComponent(propertyId), "DELETE", undefined, token ?? undefined)
+        : apiSend("/api/favorites", "POST", { propertyId }, token ?? undefined)
       void request.catch(() => {
         setFavorites((current) =>
           exists ? [...current, propertyId] : current.filter((id) => id !== propertyId)
