@@ -170,12 +170,12 @@ export function PropertyMap({
         ref={containerRef}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
       />
-      <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-xl border border-white/80 bg-white/95 px-3 py-2 shadow-lg backdrop-blur sm:left-4 sm:top-4">
+      <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-xl border border-white/80 bg-card/95 px-3 py-2 shadow-lg backdrop-blur sm:left-4 sm:top-4">
         <p className="text-xs font-semibold text-secondary">Explore by neighborhood</p>
         <p className="mt-0.5 text-[10px] text-muted">Pins show approximate areas, not exact addresses</p>
       </div>
       {properties.some((property) => !getApproximateCenter(property)) && (
-        <p className="absolute bottom-3 left-3 z-10 max-w-[220px] rounded-lg bg-white/95 px-3 py-2 text-[10px] text-muted shadow sm:bottom-4 sm:left-4">
+        <p className="absolute bottom-3 left-3 z-10 max-w-[220px] rounded-lg bg-card/95 px-3 py-2 text-[10px] text-muted shadow sm:bottom-4 sm:left-4">
           Some listings do not have enough location detail to appear on this map.
         </p>
       )}

@@ -90,7 +90,7 @@ export function MfaPanel() {
   }
 
   return (
-    <section aria-labelledby="mfa-heading" className="rounded-2xl border border-line bg-white p-4">
+    <section aria-labelledby="mfa-heading" className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 font-display text-[13.5px] font-bold" id="mfa-heading">
           <ShieldCheck className="h-4 w-4 text-primary" /> Two-factor authentication
@@ -127,7 +127,7 @@ export function MfaPanel() {
           <p className="text-[12px] leading-5 text-foreground/80">
             Add this key to your authenticator app, then enter the code it shows.
           </p>
-          <div className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 font-mono text-[12px] tracking-wider text-foreground">
+          <div className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 font-mono text-[12px] tracking-wider text-foreground">
             <span className="min-w-0 flex-1 break-all">{enroll.secret}</span>
             <button aria-label="Copy setup key" className="text-muted hover:text-foreground" onClick={copySecret} type="button">
               {copied ? <Check className="h-4 w-4 text-ok" /> : <Copy className="h-4 w-4" />}
@@ -142,7 +142,7 @@ export function MfaPanel() {
           <div className="flex gap-2">
             <input
               autoComplete="one-time-code"
-              className="h-10 w-full rounded-xl border border-line bg-white px-3 text-[13px] outline-none focus:border-primary"
+              className="h-10 w-full rounded-xl border border-line bg-card px-3 text-[13px] outline-none focus:border-primary"
               id="mfa-code"
               inputMode="numeric"
               maxLength={6}
@@ -168,7 +168,7 @@ export function MfaPanel() {
           <p className="mt-1 text-[11.5px] leading-5 text-muted">Each code works once if you lose access to your authenticator.</p>
           <ul className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[12px] text-foreground">
             {recoveryCodes.map((value) => (
-              <li className="rounded-lg bg-white px-2 py-1 text-center" key={value}>
+              <li className="rounded-lg bg-card px-2 py-1 text-center" key={value}>
                 {value}
               </li>
             ))}
@@ -183,7 +183,7 @@ export function MfaPanel() {
           </label>
           <div className="flex gap-2">
             <input
-              className="h-10 w-full rounded-xl border border-line bg-white px-3 text-[13px] outline-none focus:border-primary"
+              className="h-10 w-full rounded-xl border border-line bg-card px-3 text-[13px] outline-none focus:border-primary"
               id="mfa-disable-code"
               inputMode="numeric"
               onChange={(event) => setCode(event.target.value)}

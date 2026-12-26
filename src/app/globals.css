@@ -5,38 +5,48 @@
 :root {
   color-scheme: light;
   /* Colors are space-separated RGB channels so Tailwind can apply opacity modifiers. */
-  --background: 247 246 242;
-  --cream: 250 248 243;
-  --surface: 242 244 239;
+  --background: 245 246 242;
+  --cream: 251 251 248;
+  --surface: 238 242 237;
   --card: 255 255 255;
-  --foreground: 19 36 29;
-  --secondary: 19 36 29;
-  --muted: 103 118 111;
-  --line: 230 233 227;
-  --border: 230 233 227;
-  --primary: 20 82 60;
-  --brand: 20 82 60;
-  --deep: 14 59 44;
-  --forest: 10 47 35;
-  --brand-soft: 231 241 234;
-  --br-tint: 241 246 241;
+  --foreground: 9 25 19;
+  --secondary: 9 25 19;
+  --muted: 96 113 105;
+  --line: 224 230 224;
+  --border: 224 230 224;
+  --primary: 13 93 67;
+  --brand: 13 93 67;
+  --deep: 8 59 42;
+  --forest: 5 35 26;
+  --brand-soft: 226 242 234;
+  --br-tint: 239 247 242;
   --accent: 214 164 65;
-  --gold: 214 164 65;
-  --gold-deep: 184 134 43;
-  --gold-ink: 138 100 20;
-  --gold-soft: 251 241 221;
-  --ok: 31 122 77;
-  --ok-soft: 230 244 236;
+  --gold: 217 167 70;
+  --gold-bright: 240 202 122;
+  --gold-deep: 173 124 36;
+  --gold-ink: 126 89 17;
+  --gold-soft: 252 242 221;
+  --ok: 28 128 82;
+  --ok-soft: 227 245 235;
   --warn: 183 121 31;
   --warn-soft: 253 243 223;
-  --danger: 192 57 43;
-  --danger-soft: 253 236 234;
+  --danger: 198 58 44;
+  --danger-soft: 253 235 233;
   --info: 47 111 176;
-  --info-soft: 234 242 251;
-  --shadow-card: 0 1px 2px rgba(16, 38, 29, 0.04), 0 10px 26px -18px rgba(16, 38, 29, 0.22);
-  --shadow-lift: 0 22px 48px -26px rgba(11, 40, 29, 0.5);
-  --shadow-pill: 0 6px 18px -8px rgba(20, 82, 60, 0.45);
-  --radius: 0.85rem;
+  --info-soft: 233 242 252;
+  --glass: 255 255 255;
+  --shadow-card: 0 1px 2px rgba(8, 32, 23, 0.04), 0 14px 34px -22px rgba(8, 32, 23, 0.32);
+  --shadow-soft: 0 2px 4px rgba(8, 32, 23, 0.03), 0 8px 20px -14px rgba(8, 32, 23, 0.22);
+  --shadow-lift: 0 34px 64px -32px rgba(5, 35, 26, 0.5), 0 4px 12px -6px rgba(5, 35, 26, 0.12);
+  --shadow-pill: 0 10px 26px -12px rgba(13, 93, 67, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-gold: 0 12px 30px -14px rgba(184, 134, 43, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  --shadow-glass: 0 30px 80px -34px rgba(4, 24, 17, 0.55), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  --ring-brand: 0 0 0 1px rgba(13, 93, 67, 0.18), 0 0 0 4px rgba(13, 93, 67, 0.1);
+  --radius: 1rem;
+  --grad-brand: linear-gradient(135deg, #0f6a4b 0%, #0a4a34 52%, #05271c 100%);
+  --grad-gold: linear-gradient(135deg, #f3d38c 0%, #dba949 48%, #b98227 100%);
+  --grad-paper: radial-gradient(120% 90% at 85% 0%, rgba(217, 167, 70, 0.14) 0%, rgba(217, 167, 70, 0) 52%),
+    radial-gradient(90% 70% at 0% 0%, rgba(13, 93, 67, 0.1) 0%, rgba(13, 93, 67, 0) 55%);
 }
 
 /* Dark theme is scoped to the portals: every portal renders inside .portal-root,
@@ -44,47 +54,63 @@
    before first paint so there is no light flash. */
 html[data-portal-theme="dark"] .portal-root {
   color-scheme: dark;
-  --background: 10 16 14;
-  --surface: 21 33 28;
-  --card: 17 28 24;
-  --foreground: 232 240 235;
-  --secondary: 232 240 235;
-  --muted: 148 165 157;
-  --line: 40 56 49;
-  --border: 40 56 49;
-  --primary: 42 136 100;
-  --brand: 42 136 100;
-  --deep: 10 43 32;
-  --forest: 7 32 24;
-  --brand-soft: 18 50 39;
-  --br-tint: 14 34 27;
-  --gold-deep: 224 180 90;
-  --gold-ink: 231 191 106;
-  --gold-soft: 49 39 18;
-  --ok: 47 148 102;
-  --ok-soft: 15 44 32;
-  --warn: 214 154 61;
+  --background: 8 14 12;
+  --cream: 238 245 240;
+  --surface: 20 32 27;
+  --card: 15 26 22;
+  --foreground: 235 244 238;
+  --secondary: 235 244 238;
+  --muted: 148 167 158;
+  --line: 38 55 48;
+  --border: 38 55 48;
+  --primary: 52 156 116;
+  --brand: 52 156 116;
+  --deep: 8 43 31;
+  --forest: 5 28 20;
+  --brand-soft: 16 52 40;
+  --br-tint: 12 34 26;
+  --gold: 226 183 96;
+  --gold-bright: 244 210 138;
+  --gold-deep: 228 184 96;
+  --gold-ink: 235 195 112;
+  --gold-soft: 48 38 17;
+  --ok: 52 163 114;
+  --ok-soft: 14 46 33;
+  --warn: 220 160 66;
   --warn-soft: 48 38 16;
-  --danger: 217 83 74;
-  --danger-soft: 56 28 24;
-  --info: 90 155 216;
-  --info-soft: 21 40 59;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -18px rgba(0, 0, 0, 0.85);
-  --shadow-lift: 0 24px 52px -24px rgba(0, 0, 0, 0.9);
-  --shadow-pill: 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+  --danger: 226 94 84;
+  --danger-soft: 58 27 23;
+  --info: 100 164 226;
+  --info-soft: 20 40 60;
+  --glass: 20 34 28;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 34px -22px rgba(0, 0, 0, 0.9);
+  --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.35), 0 10px 24px -18px rgba(0, 0, 0, 0.8);
+  --shadow-lift: 0 30px 64px -28px rgba(0, 0, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.5);
+  --shadow-pill: 0 10px 24px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-gold: 0 12px 30px -14px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-glass: 0 34px 80px -34px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  --grad-brand: linear-gradient(135deg, #12593f 0%, #0b3f2c 55%, #062018 100%);
+  --grad-gold: linear-gradient(135deg, #f0d399 0%, #dfb25c 50%, #b98227 100%);
+  --grad-paper: radial-gradient(110% 80% at 90% 0%, rgba(226, 183, 96, 0.12) 0%, rgba(226, 183, 96, 0) 50%),
+    radial-gradient(90% 70% at 0% 0%, rgba(52, 156, 116, 0.14) 0%, rgba(52, 156, 116, 0) 55%);
 }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
   background: rgb(var(--background));
 }
 
 body {
-  background: rgb(var(--background));
+  background-color: rgb(var(--background));
+  background-image: var(--grad-paper);
+  background-attachment: fixed;
   color: rgb(var(--foreground));
   font-family: var(--font-inter), var(--font-ethiopic), Inter, "Segoe UI", Arial, sans-serif;
+  line-height: 1.6;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .portal-root {
@@ -100,12 +126,17 @@ h5,
 h6,
 .font-display {
   font-family: var(--font-jakarta), var(--font-ethiopic), var(--font-inter), Inter, "Segoe UI", sans-serif;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 ::selection {
-  background: #d7e6dc;
-  color: #172b25;
+  background: rgb(var(--primary) / 0.9);
+  color: rgb(var(--cream));
 }
 
 html[data-portal-theme="dark"] .portal-root ::selection {
@@ -132,6 +163,188 @@ textarea:focus-visible {
 
 .amharic {
   font-family: var(--font-ethiopic), "Noto Sans Ethiopic", var(--font-inter), sans-serif;
+}
+
+/* ---------------------------------------------------------------- */
+/*  2026 layer: glass, gradient, motion and shared control recipes   */
+/* ---------------------------------------------------------------- */
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.ee-glass {
+  background: rgb(var(--glass) / 0.72);
+  border: 1px solid rgb(var(--glass) / 0.7);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+.ee-text-gradient {
+  background: var(--grad-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ee-bg-brand {
+  background-image: var(--grad-brand);
+}
+
+.ee-bg-gold {
+  background-image: var(--grad-gold);
+}
+
+.ee-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.3rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.ee-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ee-btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.ee-btn-primary {
+  background: var(--grad-brand);
+  color: rgb(var(--cream));
+  box-shadow: var(--shadow-pill);
+}
+
+.ee-btn-primary:hover {
+  box-shadow:
+    0 16px 34px -14px rgba(13, 93, 67, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.ee-btn-gold {
+  background: var(--grad-gold);
+  color: #2a1c05;
+  box-shadow: var(--shadow-gold);
+}
+
+.ee-btn-ghost {
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--card) / 0.72);
+  color: rgb(var(--foreground));
+}
+
+.ee-btn-ghost:hover {
+  border-color: rgb(var(--primary) / 0.45);
+  color: rgb(var(--primary));
+}
+
+.ee-lift {
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease;
+}
+
+.ee-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lift);
+  border-color: rgb(var(--primary) / 0.22);
+}
+
+.ee-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.ee-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.26) 47%, transparent 62%);
+  transform: translateX(-130%);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ee-sheen:hover::after,
+.group:hover .ee-sheen::after {
+  transform: translateX(130%);
+}
+
+.ee-grid-texture {
+  background-image:
+    linear-gradient(to right, rgb(var(--foreground) / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--foreground) / 0.05) 1px, transparent 1px);
+  background-size: 54px 54px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 25%, transparent 78%);
+}
+
+.ee-reveal {
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+/* Content stays visible without JavaScript; the hidden start state is only
+   applied once the observer has armed, so no-JS renders are never blank. */
+.ee-reveal[data-ready="true"][data-visible="false"] {
+  opacity: 0;
+  transform: translateY(22px);
+}
+
+@keyframes ee-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ee-ping-soft {
+  0% {
+    box-shadow: 0 0 0 0 rgb(var(--gold) / 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgb(var(--gold) / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--gold) / 0);
+  }
+}
+
+.ee-live-dot {
+  animation: ee-ping-soft 2.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ee-reveal {
+    transition: none !important;
+  }
+
+  .ee-reveal[data-ready="true"][data-visible="false"] {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* thin scrollbars inside panels and horizontal carousels */

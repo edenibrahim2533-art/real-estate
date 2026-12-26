@@ -32,7 +32,7 @@ export function AgentsDirectory({ agents }: { agents: PublicAgent[] }) {
           <p className="mt-1.5 text-[13px] leading-6 text-muted">{t("agentsSubtitle")}</p>
         </div>
         <form
-          className="flex h-11 w-full items-center gap-2 rounded-xl border border-line bg-white px-3.5 sm:w-72"
+          className="flex h-11 w-full items-center gap-2 rounded-xl border border-line bg-card px-3.5 sm:w-72"
           onSubmit={(event) => event.preventDefault()}
           role="search"
         >
@@ -91,7 +91,7 @@ export function AgentsDirectory({ agents }: { agents: PublicAgent[] }) {
             <ul className="grid gap-5 sm:grid-cols-2">
               {filtered.map((agent) => (
                 <li key={agent.id}>
-                  <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
+                  <article className="flex h-full flex-col rounded-2xl border border-line bg-card p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
                     <div className="flex items-start gap-3.5">
                       <Avatar alt={agent.name} size={56} src={agent.avatar} ring={false} />
                       <div className="min-w-0 flex-1">

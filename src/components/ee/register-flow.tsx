@@ -35,7 +35,7 @@ const roleKeys = roles.map((item) => item.key) as [string, ...string[]]
 const steps = ["Account Type", "Your Details", "Verification (MFA)", "Complete"]
 
 const fieldClass =
-  "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[13.5px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
+  "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13.5px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
 
 const registerSchema = z
   .object({
@@ -136,7 +136,7 @@ export function RegisterFlow() {
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-white p-5 shadow-lift sm:p-7">
+    <div className="rounded-3xl border border-line bg-card p-5 shadow-lift sm:p-7">
       <ol className="flex items-center gap-1 sm:gap-2">
         {steps.map((label, index) => {
           const number = index + 1
@@ -241,7 +241,7 @@ export function RegisterFlow() {
                       "relative rounded-xl border px-3 py-3 text-center transition",
                       active
                         ? "border-primary bg-brandsoft shadow-[0_0_0_1px_rgba(20,82,60,0.4)]"
-                        : "border-line bg-white hover:border-primary/40"
+                        : "border-line bg-card hover:border-primary/40"
                     )}
                     key={key}
                     onClick={() => setValue("role", key, { shouldValidate: true })}

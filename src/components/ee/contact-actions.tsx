@@ -96,23 +96,23 @@ export function ContactActions({
       </div>
       <div className="mt-2.5 grid grid-cols-4 gap-2.5">
         <a
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white text-[12px] font-semibold text-foreground hover:border-primary/40"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground hover:border-primary/40"
           href={agentPhone ? `tel:${agentPhone.replace(/\s/g, "")}` : "/messages"}
         >
           <Phone className="h-3.5 w-3.5" /> Call
         </a>
         <Link
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white text-[12px] font-semibold text-foreground hover:border-primary/40"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground hover:border-primary/40"
           href="/messages"
         >
           <MessageCircle className="h-3.5 w-3.5" /> Chat
         </Link>
-        <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white text-[12px] font-semibold text-foreground">
+        <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground">
           <FavoriteButton className="h-auto w-auto bg-transparent text-muted shadow-none hover:scale-100" slug={propertyId} />
           Save
         </span>
         <button
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white text-[12px] font-semibold text-foreground hover:border-primary/40"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground hover:border-primary/40"
           onClick={() => void share()}
           type="button"
         >
@@ -129,7 +129,7 @@ export function ContactActions({
           <div
             aria-labelledby="inquiry-title"
             aria-modal="true"
-            className="w-full max-w-md rounded-2xl border border-line bg-white p-5 shadow-lift"
+            className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-lift"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
           >

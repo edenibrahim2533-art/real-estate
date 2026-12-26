@@ -86,7 +86,7 @@ export default function RegisterPage() {
           <aside className="space-y-4">
             <div className="rounded-2xl border border-line bg-goldsoft/60 p-5">
               <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-golddeep shadow-card">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-card text-golddeep shadow-card">
                   <BadgeCheck className="h-5 w-5" />
                 </span>
                 <h2 className="font-display text-[16px] font-extrabold">Owner Benefits</h2>
@@ -100,14 +100,14 @@ export default function RegisterPage() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <ShieldCheck className="h-5 w-5 text-primary" />
                   <h2 className="font-display text-[15px] font-bold">Two-Factor Authentication (MFA)</h2>
                 </div>
                 <span className="mt-1 flex h-5 w-9 items-center rounded-full bg-primary px-0.5" aria-hidden="true">
-                  <span className="ml-auto h-4 w-4 rounded-full bg-white" />
+                  <span className="ml-auto h-4 w-4 rounded-full bg-card" />
                 </span>
               </div>
               <p className="mt-1 text-[12px] text-muted">Extra security for your account.</p>
@@ -132,7 +132,7 @@ export default function RegisterPage() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
               <div className="flex items-center gap-2.5">
                 <CalendarDays className="h-5 w-5 text-golddeep" />
                 <h2 className="font-display text-[15px] font-bold">Ethiopian Calendar Support</h2>
@@ -145,7 +145,7 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
               <div className="flex items-center gap-2.5">
                 <WifiOff className="h-5 w-5 text-primary" />
                 <h2 className="font-display text-[15px] font-bold">Low-Bandwidth / Offline Ready</h2>
