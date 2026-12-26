@@ -26,7 +26,8 @@ The website and the Android/iOS apps share one account and one backend.
 | Reservations | `/customer/reservations` — holds show an expiry time; **Convert** turns a hold into a sale reservation, **Cancel** releases it. |
 | Contracts | `/customer/contracts` — review, OTP, draw your signature, pay within the window. |
 | Reviews | `/customer/reviews` — rate a listing 1–5★; reviews appear after moderation. |
-| Messages | `/messages` or any portal **Messages** — masked chat; your phone and email stay hidden. |
+| Messages | `/messages` or any portal **Messages** — masked chat; your phone and email stay hidden. Use **Voice** or **Video co-tour** at the top of a conversation to call the other side; accept or decline an incoming call from the banner above the inbox. |
+| Live video co-touring | `/customer/cotour` — pick a conversation and press **Co-tour** to watch a live walk-through from the agent's camera (or **Voice** to talk only). Allow camera and microphone access when your browser asks; mute/camera buttons sit under the video and **End call** closes it. Past calls show duration and status under Recent calls. Calls are browser-to-browser and are not recorded. |
 | Tenant portal | `/tenant` — lease terms and schedule (`/tenant/lease`), rent instalments and receipts (`/tenant/payments`), market intelligence (`/tenant/market-intelligence`). Use **Pay next instalment** to record a rent payment (Telebirr/CBE Birr). |
 
 ## 3. Property owners
@@ -34,6 +35,11 @@ The website and the Android/iOS apps share one account and one backend.
 - **List a property** from `/owner/add-property` (or **Properties → Add Property**). New listings
   start in `pending_review`; an administrator approves, publishes or features them. Editing a
   published listing sends it back to review.
+- **Photos, 360° tours & video** (dashboard **Listings → Add a listing / Edit**): upload gallery
+  photos (JPEG/PNG/WebP ≤5 MB; the first is the cover), equirectangular 360° panorama images
+  (2:1, up to 12 scenes) and a walkthrough video (MP4/WebM ≤60 MB) with a poster image. Uploaded
+  media is stored in the listing and appears automatically as the **360° Tour** and **Video Tour**
+  tabs on the public property page.
 - **Proof of life**: confirm a listing is still available when prompted (notifications) or from
   the listing page; the timer extends 90 days. Stale listings are flagged nightly.
 - **Agents**: review agent applications under `/owner/agents`, approve or decline; approved
@@ -61,6 +67,10 @@ The website and the Android/iOS apps share one account and one backend.
 - **Boosts** (agency): `/agency/boosts` — choose a listing, tier (Basic/Premium/Spotlight) and
   duration; the listing becomes featured until expiry.
 - **Agency reviews**: `/agency/reviews` shows published customer feedback.
+- **Live co-touring**: `/agency/cotour` (or the **Video co-tour** button in any message thread)
+  starts a masked video/voice call with the client; walk the property with your phone camera while
+  they watch live. Incoming calls ring for 45 seconds and appear as a banner in Messages and on
+  the co-tour page.
 
 ## 5. Administrators
 
@@ -83,6 +93,9 @@ The website and the Android/iOS apps share one account and one backend.
   review, chat, commission and subscription events create notifications automatically.
 - **Settings** (any portal) shows language (EN/አማ), currency (ETB with USD), Ethiopian calendar
   dates (shown alongside Gregorian, e.g. `26 Dec 2026 · 17/04/2019`) and the MFA panel.
+- **Language** can also be switched from the EN/አማ button in the public header. The choice is
+  remembered (cookie + device) and applies to the header/footer, landing page, hero search,
+  search, map, agents, projects, agencies and developers pages, plus the dashboard panels.
 
 ## 7. Offline & low bandwidth
 

@@ -14,8 +14,11 @@ export async function POST(request: Request) {
   const file = form?.get("file")
   if (!(file instanceof File)) return apiError("Choose a file to upload.")
   const category = typeof form?.get("category") === "string" ? (form!.get("category") as string) : undefined
-  const allowedCategories = ["listing", "kyc", "contract", "tour", "avatar"]
+  const allowedCategories = ["listing", "kyc", "contract", "tour", "video", "avatar"]
   if (category && !allowedCategories.includes(category)) return apiError("Unknown upload category.")
+  if (category === "video" && !file.type.startsWith("video/")) {
+    return apiError("Choose an MP4 or WebM video file for video uploads.")
+  }
 
   try {
     const uploaded = await putUpload({

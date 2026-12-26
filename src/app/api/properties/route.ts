@@ -14,6 +14,8 @@ import {
   type PropertySortKey,
   type PropertyStatus,
 } from "@/lib/data-store"
+import { parsePropertyLocation } from "@/lib/ethiopian-address"
+import { parseMediaInput } from "@/lib/property-media"
 
 const PROPERTY_TYPES: Property["propertyType"][] = ["house", "apartment", "condo", "land", "commercial", "villa"]
 const PROPERTY_STATUSES: PropertyStatus[] = ["published", "pending_review", "sold", "rented", "rejected", "archived"]
@@ -166,14 +168,7 @@ export async function POST(request: Request) {
     body.yearBuilt === undefined || body.yearBuilt === null || body.yearBuilt === ""
       ? undefined
       : Number(body.yearBuilt)
-  const location = body.location && typeof body.location === "object" ? body.location : {}
-  const city = typeof location.city === "string" ? location.city.trim() : ""
-  const subcity = typeof location.subcity === "string" ? location.subcity.trim() : ""
-  const neighborhood = typeof location.neighborhood === "string" ? location.neighborhood.trim() : ""
-  const address =
-    typeof location.address === "string" && location.address.trim()
-      ? location.address.trim().slice(0, 200)
-      : undefined
+  const parsedLocation = parsePropertyLocation(body.location)
   const images = Array.isArray(body.images) ? body.images.filter(isImageRef).slice(0, MAX_IMAGES) : []
   const amenities = Array.isArray(body.amenities)
     ? body.amenities
@@ -188,13 +183,15 @@ export async function POST(request: Request) {
     !description ||
     description.length > 5000 ||
     !purpose ||
-    !propertyType ||
-    !city ||
-    !subcity ||
-    !neighborhood
+    !propertyType
   ) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
   }
+  if (!parsedLocation.ok || !parsedLocation.location) {
+    return NextResponse.json({ error: parsedLocation.error ?? "Enter a valid location." }, { status: 400 })
+  }
+  const location = parsedLocation.location
+  const neighborhood = location.neighborhood
   if (!Number.isFinite(priceEtb) || priceEtb <= 0) {
     return NextResponse.json({ error: "Enter a valid price in ETB." }, { status: 400 })
   }
@@ -223,6 +220,10 @@ export async function POST(request: Request) {
   if (images.length === 0) {
     return NextResponse.json({ error: "Add at least one listing photo." }, { status: 400 })
   }
+  const parsedMedia = parseMediaInput(body.media ?? null)
+  if (parsedMedia.error) {
+    return NextResponse.json({ error: parsedMedia.error }, { status: 400 })
+  }
 
   const duplicates = await findDuplicateProperties({ title, neighborhood, priceEtb })
   const primaryDuplicate = duplicates[0]
@@ -236,13 +237,14 @@ export async function POST(request: Request) {
     status: "pending_review",
     priceEtb,
     priceUsd,
-    location: { city, subcity, neighborhood, address },
+    location,
     bedrooms,
     bathrooms,
     areaSqm,
     yearBuilt,
     images,
     amenities,
+    media: parsedMedia.media,
     featured: false,
     cartaVerified: false,
     cartaId:

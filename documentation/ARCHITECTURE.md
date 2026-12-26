@@ -18,7 +18,7 @@ Capacitor Android and iOS shells consume.
                               ▼
                  ┌──────────────────────────┐        ┌──────────────────────────────┐
                  │ Next.js route handlers   │──────▶│ Neon Postgres (Drizzle ORM)  │
-                 │  /api/** (70 handlers)   │        │ 37 tables                    │
+                 │  /api/** (72 handlers)   │        │ 40 tables                    │
                  └──────────┬───────────────┘        └──────────────────────────────┘
                             │                          
              ┌──────────────┼────────────────┐
@@ -35,8 +35,8 @@ Capacitor Android and iOS shells consume.
 | Presentation (RSC + client) | `src/app/**/page.tsx`, `src/components/ee`, `src/components/live` | Public catalogue, portal dashboards. Live screens use `src/components/live/*` panels backed by `/api/*`. |
 | Domain stores | `src/lib/*-store.ts`, `data-store.ts` | All business rules and database access through Drizzle. Pure math is isolated in `*-math.ts`, `rental-schedule.ts`, `agent-score.ts`, `listing-fingerprint.ts`, `mfa.ts`, `audit-chain.ts`. |
 | API | `src/app/api/**/route.ts` | JSON handlers with per-request authentication, role checks and ownership checks. |
-| Data | `src/lib/db/schema.ts`, `scripts/migrate.ts`, `scripts/seed*.ts` | 37 tables, idempotent DDL, demo data. |
-| Platform | `next.config.ts`, `vercel.json`, `public/sw.js`, `capacitor.config.ts` | Security headers + CSP (report-only), cron schedules, offline service worker, native shells. |
+| Data | `src/lib/db/schema.ts`, `scripts/migrate.ts`, `scripts/seed*.ts` | 40 tables, idempotent DDL, demo data. |
+| Platform | `next.config.ts`, `src/middleware.ts`, `vercel.json`, `public/sw.js`, `capacitor.config.ts` | Static security headers + **per-request nonce CSP** (middleware sets `Content-Security-Policy` and `x-nonce`; root layout reads `headers()`/cookies so every document is rendered with a matching nonce), cron schedules, offline service worker, native shells. |
 
 ## 3. Authentication and authorization
 
@@ -69,13 +69,19 @@ Capacitor Android and iOS shells consume.
 | Reviews & chat | `reviews-store.ts`, `chat-store.ts` | Moderated 1–5★ reviews; masked in-app conversations with hashed aliases, polling UI. |
 | Payments | `payments.ts`, `payment-credentials.ts`, `payment-providers.ts` | Provider registry (Telebirr, CBE Birr, Chapa, SantimPay) with field definitions, idempotent payment intents, HMAC-SHA256 webhook verification, AES-256-GCM credential vault (admin UI at `/admin/payments`), fail-closed when credentials are absent. |
 | Valuation | `valuation.ts`, `valuation-math.ts` | Price/m², comparable median, ±10% estimate range, gross/net rental yield, sub-city market summary. |
-| Uploads | `storage.ts` | S3-compatible object store; types (JPEG/PNG/WebP/PDF), size caps, per-user keys, streaming GET. |
-| Contracts | `contract-store.ts`, `contract-pdf.ts` | Review → OTP → signature → payment window → completed, document hash + PDF. |
+| Uploads | `storage.ts`, `property-media.ts` | S3-compatible object store; types (JPEG/PNG/WebP/PDF + MP4/WebM video), size caps, per-user keys, streaming GET with byte-range support; shared listing-media validation (`parseMediaInput`) used by create and update. |
+| Contracts | `contract-store.ts`, `contract-math.ts`, `contract-pdf.ts` | Postgres-persisted e-contracts (`contracts`, `contract_events`): drafted from a converted reservation (deposit credited, four-party commission split), review → signature (drawn or hashed one-time code, OTP challenge on the contract row) → payment window → completed; conditional status updates prevent double-sign/pay; document PDF. Pages: `/contracts`, `/contracts/[id]`, `/customer/contracts`, `/admin/contracts` (shared `ContractList`). |
 
 ## 5. Client architecture
 
 - `MarketplaceProvider` rehydrates the signed-in user from `/api/auth/me` and manages favorites.
-- `I18nProvider` supplies EN/AM dictionaries with `useTranslation()`.
+- `I18nProvider` supplies EN/AM dictionaries (556/556 keys) with `useTranslation()`; the chosen
+  language is persisted in the `ee_lang` cookie (read by the root layout for `<html lang>` and the
+  server-rendered dictionary) and mirrored to `localStorage`. Public marketing/discovery pages
+  (landing, header/footer, hero search, search, map, agents, projects, agencies, developers) and
+  dashboard panels are localized; Noto Sans Ethiopic is part of the `sans`/`display` fallback stack.
+- `src/components/dashboard/media-manager.tsx` uploads listing photos, 360° panoramas and video
+  walkthroughs (+ poster) through `/api/uploads`; `src/lib/api.ts` exposes `uploadFile()`.
 - Live portal panels (`src/components/live/*`) share `useApi()` (fetch + optional polling),
   `apiAction()` and small design-token primitives, so each screen maps 1:1 to an API module.
 - `PortalShell` renders role navigation from `src/lib/portal-nav.ts` (active state from the URL).
@@ -96,7 +102,8 @@ Capacitor Android and iOS shells consume.
 ## 7. Quality gates
 
 - `pnpm typecheck` (`tsc --noEmit`)
-- `pnpm test` (Vitest, 25 unit tests over TOTP, audit chain, fingerprints, commission rounding,
-  rent schedules, scores, valuation math, rate limiting)
+- `pnpm test` (Vitest, 43 unit tests over TOTP, audit chain, fingerprints, commission rounding,
+  rent schedules, scores, valuation math, rate limiting, listing media validation and EN/AM
+  dictionary parity)
 - `pnpm build` (Next.js production build)
 - `.github/workflows/ci.yml` runs all three on push/PR.

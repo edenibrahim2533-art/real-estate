@@ -14,6 +14,28 @@ export async function apiGet<T>(url: string, token?: string): Promise<T> {
   return res.json()
 }
 
+export interface UploadedFile {
+  key: string
+  url: string
+  size: number
+  contentType: string
+}
+
+export async function uploadFile(file: File, category: string, token?: string): Promise<UploadedFile> {
+  const form = new FormData()
+  form.append("file", file)
+  form.append("category", category)
+  const res = await fetch("/api/uploads", {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    credentials: "same-origin",
+    body: form,
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status})`)
+  return data.upload as UploadedFile
+}
+
 export async function apiSend<T>(
   url: string,
   method: "POST" | "PATCH" | "DELETE",

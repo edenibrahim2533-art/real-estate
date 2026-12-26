@@ -14,6 +14,90 @@ and removal of the out-of-scope tenant maintenance module.
 
 ---
 
+## 0a. Ethiopian address fields on listings (26 Dec 2026)
+
+**Commands**
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors) |
+| Unit tests | `pnpm test` | **Pass** — 11 files, 79 tests (new `tests/ethiopian-address.test.ts`: 8 tests for region normalisation, chartered-city vs regional zone rules, house-number/control-char rejection, location parsing, locality/postal formatting, Amharic region labels) |
+| Migration | `pnpm db:migrate` | **Pass** — idempotent `UPDATE` backfill infers `region` for legacy rows whose city is Addis Ababa or Dire Dawa; 41 tables unchanged (address fields live in the existing `properties.location` JSONB) |
+| Demo data | one-off SQL backfill | **Pass** — 22/22 properties now carry `region` (21 Addis Ababa, 1 Oromia/Bishoftu); the 10 seeded listings + `p-3-bedroom-apartment-bole` + `p-land-plot-bishoftu` carry full region/zone/woreda/kebele/house-number data |
+
+**API checks (curl against dev server, owner session)**
+
+| Flow | Expected | Observed |
+| --- | --- | --- |
+| `POST /api/properties` with location missing `region` | 400 Ethiopian address error | **400** `Select a region or chartered city in Ethiopia.` |
+| `POST /api/properties` with region `Oromia` and empty zone | 400 zone error | **400** `Enter the zone for this regional state.` |
+| `POST /api/properties` with `region: "addis ababa"`, woreda `03`, kebele `05`, houseNumber `New` | 201, region normalised to `Addis Ababa` | **201** `{"region":"Addis Ababa","woreda":"03","kebele":"05","houseNumber":"New",...}` |
+| `PATCH /api/properties/[id]` switching to `Oromia` without a zone | 400 zone error | **400** `Enter the zone for this regional state.` |
+| `PATCH /api/properties/[id]` with `Oromia` / `East Shewa` / woreda `03` / kebele `07` / house `3/4` | 200, location replaced | **200** location stored, status stays `pending_review` |
+| Cleanup `DELETE /api/properties/[id]` | 200 | **200** `{"success":true}` |
+
+**Browser checks (agent-browser, dev server, 710×538 dark preview viewport)**
+
+| Surface | Check | Observed |
+| --- | --- | --- |
+| `/properties/p-1` | Property Details rows + location card | Region `Addis Ababa`, Woreda `03`, Kebele `05`, House No. `New`, Street / landmark `Atlas Road`; location card line `Bole Atlas, Bole, Addis Ababa · House No. New, Kebele 05, Woreda 03`; heading locality `Bole Atlas, Bole, Addis Ababa` |
+| `/owner/add-property` | Form fields (owner demo session) | Region / chartered city select lists all 14 Ethiopian regions; Zone, Woreda, City, Sub-city, Neighborhood, Kebele, House number, Street / landmark and the address-system hint render in EN (556-key dictionaries after dev-server cache refresh) |
+| `/owner/add-property` | Selecting region `Addis Ababa` | Zone input disabled + not required, City auto-filled `Addis Ababa`, Sub-city datalist exposes the 11 Addis Ababa sub-cities (Bole, Yeka, Kirkos, … in EN/AM) |
+| `/owner/add-property` | Switching region to `Oromia` | Zone input re-enabled + required, placeholder `e.g. East Shewa` |
+
+---
+
+## 0. Closing pass — live portals, off-plan pages, negotiation & freshness (26 Dec 2026)
+
+**Commands**
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors) |
+| Unit tests | `pnpm test` | **Pass** — 10 files, 71 tests (incl. new `tests/project-math.test.ts`: progress averaging, instalment plan, input validation) |
+| Migration | `pnpm db:migrate` | **Pass** — 41 tables; additive columns `offers.counter_amount_etb`, `offers.updated_at`, `leads.agent_user_id`, `leads.referral_code`; new `project_milestones` table |
+| Seed | `pnpm db:seed` | **Pass** — 18 construction milestones seeded; 3 pre-existing projects got public slugs (`entoto-green-villas`, `sheba-heights-residences`, `kazanchis-business-suites`) |
+| Production build | `pnpm build` | **Not re-run in this pass** — a build overwrites `.next` and interrupts the preview dev server; CI runs typecheck + test + build. |
+
+**Route smoke (dev server + role session cookies, all 200)**
+
+| Surface | Routes checked |
+| --- | --- |
+| Public projects | `/projects`, `/projects/<slug>` (overview, units, progress, floor-plans, location, developer), unknown slug → 404 |
+| Owner | `/owner`, `/owner/properties`, `/owner/add-property`, `/owner/agents`, `/owner/approvals`, `/owner/finance` + `offers`, `payments`, `payouts`, `reservations`, `transactions`, `/owner/security`, `/owner/verification`, `/owner/properties/[id]`, `.../edit` |
+| Agent / agency | `/agent` + `applications`, `approvals`, `collaborations`, `finance`, `leads`, `offers`, `properties`, `viewings`, `/agent/properties/[id]`; `/agency`, `/agency/agents`, `/agency/leads`, `/agency/properties` |
+| Admin | `/admin` + `listings`, `moderation`, `approvals`, `offers`, `appointments`, `leads`, `notifications`, `security`, `owners`, `agents`, `developers`, `customers`, `agencies` |
+| Customer / tenant | `/customer` + `favorites`, `leads`, `notifications`, `offers`, `transactions`, `viewings`; `/tenant` |
+
+**Behavioural API checks (curl)**
+
+| Flow | Expected | Observed |
+| --- | --- | --- |
+| Buyer submits offer (`POST /api/offers`) | 201 | **201** |
+| Buyer tries to accept own submitted offer | 403 | **403** |
+| Owner counters (`PATCH /api/offers/[id] {action:"counter", counterAmountEtb}`) | 200, status `countered`, counter stored | **200** `countered 19500000` |
+| Owner tries to accept a countered offer | 403 (buyer's decision) | **403** |
+| Buyer accepts counter | 200, status `accepted` | **200** |
+| Any further action on a closed offer | 409 | **409** |
+| Buyer `POST /api/projects/pr-1/milestones` | 403 | **403** |
+| Developer creates → completes → deletes a milestone | 201 → 200 (`completed`, `completedAt` set) → 200 | **Pass** |
+| `GET /api/admin/users?role=agent` as admin / buyer | 200 / 403 | **200 / 403** |
+| `POST /api/leads` with `agentUserId: u-agent` + `referralCode` | 201, attribution stored | **201** (`agent=u-agent`, `ref=AGENT-REF-01`), deleted afterwards |
+| `POST /api/leads` with non-agent `agentUserId` | 400 | **400** "Choose a valid agent for attribution." |
+
+**Browser evidence (`agent-browser`, 1280×900, light)**
+
+| Page | Observed |
+| --- | --- |
+| `/projects` | Three DB-backed project cards with live progress (41% / 43% / 40%), unit counts, developer name, price from. |
+| `/projects/sheba-heights-residences/progress` | 43% overall bar, seeded milestone timeline (2 of 6 completed), instalment calculator with price 18,500,000. |
+| `/owner/finance/offers` (owner session) | Accepted offer row with counter amount ETB 19,500,000, status badges, stat tiles. |
+| `/owner/properties` (owner session) | 21 live listings, 19 published, 2 pending review, freshness badges, Confirm available / Edit / Details / View live actions. |
+
+Note: the demo seed rows created before this pass keep their original 90-day `proofOfLifeDueAt`; new listings and confirmations use the 14-day window, and the 30-day expiry keys off `lastVerifiedAt`.
+
+---
+
 ## 1. Static checks
 
 | Check | Command | Result |
@@ -266,3 +350,308 @@ All returned **200** with no error boundary output:
   build; verified by configuration and code review, not by a deployed run.
 - `pnpm build` was run in CI configuration; locally the dev server is used for preview. Run
   `pnpm build` before deploying.
+
+---
+
+## 11. Phase 1 completion pass (26 Dec 2026)
+
+Scope: enforcing nonce-based CSP, listing media uploads (photos, 360° panoramas, video
+walkthroughs), and bilingual EN/AM coverage of the public marketing and discovery pages.
+
+### 11.1 Static and automated checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors) |
+| Unit tests | `pnpm test` (Vitest) | **Pass** — 7 files, **43/43** tests. New: `tests/property-media.test.ts` (5 — media parsing, panorama/video validation, payload limits) and `tests/locales.test.ts` (3 — EN/AM key parity, no empty values, identical `{{placeholder}}` sets) |
+| Production build | `pnpm build` | **Pass** — middleware compiled (34.4 kB); route table unchanged |
+| Locale parity | `tests/locales.test.ts` | 556 EN keys / 556 AM keys, 0 missing |
+
+### 11.2 Enforcing CSP verification (production build)
+
+Started `next start` against the production build with the project env file and inspected
+responses with `curl` and Chromium (`agent-browser`):
+
+| Check | Result |
+| --- | --- |
+| `Content-Security-Policy` on `/` | Enforcing header: `default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'` |
+| `unsafe-eval` / `unsafe-inline` in `script-src` (production) | **Absent** (dev-only `'unsafe-eval'` + `ws:` are scoped to `NODE_ENV=development`) |
+| Script nonces vs header nonce on `/` | All 17 `<script>` tags carry the same nonce as the header; the inline theme script is nonce-tagged |
+| Routes with `generateStaticParams` (`/agencies/abyssinia-realty`, `/agents/mekdes-tesfaye`, `/developers/ethiobuild-developments`) | `200`, response header nonce == body nonce (rendered dynamically with the request nonce) |
+| Chromium on `/` (prod) | Hydrated, language toggle works repeatedly, **0 CSP violations**, no console errors |
+| Chromium on `/search` and `/properties/3-bedroom-apartment-bole` (prod) | Map (MapLibre, blob workers) loads; 360° Tour and Video Tour tabs switch; 0 CSP violations |
+
+### 11.3 Listing media upload API checks (live storage + Neon)
+
+| Check | Result |
+| --- | --- |
+| `POST /api/uploads` panorama (`category=tour`, JPEG) | `201` → `{upload:{key:"uploads/u-owner/…jpg", url:"/api/uploads/uploads/u-owner/…jpg"}}` |
+| `POST /api/uploads` video (`category=video`, MP4) | `201`, stored as `video/mp4` |
+| `POST /api/uploads` `category=video` with JPEG | `400` `{"error":"Choose an MP4 or WebM video file for video uploads."}` |
+| `POST /api/uploads` `text/plain` | `400` `{"error":"Only JPEG, PNG, WebP images, PDF documents and MP4/WebM videos are accepted."}` |
+| `POST /api/uploads` without session | `401` `{"error":"Unauthorized"}` |
+| `GET /api/uploads/<video>` | `200`, `Accept-Ranges: bytes`, `Content-Disposition: inline`, `Content-Type: video/mp4` |
+| `GET /api/uploads/<video>` with `Range: bytes=0-1023` | `206`, `Content-Range: bytes 0-1023/16762`, `Content-Length: 1024` |
+| `POST /api/properties` with `media.panoramas` + `media.video` | `201`; stored `pano: 1`, video URL saved |
+| Admin publish → `GET /properties/<slug>` in Chromium | **360° Tour** tab lists the uploaded scene ("Living room"); **Video Tour** tab shows the poster, `720p`, `0:02`, `0.02 MB` |
+| `DELETE /api/properties/<id>` cleanup | `200`, both temporary verification listings removed |
+
+### 11.4 Dashboard listing form (browser, Chromium 1366×900)
+
+- Owner demo login → `/dashboard/workspace` → **Listings** → **Add a listing** shows the media
+  manager: **Upload photos**, image-URL fallback, **Upload panorama**, **Upload poster**,
+  **Upload video**, with cover badge, scene list and video preview.
+- Uploaded photo, panorama, poster and video (dispatched through the real file inputs, in
+  parallel) → cover thumbnail, "living-room" scene and **Video ready to publish** state, no
+  validation errors. Saving the form created a listing with `images: 1`, `panoramas: 1`, video
+  stored (verified through `GET /api/properties?mine=1`), then deleted.
+
+### 11.5 Bilingual checks
+
+- `ee_lang=am` cookie → SSR returns `lang="am"` with Amharic hero/headings; `/projects`, `/map`,
+  `/agents`, `/agencies`, `/developers`, `/search` all 200 with Amharic copy.
+- Chromium: EN↔አማ toggle in the header switches rendered text, sets `document.documentElement.lang`,
+  and the choice survives reload and navigation (cookie + `localStorage`).
+- Amharic renders with Noto Sans Ethiopic at body sizes (no missing-glyph boxes) after adding
+  `--font-ethiopic` to the Tailwind `sans`/`display` fallback stacks.
+
+### 11.6 Defects found and fixed during verification
+
+| Defect | Fix |
+| --- | --- |
+| Inline theme script triggered a hydration mismatch because browsers clear the `nonce` content attribute after applying CSP | Added `suppressHydrationWarning` to the nonce-tagged script (dev overlay clean) |
+| Amharic text fell back to missing glyphs at body sizes because `font-sans` overrode the body Ethiopic fallback | Added `var(--font-ethiopic)` to Tailwind `sans`/`display`/`amharic` stacks |
+| Uploading a poster and a video concurrently could drop one of them (stale state closures) | Video draft now merges through a ref (`draftRef`) before committing |
+| Clearing the file input immediately after `change` invalidated the `File` before `fetch` read it (in browsers that release the blob on reset) | Input is reset only after the upload completes |
+
+### 11.7 Notes and limitations of this pass
+
+- Nonces are set per request in `src/middleware.ts`; root layout reads `headers()`/cookies, so
+  documents are dynamically rendered (no edge-cached HTML). If middleware is stripped by a proxy
+  the nonce would be missing and hydration would break — keep it in the request path.
+- `agent-browser upload` cannot pass host `/tmp` files into the browser process (`NotFoundError`);
+  UI upload verification therefore used in-memory `File` objects dispatched to the real inputs.
+  The API path was verified with real JPEG/MP4 files via `curl`.
+- Test media objects remain in the S3 bucket under `uploads/u-owner/`; the two temporary listings
+  were deleted from the database.
+- Long-form detail pages (`/properties/[id]`, `/projects/[slug]`, agency/developer/agent
+  profiles) still contain curated English fixture copy; translating them is a follow-up.
+
+---
+
+## 12. Contract persistence pass (26 Dec 2026, Neon Postgres)
+
+Scope: moving e-contracts from the in-memory `globalThis` store into Postgres, drafting contracts
+from converted reservations, scoping contract pages to real sessions, and hardening one-time-code
+delivery.
+
+### 12.1 Static and automated checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Migration | `pnpm db:migrate` | **Pass** — "migrate complete — 39 tables" (adds `contracts`, `contract_events`). |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors). |
+| Unit tests | `pnpm test` | **Pass** — 8 files, 50 tests (new `tests/contracts.test.ts`: commission sums, deposit credit, phone masking). |
+
+### 12.2 End-to-end API flow (curl, buyer session, live Neon)
+
+| Step | Expected | Observed |
+| --- | --- | --- |
+| `PATCH /api/reservations/res-… {action:"convert"}` (held unit reservation) | 200 + contract id | **200**, `REA-SALE-2026-5069`; reservation → `converted` |
+| Repeat `convert` | Same contract, no duplicate | **200**, same id (single row in `contracts`) |
+| `GET /api/contracts` | Draft terms | Title "Sheba Heights Residences — Unit B-B-0202", location "Addis Ababa, Bole", price 29,010,000, deposit 50,000, due 28,960,000, seller Yohannes Bekele, commission 97/0/1/2, 3 documents, 1 event; `ownerId`/`listingAgentId` absent from list rows |
+| `POST action:"review"` | `signature` | **200**, status `signature`, 2 events |
+| Repeat `review` | 409 | **409** "This contract has already moved past review." |
+| `POST action:"otp"` | Masked phone + demo code (dev) | **200**, `phoneMasked: "+25191 •• ••• 67"`, 6-digit code, 5-minute expiry |
+| `sign` with wrong code | 400 | **400** "The one-time code is incorrect." |
+| `sign` with another person's name | 400 | **400** "The signer name must match the buyer named on the contract." |
+| `sign` via OTP with the issued code | `payment` + 24 h window | **200**, signature `{method:"otp"}`, `paymentDueAt` set |
+| `pay {method:"Cash"}` | 400 | **400** "Choose one of the supported payment methods." |
+| `pay {method:"Telebirr"}` | `completed` + reference | **200**, `{method:"Telebirr", amountEtb: 28960000, reference:"EE-…"}`, 4 timeline events |
+| Repeat `pay` | 409 | **409** "This contract is not awaiting payment." |
+| `GET /api/contracts/[id]/document?doc=terms` | PDF | **200** `application/pdf` (2,752 bytes) |
+
+### 12.3 Draft from a property reservation (second path)
+
+A reservation created on a published property (`p-modern-apartment-gerji`, deposit 500,000) was
+converted from the **reservations page UI** (Convert button): message "Reservation converted.
+Contract REA-SALE-2026-4396 is ready to review." with a working "Review contract" link. The
+contract resolved property terms (title, "Addis Ababa, Gerji", 3 bed / 2 bath / 190 m², listing
+image, seller Meron Tadesse), price 24,500,000, due 24,000,000, commission 97/0/1/2 (no active
+listing-agent assignment).
+
+### 12.4 Authorization boundaries
+
+| Actor | `GET /api/contracts/[id]` | `GET /api/contracts` count | `POST action:"pay"` | Page |
+| --- | --- | --- | --- | --- |
+| Buyer of record | **200** | 1 | **200** (verified in §12.2 while payable; 409 once completed) | `/contracts` **200**, `/contracts/[id]` **200** |
+| Seller (project developer) | **200** | 1 | **403** | `/contracts/[id]` **200** |
+| Other owner | **404** | 0 | **403** | `/contracts/[id]` **404** |
+| Agent not of record | **404** | 0 | **403** | — |
+| Admin | **200** | 1 | **403** | `/admin/contracts` **200** (lists both contracts) |
+| Unauthenticated | **401** | — | — | `/contracts` **307 → /login?next=%2Fcontracts** |
+| Buyer on `/admin/contracts` | — | — | — | **307 → /dashboard** |
+
+### 12.5 Browser verification (agent-browser, Chromium, 1280×800, dark)
+
+- `/contracts` (buyer): both live contracts render with property image, id, location, status pill
+  ("Awaiting review", "Completed"), amount due/paid and completion date in both calendars.
+- `/contracts/REA-SALE-2026-5069`: completed flow shows summary (price, deposit, amount to pay),
+  OTP-signed signature, "Payment Received" badge, Telebirr reference, disabled payment step.
+- `/customer/reservations`: Convert click returns the contract id and shows the "Review contract"
+  link in the result strip; rows update to `Converted`.
+- `/admin/contracts` (admin session): live metrics (active 1, completed 1, awaiting signature 0,
+  payment pending 0) and both contracts with buyer/seller names; non-buyers see "View contract".
+- No client console errors were observed on the visited pages.
+
+### 12.6 Notes and limitations of this pass
+
+- Dev/preview keeps the labelled in-app demo hand-off for one-time codes. Production refuses to
+  issue codes (`503`) because no SMS/email provider is configured; that branch was verified by
+  inspection only (the dev server runs with `NODE_ENV=development`). Drawn-signature signing is
+  unaffected and remains the production path until a provider is connected.
+- The OTP rate limit (5 requests / 10 minutes per user) uses the existing in-memory limiter
+  (single-instance only; see PROJECT_STATUS §6).
+- Demo data now holds `REA-SALE-2026-5069` (completed, from the seeded unit reservation) and
+  `REA-SALE-2026-4396` (awaiting review, from a property reservation created during this pass) for
+  `buyer@demo.com`.
+
+## 13. Masked calls & live co-touring pass (26 Dec 2026, Neon Postgres)
+
+Scope: completing the "Masked in-app chat/calls, live video co-touring" requirement with
+browser-to-browser WebRTC calls inside masked conversations (server-relayed signalling only).
+
+### 13.1 Static and automated checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Migration | `pnpm db:migrate` | **Pass** — "migrate complete — 40 tables" (adds `call_sessions` + 3 indexes). |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors). |
+| Unit tests | `pnpm test` | **Pass** — 9 files, 63 tests (new `tests/calls.test.ts`: 13 tests for kinds/statuses, ring + stale-active expiry, SDP/candidate sanitisers incl. CRLF re-termination, duration helpers). |
+
+### 13.2 Calls API smoke (`node scripts/smoke-calls.mjs`, dev server on Neon)
+
+30/30 checks pass: conversation created → invalid kind 400 → start call 201 ringing → caller sees
+masked peer alias (no email) → second call in the same conversation 409 → callee sees incoming
+ringing call without contact details → third user (admin) gets 404 → callee cannot offer (403) →
+caller offer accepted and sanitised to `type`+`sdp` (unknown fields dropped, trailing CRLF
+restored) → mismatched offer type 400 → caller cannot answer/decline (403) → empty candidate 400
+→ callee answer activates the call with `acceptedAt` → both sides post candidates → caller sees
+callee candidate + answer, callee sees caller candidate + offer → ended call: `end` 200 "Ended",
+idempotent repeat, candidate on ended call 409 → fresh call: caller cannot decline (403), callee
+decline 200 → history lists calls with masked aliases only.
+
+### 13.3 Browser verification (two isolated Chromium sessions, 1280×800, dev server)
+
+Camera/microphone were stubbed with a canvas `captureStream` + WebAudio destination (the sandbox
+has no real media devices); signalling, peer connections and media flow are the real
+implementations.
+
+| Step | Observed |
+| --- | --- |
+| Buyer `/messages` → **Video co-tour** | Overlay opens on the `Call API smoke` thread: "Ringing — waiting for an answer…", masked peer `Member #69DA`, local preview track published, offer PATCHed. |
+| Agent `/agent/messages` (within one poll) | Incoming banner: "Buyer #9691 is inviting you to a live video co-tour · Contact details stay hidden" with Decline/Accept. |
+| Agent **Accept** | Both overlays flip to **Live** (`Live · 0:05`, timer advancing); each side renders two `<video>` elements playing (480×360, `currentTime` advancing, `paused: false`) — remote stream + local PiP. Mute button `aria-pressed` flips to `true` and disables the audio track. |
+| Buyer **End call** | Buyer overlay closes immediately; agent's overlay shows "Ended" within one poll and offers **Close**; `call_sessions` row is `ended`/`Ended`. |
+| Caller cancel / reload | Cancelling while ringing sets `ended`/"Cancelled"; an unanswered ring expires to `missed`/"No answer" after 45 s; unmounting the overlay (route change) or closing the tab sends `end` so no orphaned active call remains. |
+| `/customer/cotour` and `/agency/cotour` | Live panels: conversation list with **Co-tour** / **Voice**, recent calls as Outgoing/Incoming with duration (`0:07`, `0:41`) and status (Ended/Missed/Declined), how-it-works notes; no console errors. |
+| Phase 3 re-check | `/tenant/market-intelligence` (buyer) and `/owner/intelligence` (owner) render the live sub-city price/m² + gross-yield table and valuation panel from `/api/valuation`. |
+
+### 13.4 Defect found and fixed during this pass
+
+- Requesting a video call initially failed with `OperationError … Invalid SDP line` on the callee:
+  the SDP sanitiser trimmed the description, removing the terminating CRLF that Chromium's SDP
+  parser requires. `sanitizeSessionDescription` now re-terminates the description, the unit test
+  and smoke assertion cover it, and the live call completed on the next run.
+
+### 13.5 Notes and limitations of this pass
+
+- The sandbox has no camera/microphone hardware, so media was supplied by a synthetic stream;
+  device-permission denial (`NotAllowedError`) was verified by code path review only (the overlay
+  shows "Camera and microphone access was blocked…" and a caller ends the call it could not set
+  up).
+- The in-memory rate limits (20 call starts / 5 min, 600 signals / 10 min) are per instance, like
+  the existing limiters.
+- Public STUN is used for NAT traversal; add a TURN service to `ICE_SERVERS` in
+  `src/components/live/call-panel.tsx` for restrictive networks (tracked in PROJECT_STATUS §6).
+
+### 13.6 Mobile pass (26 Dec 2026, agent-browser, dark theme)
+
+Viewports: 390×844 portrait, 320×568 (narrow phone), 844×390 landscape. Pages checked as buyer
+(`/customer/cotour`, `/messages`) and agent (`/agency/cotour`, `/agency/messages`); overlay states
+checked: device-missing error, ringing with synthetic camera, ended, voice and video.
+
+| Step | Observed |
+| --- | --- |
+| Call pages (portrait + narrow) | No horizontal overflow (`scrollWidth === clientWidth` at 390 and 320); conversation rows with **Co-tour** / **Voice** wrap cleanly; recent-calls rows fit. |
+| Error state overlay (no devices) | Alias, status, badge and **Close** visible at 390×844 and 320×568; sandbox has no camera so this is the real permission/error path. |
+| Ringing overlay (synthetic camera, buyer + agent side) | Self-view thumbnail, status copy, Mute / camera / **End call** all visible; header badge no longer wraps at 320px. |
+| Landscape overlay (844×390) | Previously the card was 473px tall in a 390px viewport — header and **End call** were clipped. Now the card fits (top 24 → bottom 366) and the media area shrinks instead of pushing the controls off-screen. |
+| Agency `/agency/messages` after ending the call | Overlay closes on **End call**; the "Calling … is in progress" banner clears on the next poll once `/api/calls?active=1` returns empty. |
+
+Defects found and fixed on the call pages in mobile view:
+
+- `CallOverlay` (`src/components/live/call-panel.tsx`): the overlay is now a scroll-safe flex
+  container with `max-h-full` card and a `flex-grow/shrink` media area `basis-[300px]`
+  (`sm:basis-[420px]`, `min-h-[180px]`) so header and footer (End call) stay inside short
+  viewports; self-view PiP is smaller (`h-20 w-16`, `sm:h-28 sm:w-20`) and the placeholder copy
+  reserves right padding while it is visible; the "Masked video/voice" badge no longer wraps.
+- `CotourPanel` (`src/components/live/cotour-panel.tsx`): recent-call meta line wraps instead of
+  truncating, so the call duration (e.g. `0:41`) is no longer hidden on phones.
+
+Re-ran after the fixes: `pnpm typecheck` (0 errors) and `pnpm test` (9 files, 63 tests pass).
+
+---
+
+## 14. Chapa hosted checkout pass (26 Dec 2026, Neon Postgres)
+
+Implemented the live Chapa checkout redirect that Phase 2 left open: `src/lib/chapa.ts`
+(initialize + verify, dependency-free), `src/lib/app-origin.ts` (public origin from proxy
+headers), payment-store changes (`createPaymentIntent` returns `checkoutUrl`; `syncChapaPayment`
+verifies before marking paid; `wallet_topup` intents credit the wallet in the `paid`
+transaction), routes `/api/payments/[reference]`, `/api/payments/chapa/callback`,
+`/api/wallet/topup`, `/payments/return` page, wallet top-up panel and admin panel updates
+(`checkout live` badge, purpose column). Schema: `payment_intents.purpose` (migration applied,
+41 tables).
+
+### 14.1 Static and automated checks
+
+| Check | Result |
+| --- | --- |
+| `pnpm typecheck` | 0 errors |
+| `pnpm exec vitest run` | **12 files, 94 tests pass** — 15 new in `tests/chapa.test.ts` (payload shape, bearer key, gateway message surfacing, non-chapa checkout URL rejected, network failure, verify matching/mismatch/failed/pending, live key vs test payment mismatch, unpaid 400 → pending, origin resolution from proxy headers) |
+| `pnpm db:migrate` | Applied; 41 tables, `payment_intents.purpose` present |
+| `pnpm build` | Production build succeeds; `/payments/return` is dynamic (ƒ) |
+
+### 14.2 API behaviour against the live gateway (dev server, buyer session)
+
+| Probe | Result |
+| --- | --- |
+| `GET /api/payments` (buyer) | Providers list includes `checkoutReady`; Chapa `configured:false, checkoutReady:false` (no key yet) |
+| `POST /api/wallet/topup {amountEtb:5}` | 400 "Enter a whole amount between 10 and 500,000 ETB." |
+| `POST /api/wallet/topup {amountEtb:100}` (no Chapa key) | **503** `blocked`, "Chapa checkout is not connected yet — missing CHAPA_SECRET_KEY." (fail-closed) |
+| `POST /api/payments` bad reference (`bad ref!`) | 400 reference-format error |
+| `POST /api/payments {provider:"chapa", reference:"cli-test-1"}` | **503** blocked, same missing-key message |
+| `createPaymentIntent` with a throwaway `CHASECK_TEST-…` key | Intent row created → real `POST https://api.chapa.co/v1/transaction/initialize` reached (HTTP 401 "Invalid API Key…") → surfaced as `PaymentCheckoutError` with Chapa's message, intent stored as `failed` with `checkoutError`; probe rows and probe audit entry removed afterwards |
+| `GET /api/payments/<own intent>` / other user's / unknown / no session | 200 / **404** / 404 / **401** |
+| `GET /payments/return?reference=…` without session | **307** → `/login?next=%2Fpayments%2Freturn%3Freference%3D…` |
+
+### 14.3 Browser verification (`agent-browser`, 710×538, dark for portal pages)
+
+| Page | Observed |
+| --- | --- |
+| `/customer/transactions` (buyer) | New "Add funds with Chapa" panel renders in the portal card style; with no key it shows the honest "Chapa checkout is not connected yet" state, balance/stat tiles unchanged. |
+| `/payments/return?reference=smoke-pay-…` (buyer, blocked intent) | "Payment unavailable — the payment gateway is not connected yet… Nothing was charged.", reference line, "Back to wallet" in the AuthShell card. |
+| `/admin/payments` (admin) | Updated copy (verify-before-paid, HMAC webhooks), Purpose column showing "General", gateway badges "0/4 set" unchanged. |
+
+### 14.4 Notes and limitations of this pass
+
+- No real Chapa merchant secret key is configured in this project, so a successful redirect and
+  paid transition against Chapa's sandbox were not run end to end. The request to Chapa's live
+  initialize endpoint was verified (401 path), and success/failure handling is covered by unit
+  tests with mocked gateway responses plus the live 401 probe.
+- Chapa's server callback and webhook need a public HTTPS origin; in local dev only the return
+  page poll (`GET /api/payments/[reference]`) reconciles the payment, which is sufficient because
+  the return page verifies with Chapa directly.
+- The dev server was restarted after `pnpm build` (the build replaces `.next`), as noted in
+  AGENTS.md.

@@ -9,7 +9,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
     return NextResponse.json({ error: "Provider credentials are not configured." }, { status: 503 })
   }
   const rawBody = await request.text()
-  const signature = request.headers.get("x-ee-signature") ?? request.headers.get("x-chapa-signature")
+  const signature =
+    request.headers.get("x-ee-signature") ??
+    request.headers.get("x-chapa-signature") ??
+    request.headers.get("chapa-signature")
   if (!(await verifyWebhookSignature(providerId, rawBody, signature))) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
   }

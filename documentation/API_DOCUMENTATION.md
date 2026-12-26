@@ -20,14 +20,14 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | GET | `/auth/password/reset?token=` | – | `{valid:boolean}`. |
 | POST | `/auth/password/reset` | – | Body `{token, password}` (min 8 chars). Revokes sessions. |
 | GET | `/audit` | admin | `{logs, chain:{valid,checked,brokenAtId}}`. |
-| POST | `/uploads` | session | Multipart `file` (+ optional `category`). JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB. Returns `{upload:{key,url,size,contentType}}`. |
-| GET | `/uploads/<key>` | – | Streams the stored object inline. |
+| POST | `/uploads` | session | Multipart `file` (+ optional `category` ∈ `listing`, `tour`, `video`, `kyc`, `contract`, `avatar`). JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB, MP4/WebM video ≤60 MB (`video` category accepts video MIME only). Returns 201 `{upload:{key,url,size,contentType}}`. |
+| GET | `/uploads/<key>` | – | Streams the stored object inline with `Accept-Ranges: bytes`; honors `Range` headers with `206 Partial Content` + `Content-Range` (video seeking). |
 
 ## Catalogue, listings, projects
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
-| GET/POST | `/properties` | public / session | Public lists published rows; `mine=1`, `status=all` gated to owner/agent/admin. Filters: `q, location, minPrice, maxPrice, minBedrooms, propertyType, purpose, featured, cartaVerified, sortBy, sortDir, limit`. |
+| GET/POST | `/properties` | public / session | Public lists published rows; `mine=1`, `status=all` gated to owner/agent/admin. Filters: `q, location, minPrice, maxPrice, minBedrooms, propertyType, purpose, featured, cartaVerified, sortBy, sortDir, limit`. `POST` accepts `images[]` (≥1, ≤20) and an optional `media` object (`panoramas[]`, `video{poster, durationSeconds, qualities[]}`, `floorPlans[]`, `model{width, depth, rooms[]}`) validated by `parseMediaInput`. |
 | GET/PATCH/DELETE | `/properties/[id]` | scoped | Field allowlist; status/featured/carta changes are moderator-only. Content edits return listing to `pending_review`. |
 | POST | `/properties/[id]/proof-of-life` | owner/agent | Refreshes `lastVerifiedAt`, sets `proofOfLifeDueAt` +90 days. |
 | GET/POST | `/projects` | public / developer | Off-plan projects. |
@@ -46,7 +46,9 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | GET/POST | `/offers` (+ PATCH status) | session/scoped | One submitted offer per user+property. |
 | GET/POST/PATCH | `/notifications` | session | List, mark read. |
 | GET/POST | `/kyc`, PATCH `/kyc/[id]` | session / admin | One pending submission per user; moderator review only. |
-| GET/POST | `/contracts`, `/contracts/[id]`, `/contracts/[id]/document` | session | In-memory contract state machine + PDF. |
+| GET | `/contracts`, `/contracts/[id]` | session | Postgres-backed e-contracts (`src/lib/contract-store.ts`); buyer, owner of record, listing agent and admin only (others 404). List rows omit `ownerId`/`listingAgentId`. |
+| POST | `/contracts/[id]` | buyer | `{action}`: `review` (review → signature), `otp` (issues a 6-digit one-time code, 5 requests / 10 min per user; 503 in production when no SMS/email provider is configured), `sign` (drawn `image` or `code`, signer name must match the buyer, consent required → payment with 24 h window), `pay` (`method` ∈ Telebirr/CBE Birr/Bank Transfer/Card, amount from server → completed). Conditional updates return 409 on a stale state. |
+| GET | `/contracts/[id]/document?doc=sale-agreement\|title-deed\|terms` | session | Generated PDF (title, parties, price, commission split, audit timeline). |
 | GET/POST/PATCH | `/leads`, `/leads/[id]` | scoped | CRM pipeline; owners see own leads, admin all. |
 
 ## Rentals
@@ -83,9 +85,12 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | GET/POST | `/commissions` | session / admin | Admin sees all splits; others see own entries. `POST` `{dealId, propertyTitle, salePriceEtb, commissionPercent (≤25), parties?[{role,name,userId?,percent}]}` (default 30/35/20/15; custom must total 100%). |
 | PATCH | `/commissions/[id]` | admin | `{action:"settle"}` credits linked wallets once; repeat returns 409. |
 | GET/POST | `/reservations` | session | List (admin all). `POST {unitId|propertyId, amountEtb?, holdHours? (1–168)}` — holds the unit and notifies. |
-| PATCH | `/reservations/[id]` | owner/admin | `{action:"convert"|"cancel"|"expire"}`; cancel/expire release the unit. |
-| GET/POST | `/payments` | session | Providers status + intents; `POST {provider, reference, amountEtb}` idempotent by reference. Returns 503 `blocked` when credentials are missing. |
-| POST | `/payments/webhook/[provider]` | HMAC | Verifies `x-ee-signature` (or `x-chapa-signature`) HMAC-SHA256; idempotent state change; 503 unconfigured, 401 bad signature. |
+| PATCH | `/reservations/[id]` | owner/admin | `{action:"convert"|"cancel"|"expire"}`; `convert` drafts the sale contract from the hold (idempotent per reservation) and returns `{reservation, contract:{id}}`; cancel/expire release the unit. |
+| GET/POST | `/payments` | session | Providers status (`configured`, `checkoutReady`) + intents (`purpose`, `checkoutUrl`); `POST {provider, reference, amountEtb}` idempotent by reference (3–60 chars, `[A-Za-z0-9._:-]`). Chapa intents initialize a hosted checkout and return `checkoutUrl`. 503 `blocked` when required credentials are missing, 502 when Chapa rejects/fails the checkout, 409 for a previously failed reference. |
+| GET | `/payments/[reference]` | owner/admin | One intent; a pending Chapa intent is reconciled against Chapa's verify endpoint before answering. Unknown or other users' references return 404. |
+| POST | `/wallet/topup` | session | `{amountEtb}` whole number 10–500,000. Starts a `wallet_topup` Chapa intent (server-generated `wt-…` reference) and returns `{intent}` with `checkoutUrl`; the wallet is credited only after Chapa confirms. 503 blocked, 502 checkout failure, 429 after 10 starts / 10 min. |
+| GET | `/payments/chapa/callback` | public (Chapa) | Chapa `callback_url`; reads `trx_ref`/`tx_ref` from the query or JSON body, then calls Chapa verify via `syncChapaPayment`. Always 200 `ok` unless the verify call throws. |
+| POST | `/payments/webhook/[provider]` | HMAC | Verifies `x-ee-signature`, `x-chapa-signature` or `chapa-signature` HMAC-SHA256; idempotent state change. Chapa payloads (`data.tx_ref`) trigger the authoritative verify call instead of trusting the body; 503 unconfigured, 401 bad signature. |
 
 ## Monetisation, reviews, chat
 
@@ -99,6 +104,8 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | PATCH | `/reviews/[id]` | admin | `{decision:"published"|"rejected"}`. |
 | GET/POST | `/conversations` | session | List threads; `POST {participantId?|propertyId?, subject?}` creates/reuses a masked thread. |
 | GET/POST | `/conversations/[id]` | participant | Messages (marks received as read); `POST {body}` sends + notifies. |
+| GET/POST | `/calls` | session | `GET ?active=1` returns live calls, otherwise history with masked aliases. `POST {conversationId, kind:"voice"\|"video"}` rings the other participant (201) and notifies them; 409 if a call is already live in the conversation or the caller is on another call. Rate limit 20 starts / 5 min. |
+| GET/PATCH | `/calls/[id]` | caller or callee | Poll the call state. `PATCH {action}`: `offer` (caller only, `{offer:{type:"offer",sdp}}`), `answer` (callee only, activates the call with `acceptedAt`), `candidate` (`{candidate}` from either side, capped at 80 per side), `decline` (callee while ringing), `end` (either side, idempotent). SDP and ICE candidates are sanitised to allowlisted fields; non-participants get 404. Rate limit 600 signals / 10 min. |
 
 ## Reporting, cron, mobile
 
@@ -106,5 +113,18 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | --- | --- | --- | --- |
 | GET | `/reports` | admin/agent/owner/developer | JSON summary + pipeline by stage. `?format=csv&dataset=listings|leads|leases` for exports. |
 | GET/POST | `/cron/proof-of-life` | CRON_SECRET/admin | Flag stale listings, release expired unit holds, prune sessions. |
-| GET | `/cron/maintenance` | CRON_SECRET | Proof-of-life flags, lease reminders/overdue, reservation expiry, boost expiry, session pruning. |
+| GET | `/cron/maintenance` | CRON_SECRET | 14-day proof-of-life flags, 30-day freshness expiry (`expireStaleListings`), 24h lead auto-fallback (`escalateUnansweredLeads`), lease reminders/overdue, reservation expiry, boost expiry, session pruning. |
 | GET | `/mobile/apple-app-site-association`, `/mobile/assetlinks` | – | Deep-link well-known files (also rewritten under `/.well-known/`). |
+
+## Closing-pass additions (26 Dec 2026)
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| PATCH | `/offers/[id]` | offer owner or listing side | `{action}`: `withdraw` (buyer, submitted/countered), `counter` (listing side, submitted; requires `counterAmountEtb` 10,000–100,000,000,000), `accept`/`decline` (listing side on submitted, buyer on countered). Closed offers → 409; wrong side → 403. Notifies the counterparty and writes an audit entry. |
+| GET | `/admin/users` | admin | Directory of accounts (`?role=buyer|owner|agent|developer|admin|all`, `?q=`). Never returns password hashes or MFA secrets; includes `mfaEnabled` and role counts. |
+| GET/POST | `/projects/[id]/milestones` | GET public; POST project developer or admin | Construction milestones: `{title, description?, status: planned|in_progress|completed, plannedDate?, progressPercent?, sortOrder?}`. |
+| PATCH/DELETE | `/projects/[id]/milestones/[milestoneId]` | project developer or admin | Update title/description/status/plannedDate/progressPercent/sortOrder or delete. Completing a milestone sets `completedAt` and 100%. |
+| POST | `/leads` (extended) | owner/agent/developer/admin | Accepts optional `agentUserId` (must be an agent account) and `referralCode` for lead attribution. |
+| PATCH | `/leads/[id]` (extended) | lead owner or admin | Accepts `agentUserId` (`null` clears) to assign or release a lead; validated to an agent account. |
+
+`GET /api/projects` now returns rows whose `slug` is backfilled (previously `null` for seeded projects), and the public project pages read `projects`, `units`, `project_milestones` and the developer account directly on the server.

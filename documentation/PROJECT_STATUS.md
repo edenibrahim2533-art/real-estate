@@ -16,12 +16,22 @@ EthioEstate is a Next.js 15.5 (App Router, React 19, Tailwind CSS 3.4) marketpla
 Postgres** backend (Drizzle ORM), S3-compatible object storage, and **Capacitor 9** Android/iOS
 shells that load the hosted web app.
 
-- **124 pages**, **69 API route handlers**, **8 layouts**.
-- **36 database tables** (see `DATABASE_SCHEMA.md`).
-- **Phase 1: complete** except externally blocked Carta registry access (and site-wide AM copy
-  expansion, which is progressive).
-- **Phase 2: complete** except payment gateway live checkout (blocked on merchant credentials)
-  and real SMS OTP delivery for e-signatures (blocked on provider).
+- **126 pages**, **76 API route handlers**, **8 layouts**.
+- **41 database tables** (see `DATABASE_SCHEMA.md`).
+- **All six role portals (owner, agent, agency, admin, customer, tenant) now read live Postgres
+  data** — zero fixture pages remain under `/owner`, `/agent`, `/agency`, `/admin`, `/customer`,
+  `/tenant`; the public `/projects/*` off-plan pages read the database too.
+- **Phase 1: complete** except externally blocked Carta registry access. The public marketing
+  and discovery surfaces are bilingual (EN/አማ) with full dictionary parity (556 keys), listing
+  media (photos, 360° panoramas, video walkthroughs) is uploaded from the dashboard form, and
+  the Content-Security-Policy is enforced with per-request nonces.
+- **Phase 2: complete** except live checkout for Telebirr / CBE Birr / SantimPay (blocked on
+  merchant credentials — Chapa hosted checkout, verification and wallet top-up are wired end to
+  end and need only a real Chapa secret key) and real SMS/email delivery of e-signature one-time
+  codes (blocked on provider). E-contracts are
+  persisted in Postgres (`contracts`, `contract_events`) and drafted from converted reservations.
+  Masked voice/video calls and live video co-touring run browser-to-browser over WebRTC with
+  server-relayed signalling (`call_sessions`) — no external video provider is required.
 - **Phase 3: complete** for analytics, testing and handover; tenant/maintenance portal remains
   out of scope by client instruction.
 
@@ -33,7 +43,7 @@ shells that load the hosted web app.
 | --- | --- |
 | Platforms | Responsive website + Android + iOS shells (Capacitor, hosted web app). |
 | Hybrid agents | Owner/company agents plus verified independent agents with explicit owner approval, assignments, cross-company collaboration. |
-| Payments | Telebirr, CBE Birr, Chapa / SantimPay adapters built and fail-closed, with an encrypted admin credential vault — **blocked** on merchant credentials (§6). |
+| Payments | Chapa hosted checkout is wired end to end (redirect, return page, server callback, verify-before-paid, signed webhook, wallet top-up); Telebirr, CBE Birr and SantimPay remain fail-closed adapters. All gateways are **blocked** on merchant credentials (§6); credentials live in an encrypted admin vault. |
 | **Tenant & maintenance portal** | **Out of scope.** No maintenance module; removed earlier (screens, API, tables, seed rows, navigation, copy). |
 | Legal ownership transfer, third-party charges, mortgage processing, optional AI features | Excluded unless separately agreed. |
 | Hosting | Cloud/SaaS (Vercel + Neon); provider fees quoted separately. |
@@ -51,19 +61,19 @@ shells that load the hosted web app.
 | Property management (create/edit/delete, moderation) | **Implemented** | Owner/agent/dashboard listing CRUD with allowlists; new listings start `pending_review`; admin approve/reject/publish/feature. |
 | Duplicate-listing detection | **Implemented** | Normalised title + price + coordinates (≤75 m) + image-set fingerprint + listing fingerprint (`src/lib/listing-fingerprint.ts`, `findDuplicateProperties`). |
 | 14/30-day listing freshness & proof-of-life timers | **Implemented** | `POST /api/properties/[id]/proof-of-life`; scheduled sweeps via `vercel.json` crons → `/api/cron/maintenance` and `/api/cron/proof-of-life`. |
-| Bilingual UX (Amharic / English) | **Partial** | `I18nProvider` with EN/AM dictionaries; auth, dashboard, shell and live panels use it; older marketing pages remain English-only. |
-| Ethiopian calendar & address compatibility | **Implemented** | `formatEthiopianDate` shown alongside Gregorian dates in all live panels; ETB/USD and sub-city vocabularies applied. |
+| Bilingual UX (Amharic / English) | **Implemented** | `I18nProvider` with EN/AM dictionaries — **556/556 keys translated** (parity enforced by `tests/locales.test.ts`); language choice persists via `ee_lang` cookie + `localStorage` and sets `<html lang>`. Localized: site header/footer, landing page, hero search, listing cards, search, map, agents, projects, agencies and developers index pages, plus dashboard/auth panels. Long-form detail pages (`/properties/[id]`, `/projects/[slug]`, agency/developer/agent profiles) still render curated English fixture copy and user-entered listing content. Ethiopian glyphs fall back to Noto Sans Ethiopic across all font stacks. |
+| Ethiopian calendar & address compatibility | **Implemented** | `formatEthiopianDate` shown alongside Gregorian dates in all live panels. Listings store a structured Ethiopian address in `properties.location` — `region` (14 regions + Addis Ababa/Dire Dawa chartered cities), `zone` (required outside chartered cities), `woreda`, `kebele` and optional `houseNumber` — validated/normalised by `src/lib/ethiopian-address.ts` on create/update (`parsePropertyLocation`), edited in the dashboard listing form (bilingual labels, Addis Ababa sub-city suggestions, zone disabled for chartered cities), and formatted on public detail rows, the location card, property cards and portal listing tables (`formatEthiopianAddress`/`formatEthiopianLocality`). `pnpm db:migrate` infers `region` for legacy Addis Ababa/Dire Dawa rows; the 10 seeded listings and demo rows carry full structure. 2 new API validation cases + `tests/ethiopian-address.test.ts` (8 tests). |
 | ETB / USD display | **Implemented** | `priceEtb`/`priceUsd` shown across listings. |
 | Favorites, inquiries, viewing requests | **Implemented** | `/api/favorites`, `/api/inquiries`, `/api/appointments` with scoped mutations and duplicate-slot rejection. |
 | Notifications | **Implemented** | `/api/notifications` written on lease, payment, reservation, review, chat, commission, subscription and agent events. |
 | Basic CRM (leads, attribution) | **Implemented** | `/api/leads`, `/api/leads/[id]`, dashboard `LeadsPanel`, referral attribution on registration. |
 | Hybrid agents: owner approval, assignments, collaboration | **Implemented** | `/api/agents/applications`, `/api/agents/assignments`, `/api/collaborations`, dashboard agent-network panel. |
 | Developer & off-plan portal: unit inventory | **Implemented** | `/api/projects/[id]/units`, `/api/units/[id]`, dashboard `UnitInventory`; reservation holds integrated with inventory. |
-| 360° tours & video walkthroughs | **Partial** | Real viewers work on bundled media; upload API exists (`/api/uploads`, category `tour`), listing media management still uses URLs. |
+| 360° tours & video walkthroughs | **Implemented** | Dashboard listing form (`src/components/dashboard/media-manager.tsx`) uploads gallery photos (`listing`), 360° equirectangular panoramas (`tour`), and a video walkthrough + poster (`video`, MP4/WebM ≤60 MB) directly to `/api/uploads`; `media` is stored on create **and** update (`parseMediaInput` in `src/lib/property-media.ts`). `/api/uploads/<key>` streams storage objects with `Range`/`206` support so videos seek. Public viewers detect uploaded panoramas/video and expose the 360° and Video Tour tabs. |
 | Administration, RBAC, MFA, immutable audit logs | **Implemented** | Layout + API RBAC; **TOTP MFA** with recovery codes & login challenge; **hash-chained** `audit_logs` with live verification (`/api/audit`). |
 | Password reset | **Implemented** | Token-based reset flow; production email delivery needs a provider (§6). |
-| Security headers / CSP | **Implemented (report-only CSP)** | Headers in `next.config.ts`; CSP started report-only for safe rollout. |
-| File uploads | **Implemented** | `/api/uploads` → S3-compatible bucket `ethioestate-uploads` (JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB), served via `/api/uploads/<key>`. |
+| Security headers / CSP | **Implemented (enforcing CSP)** | `src/middleware.ts` issues a per-request nonce and an enforcing `Content-Security-Policy`: `script-src 'self' 'nonce-…' 'strict-dynamic'` (production has no `unsafe-inline`/`unsafe-eval`; dev adds `'unsafe-eval'`/`ws:` for HMR), plus `img-src`, `media-src`, `connect-src`, `worker-src 'self' blob:`, `object-src 'none'`, `frame-ancestors 'self'`. The inline theme script receives the nonce via `x-nonce`. The report-only header was removed from `next.config.ts`. Verified in a production build in Chromium: hydration, language toggle, search/map and 360/video tabs all run with zero CSP violations. |
+| File uploads | **Implemented** | `/api/uploads` → S3-compatible bucket `ethioestate-uploads` (JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB, MP4/WebM video ≤60 MB; categories `listing`, `tour`, `video`, `kyc`, `contract`, `avatar`), served via streaming `/api/uploads/<key>` with byte-range support. |
 | Rate limiting | **Implemented** | Login, register, forgot/reset, MFA, uploads, referral clicks (in-memory fixed window). |
 | Low-bandwidth / offline resilience | **Implemented** | Web manifest, native shells, service worker cache + offline page, network status toast. |
 
@@ -76,14 +86,14 @@ shells that load the hosted web app.
 | Rental management: leases, deposits, schedules, renewals, reminders | **Implemented** | `src/lib/rental-store.ts`, `/api/leases`, `/api/leases/[id]`, `/api/leases/payments`, cron reminders; wired `/tenant/lease`, `/tenant/payments`, `/owner/finance/leases`, `/agent/finance/leases`, `/admin/rentals`. |
 | Agent availability, proximity dispatch, timed fallback, GPS check-in | **Implemented** | `/api/agents/availability`, `/api/agents/checkins`, `/api/agents/dispatch`; wired `/agent/availability`, `/agent/dispatch`. |
 | Agent referrals, assignment history, performance | **Implemented** | `/api/referrals`, `/api/referrals/event`, `/api/agents/performance`; `/register?ref=CODE` attribution; wired `/agent/finance/referrals`, `/agent/reports`, `/admin/reports`. |
-| Offers and reservations | **Implemented** | Offers API + modal; reservations with expiry, unit holds, convert/cancel (`/api/reservations`); wired `/customer/reservations`, `/agent/finance/reservations`. |
+| Offers and reservations | **Implemented** | Offers API + modal; reservations with expiry, unit holds, convert/cancel (`/api/reservations`); converting a hold drafts a sale contract; wired `/customer/reservations`, `/agent/finance/reservations`. |
 | Reservation holding wallet, milestone four-party commission split | **Implemented** | `src/lib/finance-store.ts`: wallets, transactions, payouts; largest-remainder split; one-time settlement; wired `/api/wallet`, `/agent/finance/payments`, `/agent/finance/commissions`, `/admin/commissions`. |
-| Bilingual OTP / e-signature contracts | **Partial** | Review → OTP → drawn signature → payment window → completed with document hash + PDF (`/api/contracts`). Real SMS OTP delivery and legal accreditation **Blocked** externally. |
+| OTP / e-signature contracts | **Partial** | Postgres-persisted (`contracts`, `contract_events`, `src/lib/contract-store.ts`); drafted from a converted reservation, then review → signature (drawn or one-time code) → payment window → completed, with document hash + PDF (`/api/contracts`). Pages scoped to session users; `/admin/contracts` lists every contract live. One-time code delivery (SMS/email) and legal accreditation **Blocked** externally: production refuses to issue codes that cannot be delivered, drawn signature works. |
 | CRM analytics, reports, exports | **Implemented** | `/api/reports` role-scoped summary + pipeline; CSV exports (listings, leads, leases); wired `/admin/reports`, `/agency/reports`, `/agent/reports`. |
 | Monetisation: subscriptions, boosts, badges, lead credits | **Implemented** | `/api/subscriptions`, `/api/boosts`, `/api/credits`, `/api/badges`; wired agent/agency/admin pages. |
 | Moderated reviews & ratings | **Implemented** | `/api/reviews` (+ PATCH moderation), `/api/reviews/summary` via query; wired `/customer/reviews`, `/agency/reviews`, `/admin/reviews`. |
-| Masked in-app chat/calls, live video co-touring | **Partial** | Masked in-app chat **Implemented** (`/api/conversations*`, wired all message pages). Live video co-touring requires a video provider — **Blocked** externally. |
-| Telebirr, CBE Birr, Chapa / SantimPay with verified callbacks | **Blocked** | Provider registry, idempotent intents, HMAC webhook verification, fail-closed (`src/lib/payments.ts`, `/api/payments`, webhook route). Admin setup UI at `/admin/payments` stores credentials in an AES-256-GCM vault (`/api/payments/credentials`, needs `PAYMENT_CREDENTIALS_ENCRYPTION_KEY`); env vars still work. Live checkout redirect needs merchant credentials. |
+| Masked in-app chat/calls, live video co-touring | **Implemented** | Masked chat: `/api/conversations*`, wired to every portal message page. Voice/video calls and live co-touring: `src/lib/call-store.ts` + `call-math.ts`, `/api/calls` and `/api/calls/[id]` (locked SDP/ICE signalling, masked aliases, notifications, audit), `src/components/live/call-panel.tsx` (WebRTC overlay: mute, camera toggle, timer, rejoin) on all message pages and `cotour-panel.tsx` on `/customer/cotour` + `/agency/cotour`. Media is peer-to-peer and never recorded; only signalling rows are stored (`call_sessions`). Public STUN is used — add a TURN relay for restrictive networks (§6). |
+| Telebirr, CBE Birr, Chapa / SantimPay with verified callbacks | **Partial — Chapa live checkout implemented; others blocked on credentials** | Provider registry, idempotent intents, HMAC webhook verification, fail-closed (`src/lib/payments.ts`, `/api/payments`, webhook route). Admin setup UI at `/admin/payments` stores credentials in an AES-256-GCM vault (`/api/payments/credentials`, needs `PAYMENT_CREDENTIALS_ENCRYPTION_KEY`); env vars still work. **Chapa:** `src/lib/chapa.ts` initializes `POST /v1/transaction/initialize` and returns `checkoutUrl`; the customer is redirected to Chapa's hosted checkout and returns to `/payments/return?reference=…`. Intents only turn `paid` after `GET /v1/transaction/verify/<tx_ref>` matches status, `tx_ref`, amount, currency and key mode (test/live) — triggered by the return page poll (`GET /api/payments/[reference]`), Chapa's server callback (`GET /api/payments/chapa/callback`) or the signed webhook. `POST /api/wallet/topup` starts a `wallet_topup` intent and credits the wallet in the same transaction as the `paid` transition. Telebirr / CBE Birr / SantimPay still need merchant credentials before live checkout. |
 
 ---
 
@@ -93,27 +103,161 @@ shells that load the hosted web app.
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **Implemented** | `src/lib/valuation.ts`, `/api/valuation`: price/m², comparable median, ±10% range, market position, gross/net yield, sub-city summary; wired `/tenant/market-intelligence`, `/owner/intelligence`. |
 | Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at client instruction. |
-| Final testing, deployment, training and handover | **Implemented** | 25 Vitest tests, 36-check smoke suite, CI workflow, documentation pack (8 new docs), updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
+| Final testing, deployment, training and handover | **Implemented** | 94 Vitest tests across 12 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the portal, calls and Chapa checkout flows, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
 
 ---
 
 ## 6. Blockers and decisions required
 
-1. **Payment gateways** — merchant approval and credentials (`TELEBIRR_*`, `CBE_BIRR_*`,
-   `CHAPA_*`, `SANTIMPAY_*`) needed before live checkout and webhook registration. Set
-   `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` and enter them at **Admin → Payments** (or as env vars).
-   Adapters fail closed until then.
+1. **Payment gateways** — merchant approval and credentials needed before real money moves. Chapa
+   checkout is code-complete: add `CHAPA_SECRET_KEY` (plus `CHAPA_WEBHOOK_SECRET` and the webhook
+   URL `…/api/payments/webhook/chapa` to receive signed `charge.success` events) at
+   **Admin → Payments**; the return page and server callback verify payments even without the
+   webhook. Telebirr, CBE Birr and SantimPay (`TELEBIRR_*`, `CBE_BIRR_*`, `SANTIMPAY_*`) still
+   need merchant credentials and their checkout initiation. Set
+   `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` to use the vault (env vars work too). Gateways fail closed
+   until then.
 2. **Email provider** for password-reset delivery in production (dev/preview returns the link).
 3. **SMS OTP provider** for e-signature contract verification codes.
 4. **Carta / registry verification** — external authority access; moderator approval remains manual.
 5. **Mobile store builds** — Android Studio/JDK and macOS/Xcode (or CI signing) not available in sandbox.
-6. **Live video co-touring** — needs a WebRTC/video provider.
+6. **TURN relay for calls (optional)** — calls use public STUN servers for NAT traversal. Networks
+   with symmetric NAT / restrictive firewalls may need a TURN service (external, e.g. Metered or
+   Twilio); add its credentials to the `ICE_SERVERS` list in `src/components/live/call-panel.tsx`.
 7. **Hosting and third-party fees** — domain, SMS, map tiles, gateway fees, cloud costs excluded.
 8. **First-year support terms** — commercial item pending client agreement.
 
 ---
 
 ## 7. Change log
+
+### 26 December 2026 — closing pass: live portals, off-plan progress & freshness
+
+- **Portals wired to live data (49 fixture pages replaced).** Every page under `/owner`, `/agent`,
+  `/agency`, `/admin`, `/customer` and `/tenant` now reads the Postgres-backed APIs; no page in
+  these trees imports the static `*-data.ts` fixtures any more. New shared live panels live in
+  `src/components/live/portal-panels.tsx` (offers & negotiation, listings + moderation, agent
+  applications, collaborations, viewings, inquiries, property detail) and
+  `src/components/live/account-panels.tsx` (notifications, KYC submit + review, MFA/security with
+  audit chain, KYC/2FA review, admin people directory, agencies, role overviews). Existing live
+  panels (`WalletPanel`, `CommissionsPanel`, `ReservationsPanel`, `LeaseListPanel`, `LeadsPanel`,
+  `AgentNetworkPanel`, `SavedView`, `ListingForm`) are reused so behaviour matches the workspace.
+  `/owner/add-property`, `/owner/properties/[id]` and `.../edit` now load and save real listings
+  (the edit page previously mapped fixture rows to fake store IDs).
+- **Offer negotiation state machine.** New `PATCH /api/offers/[id]` (`accept | decline | counter |
+  withdraw`) with role checks: the listing side (owner, assigned agent, admin) answers submitted
+  offers and sends counters; the buyer withdraws or answers a counter; closed offers return 409.
+  `offers.counter_amount_etb` + `updated_at` columns; every transition is audited and notified.
+- **Off-plan projects go live.** Public `/projects`, `/projects/[slug]` and its six sub-pages read
+  Drizzle (`projects`, `units`, `project_milestones`, `users`) via `src/lib/project-pages.ts` and
+  render through `src/components/ee/project/live-project.tsx`: live unit inventory with 72-hour
+  holds (`POST /api/reservations`), unit-type/price ranges, developer card, location card and a
+  construction-progress timeline. Project slugs are backfilled for pre-existing rows.
+- **Construction milestones.** New `project_milestones` table (41 tables total) + store CRUD +
+  `GET/POST /api/projects/[id]/milestones` and `PATCH/DELETE .../milestones/[milestoneId]`
+  (developer of record or admin). `projectProgressPercent()` averages milestones; 18 demo
+  milestones are seeded when the table is empty.
+- **Instalment calculator.** `buildInstallmentPlan()` (`src/lib/project-math.ts`, unit tested) and
+  `InstallmentCalculator` on the project overview and progress pages (price, down payment %,
+  term, optional annual rate; shows monthly, financed, total and financing cost).
+- **14/30-day freshness.** Listings are due for confirmation every 14 days (`FRESHNESS_FLAG_DAYS`);
+  the maintenance cron archives published listings that go `FRESHNESS_EXPIRY_DAYS` (30) without a
+  confirmation (`expireStaleListings()`), notifying the owner and auditing the change. Seed data
+  now uses the 14-day window.
+- **Lead attribution + timed fallback.** `leads.agent_user_id` / `leads.referral_code` columns;
+  `POST /api/leads` accepts a validated `agentUserId` and `referralCode`; `PATCH /api/leads/[id]`
+  can assign/unassign an agent. `escalateUnansweredLeads()` returns untouched `new` leads to the
+  owner's queue after 24 hours inside `/api/cron/maintenance` (notified + audited).
+- **Admin user directory.** `GET /api/admin/users?role=&q=` (admin only, strips credentials and
+  MFA material) drives `/admin/owners|agents|developers|customers|agencies`. The admin overview also
+  surfaces the audit-chain status.
+- **Validation:** `pnpm typecheck` clean; `pnpm test` 71/71 in 10 files; `pnpm db:migrate` applied
+  (41 tables, additive); 63 portal/project page routes smoke-tested with role cookies (all 200);
+  offer negotiation, milestone CRUD/RBAC, admin-directory RBAC and lead-attribution flows verified
+  by API; browser-checked `/projects`, `/projects/[slug]/progress`, `/owner/properties` and
+  `/owner/finance/offers`. A local production build was not re-run to keep the preview dev server
+  alive; CI runs typecheck + test + build.
+
+### 26 December 2026 — masked calls & live co-touring pass
+
+- **Schema:** +1 table (`call_sessions`, 40 total): conversation, caller/callee ids, kind
+  (`voice`/`video`), status (`ringing`/`active`/`declined`/`ended`/`missed`), SDP offer/answer,
+  per-side ICE candidate arrays, timestamps and end reason. Indexes on caller, callee and
+  conversation.
+- **Call store (`src/lib/call-store.ts`) + pure helpers (`src/lib/call-math.ts`):** start call in a
+  masked conversation (one live call per conversation, one outgoing call per caller), 45-second
+  ring timeout and 6-hour stale-active expiry resolved lazily on read, row-locked (`FOR UPDATE`)
+  signalling updates so concurrent ICE candidates cannot overwrite each other; only the caller can
+  send the offer, only the recipient can answer/decline, and SDP/candidates are sanitised to an
+  allowlisted shape (trailing CRLF preserved so Chromium accepts the SDP). Masked aliases are used
+  in views, notifications and audits — never real names/emails/phones.
+- **API:** `GET/POST /api/calls` (list active/all, start a call, 20 starts / 5 min limit) and
+  `GET/PATCH /api/calls/[id]` (`offer | answer | candidate | decline | end`, 600 signals / 10 min
+  limit). Non-participants get 404.
+- **UI:** `src/components/live/call-panel.tsx` — `useCallCenter` (2.5 s poll of live calls),
+  incoming banner with Accept/Decline, ongoing-call banner with rejoin, and a full-screen WebRTC
+  overlay (local preview, remote video, mute + camera toggles, live timer, end/close). Unmounting
+  the overlay or closing/reloading the tab ends the call so the other side is never left waiting.
+  Mounted in `InboxPanel` (all message pages: buyer `/messages`, `/agent`, `/agency`, `/owner`,
+  `/tenant`, `/admin`), where each conversation header now has **Voice** and **Video co-tour**
+  buttons. `/customer/cotour` and `/agency/cotour` were replaced with `CotourPanel`: conversation
+  list with call buttons, recent-call history (outgoing/incoming, duration, status), how-it-works
+  notes — the previous fixture sessions/recordings copy is gone.
+- **Fix found while verifying:** sanitising SDP with `.trim()` stripped the terminating CRLF and
+  Chromium rejected it (`Invalid SDP line`); the sanitiser now re-terminates the description and
+  `tests/calls.test.ts` covers it.
+- **Tests/docs:** `tests/calls.test.ts` (13 tests: kinds/statuses, ring + stale expiry outcomes,
+  SDP/candidate sanitizers, duration formatting) → **63 tests across 9 files**;
+  `scripts/smoke-calls.mjs` (30 API checks) passes against the dev server; two-session browser
+  verification (buyer + agent with stubbed camera) confirmed ringing → accept → live two-way
+  video, mute toggle, end-call propagation and history on both co-tour pages.
+
+### 26 December 2026 — contract persistence pass
+
+- **Schema:** +2 tables (`contracts`, `contract_events`, 39 total). `contracts` replaces the
+  in-memory state machine: property/buyer terms, four-party commission split, status, signature
+  and payment fields, hashed OTP challenge with expiry/attempts. `contract_events` is the
+  per-contract timeline. Keyset indexes on buyer/owner/listing agent and a unique index on
+  `reservation_id`.
+- **Contract store (`src/lib/contract-store.ts`):** all reads/writes through Drizzle; pure helpers
+  moved to `src/lib/contract-math.ts` (`maskPhone`, `defaultCommission`, `commissionAmounts`,
+  `draftAmounts`). `createContractFromReservation` drafts a contract from a held/reserved
+  reservation (property or unit), credits the deposit against the price, assigns commission
+  (95/2/1/2 with a listing agent, 97/0/1/2 without), is idempotent per reservation, notifies the
+  buyer and writes an audit entry. Status transitions are conditional updates so concurrent
+  actions cannot double-sign or double-pay.
+- **Reservations → contracts:** `PATCH /api/reservations/[id]` `{action:"convert"}` now drafts the
+  contract first and returns its id; the live reservations panel links to the new contract.
+- **E-signature OTP:** challenge persisted on the contract row; `otp` action rate-limited (5 per
+  10 minutes per user). Production fails closed with 503 when no SMS/email provider is configured
+  (blocked dependency); local/preview runs keep the labelled demo hand-off.
+- **Scoping:** `/contracts`, `/contracts/[id]`, `/customer/contracts` and `/admin/contracts` now
+  require a real session and read contracts from the API store (shared `ContractList` server
+  component); the `BUYER_DEMO_ID` fixtures and hard-coded contract seeds were removed.
+- **Tests/docs:** `tests/contracts.test.ts` (commission sums, draft amounts, phone masking);
+  50 tests across 8 files. Seed script drafts a contract from the seeded reservation.
+
+### 26 December 2026 — phase 1 completion pass
+
+- **Enforcing CSP:** added `src/middleware.ts` (per-request nonce + enforcing policy, report-only
+  header removed from `next.config.ts`); root layout forwards the nonce to the inline theme
+  script. Verified against a production build in Chromium (0 violations).
+- **Listing media uploads:** `MediaManager` in the dashboard listing form uploads photos, 360°
+  panoramas, and video walkthroughs + posters to `/api/uploads` (`listing` / `tour` / `video`
+  categories); storage allowlist extended to MP4/WebM (≤60 MB); `/api/uploads/<key>` now streams
+  with byte-range (`206`) support; `media` accepted on listing create as well as update
+  (`src/lib/property-media.ts` shared validation).
+- **Bilingual coverage:** dictionaries expanded to 546 EN / 546 AM keys (112 previously missing
+  keys translated, plus media, header/footer, landing, search, map, agents and
+  projects/agencies/developers copy); several incorrect legacy AM strings corrected; language
+  preference persisted (`ee_lang` cookie + `localStorage`) and reflected in `<html lang>`;
+  Noto Sans Ethiopic added to the Tailwind `sans`/`display` fallback stacks; public header,
+  footer, landing page, hero search, listing cards, search, map, agents, projects, agencies and
+  developers index pages localized.
+- **Tests:** 43 unit tests across 7 files (added `property-media.test.ts` and
+  `locales.test.ts` for media validation and EN/AM parity/placeholder checks).
+- **Docs:** `PROJECT_STATUS.md`, `HANDOVER_REPORT.md`, `TEST_REPORT.md`, `SECURITY_REPORT.md`,
+  `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `USER_MANUAL.md` and `AGENTS.md` updated to match.
 
 ### 26 December 2026 — phase completion pass
 
@@ -122,7 +266,8 @@ shells that load the hosted web app.
   `wallet_transactions`, `commission_splits`, `commission_entries`, `reservations`,
   `subscriptions`, `boosts`, `credit_ledger`, `user_badges`, `reviews`, `conversations`,
   `messages`, `payment_intents`, `payment_gateway_credentials`; `audit_logs` hash chain columns;
-  `properties.fingerprint`; `users.referred_by_code`.
+  `properties.fingerprint`; `users.referred_by_code`; `payment_intents.purpose` (general /
+  wallet_topup, added 26 Dec 2026).
 - **Phase 1:** TOTP MFA + recovery codes, password reset, hash-chained audit + verification,
   geo/image duplicate detection, cron maintenance endpoint + `vercel.json`, S3 uploads, service
   worker + offline page, rate limiting, report-only CSP, Ethiopian dates in live panels.
@@ -144,6 +289,10 @@ shells that load the hosted web app.
 
 ## 8. How this status was produced
 
-- `npx tsc --noEmit` (pass), `pnpm test` (25/25), end-to-end smoke suite (36/36), HTTP checks on
-  all new page routes (200, no error markers), browser verification with screenshots, and live
-  database inspection. Evidence is in `documentation/TEST_REPORT.md` §8.
+- `pnpm typecheck` (pass), `pnpm test` (63/63 across 9 files), `pnpm build` (pass), calls API
+  smoke `node scripts/smoke-calls.mjs` (30/30, dev server on Neon), end-to-end smoke suite
+  (36/36, earlier pass), HTTP header checks against a production build (nonce matches the CSP
+  header on `/`, `/projects`, `/agents/[id]`, `/agencies/[slug]`, `/developers/[slug]`), live
+  upload/media API checks, two-session browser verification of a live video co-tour (masked
+  aliases, live two-way video, mute, end-call, history) plus the co-tour and market-intelligence
+  pages. Evidence is in `documentation/TEST_REPORT.md` §10–§13.

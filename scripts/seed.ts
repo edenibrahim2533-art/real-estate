@@ -64,7 +64,12 @@ async function main() {
         status: "published",
         priceEtb: listing.price,
         priceUsd: listing.priceUsd,
-        location: { city, subcity: listing.neighborhood, neighborhood: listing.neighborhood },
+        location: {
+          city,
+          subcity: listing.neighborhood,
+          neighborhood: listing.neighborhood,
+          ...(city === "Addis Ababa" ? { region: "Addis Ababa" } : {}),
+        },
         lat: listing.lat,
         lng: listing.lng,
         bedrooms: listing.beds,
@@ -93,7 +98,7 @@ async function main() {
         } as never,
         locationPrivacy: detail.locationPrivacy,
         lastVerifiedAt: createdAt,
-        proofOfLifeDueAt: isoFromNow(90),
+        proofOfLifeDueAt: isoFromNow(14),
         duplicateOfId: null,
         createdAt,
         updatedAt: createdAt,
@@ -105,7 +110,7 @@ async function main() {
       agent: property.agent as never,
       media: (property.media ?? null) as Record<string, unknown> | null,
       detail: null,
-      proofOfLifeDueAt: property.proofOfLifeDueAt ?? isoFromNow(90),
+      proofOfLifeDueAt: property.proofOfLifeDueAt ?? isoFromNow(14),
       duplicateOfId: null,
     }))
     const rows = [...catalogueRows, ...dbListingRows] as (typeof t.properties.$inferInsert)[]
@@ -163,6 +168,58 @@ async function main() {
         .where(eq(t.projects.id, project.id))
     }
     console.log(`seeded ${unitRows.length} units`)
+  }
+
+  const milestoneCount = (await db.select({ id: t.projectMilestones.id }).from(t.projectMilestones).limit(1)).length
+  if (milestoneCount === 0) {
+    const template = [
+      { title: "Site handover & excavation", description: "Land handover, surveying and foundation excavation.", status: "completed", offsetDays: -180, progress: 100 },
+      { title: "Foundation & basement", description: "Reinforced foundation, basement walls and waterproofing.", status: "completed", offsetDays: -110, progress: 100 },
+      { title: "Structure & concrete frame", description: "Columns, slabs and the full building frame.", status: "in_progress", offsetDays: -20, progress: 55 },
+      { title: "MEP rough-in & façade", description: "Electrical, plumbing, elevators and the exterior façade.", status: "planned", offsetDays: 120, progress: 0 },
+      { title: "Finishing & snagging", description: "Interior finishing, common areas and snag list.", status: "planned", offsetDays: 240, progress: 0 },
+      { title: "Handover", description: "Final inspection and key handover to buyers.", status: "planned", offsetDays: 320, progress: 0 },
+    ]
+    const milestoneRows: (typeof t.projectMilestones.$inferInsert)[] = []
+    seed.seedProjects.forEach((project, projectIndex) => {
+      const lag = (projectIndex % 3) * 8
+      template.forEach((item, index) => {
+        milestoneRows.push({
+          id: `${project.id}-ms${index + 1}`,
+          projectId: project.id,
+          title: item.title,
+          description: item.description,
+          status: item.status,
+          plannedDate: isoFromNow(item.offsetDays).slice(0, 10),
+          completedAt: item.status === "completed" ? isoFromNow(item.offsetDays) : null,
+          progressPercent: item.status === "completed" ? 100 : Math.max(0, item.progress - lag),
+          sortOrder: index,
+          createdAt: isoFromNow(-(projectIndex + 6)),
+        })
+      })
+    })
+    if (milestoneRows.length > 0) {
+      await db.insert(t.projectMilestones).values(milestoneRows).onConflictDoNothing()
+      console.log(`seeded ${milestoneRows.length} construction milestones`)
+    }
+  }
+
+  /* ------------------- public slugs for pre-existing projects ------------------ */
+  const slugless = (await db.select().from(t.projects)).filter((row) => !row.slug)
+  if (slugless.length > 0) {
+    const { eq } = await import("drizzle-orm")
+    const taken = new Set((await db.select({ slug: t.projects.slug }).from(t.projects)).map((row) => row.slug))
+    for (const row of slugless) {
+      const base = row.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 60)
+      const slug = base && !taken.has(base) ? base : `${base || "project"}-${row.id}`
+      taken.add(slug)
+      await db.update(t.projects).set({ slug }).where(eq(t.projects.id, row.id))
+    }
+    console.log(`backfilled ${slugless.length} project slugs`)
   }
 
   /* -------------------- activity, notifications, moderation ------------------ */

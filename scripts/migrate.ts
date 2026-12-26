@@ -293,12 +293,14 @@ const statements: string[] = [
     amount_etb bigint NOT NULL,
     currency text NOT NULL DEFAULT 'ETB',
     status text NOT NULL DEFAULT 'pending',
+    purpose text NOT NULL DEFAULT 'general',
     checkout_url text,
     webhook_payload jsonb,
     created_at text NOT NULL,
     updated_at text NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS payment_intents_user_idx ON payment_intents (user_id, created_at)`,
+  `ALTER TABLE payment_intents ADD COLUMN IF NOT EXISTS purpose text NOT NULL DEFAULT 'general'`,
 
   /* --------------------- Payment gateway credential vault ---------------------- */
   `CREATE TABLE IF NOT EXISTS payment_gateway_credentials (
@@ -312,6 +314,112 @@ const statements: string[] = [
     updated_at text NOT NULL,
     PRIMARY KEY (provider, env_name)
   )`,
+
+  /* ------------------- Electronic contracts (e-signature) ---------------------- */
+  `CREATE TABLE IF NOT EXISTS contracts (
+    id text PRIMARY KEY,
+    reservation_id text,
+    property_id text,
+    property_slug text NOT NULL DEFAULT '',
+    title text NOT NULL,
+    location text NOT NULL DEFAULT '',
+    image text NOT NULL DEFAULT '',
+    beds integer NOT NULL DEFAULT 0,
+    baths integer NOT NULL DEFAULT 0,
+    area_sqm double precision NOT NULL DEFAULT 0,
+    seller text NOT NULL DEFAULT '',
+    owner_id text NOT NULL,
+    listing_agent_id text,
+    buyer_id text NOT NULL,
+    buyer_name text NOT NULL,
+    buyer_phone text NOT NULL DEFAULT '',
+    buyer_email text NOT NULL DEFAULT '',
+    buyer_id_type text NOT NULL DEFAULT 'National ID',
+    buyer_identity_verified boolean NOT NULL DEFAULT false,
+    price_etb bigint NOT NULL,
+    reservation_etb bigint NOT NULL DEFAULT 0,
+    amount_due_etb bigint NOT NULL,
+    payment_type text NOT NULL DEFAULT 'Sale agreement',
+    contract_date text NOT NULL,
+    completion_date text NOT NULL,
+    commission jsonb NOT NULL,
+    status text NOT NULL DEFAULT 'review',
+    signature_method text,
+    signature_image text,
+    signer_name text,
+    signed_at text,
+    payment_method text,
+    payment_amount_etb bigint,
+    payment_reference text,
+    paid_at text,
+    payment_due_at text,
+    otp_hash text,
+    otp_expires_at text,
+    otp_attempts integer NOT NULL DEFAULT 0,
+    created_at text NOT NULL,
+    updated_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS contracts_buyer_idx ON contracts (buyer_id, status)`,
+  `CREATE INDEX IF NOT EXISTS contracts_owner_idx ON contracts (owner_id, status)`,
+  `CREATE INDEX IF NOT EXISTS contracts_agent_idx ON contracts (listing_agent_id, status)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS contracts_reservation_idx ON contracts (reservation_id) WHERE reservation_id IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS contract_events (
+    id text PRIMARY KEY,
+    contract_id text NOT NULL,
+    at text NOT NULL,
+    actor text NOT NULL,
+    label text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS contract_events_contract_idx ON contract_events (contract_id, at)`,
+  `CREATE TABLE IF NOT EXISTS call_sessions (
+    id text PRIMARY KEY,
+    conversation_id text NOT NULL,
+    caller_id text NOT NULL,
+    callee_id text NOT NULL,
+    kind text NOT NULL DEFAULT 'video',
+    status text NOT NULL DEFAULT 'ringing',
+    offer jsonb,
+    answer jsonb,
+    caller_candidates jsonb NOT NULL DEFAULT '[]'::jsonb,
+    callee_candidates jsonb NOT NULL DEFAULT '[]'::jsonb,
+    created_at text NOT NULL,
+    accepted_at text,
+    ended_at text,
+    end_reason text
+  )`,
+  `CREATE INDEX IF NOT EXISTS call_sessions_caller_idx ON call_sessions (caller_id, status)`,
+  `CREATE INDEX IF NOT EXISTS call_sessions_callee_idx ON call_sessions (callee_id, status)`,
+  `CREATE INDEX IF NOT EXISTS call_sessions_conversation_idx ON call_sessions (conversation_id, created_at)`,
+  /* ------------------------- Offer negotiation + attribution ------------------------- */
+  `ALTER TABLE offers ADD COLUMN IF NOT EXISTS counter_amount_etb bigint`,
+  `ALTER TABLE offers ADD COLUMN IF NOT EXISTS updated_at text`,
+  `ALTER TABLE leads ADD COLUMN IF NOT EXISTS agent_user_id text`,
+  `ALTER TABLE leads ADD COLUMN IF NOT EXISTS referral_code text`,
+  /* --------------------------- Off-plan construction tracking ------------------------- */
+  `CREATE TABLE IF NOT EXISTS project_milestones (
+    id text PRIMARY KEY,
+    project_id text NOT NULL,
+    title text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'planned',
+    planned_date text,
+    completed_at text,
+    progress_percent integer NOT NULL DEFAULT 0,
+    sort_order integer NOT NULL DEFAULT 0,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS project_milestones_project_idx ON project_milestones (project_id, sort_order)`,
+  /* --------------------------- Ethiopian address fields --------------------------- */
+  // Structured address fields live in the existing location JSONB. Legacy rows only get the
+  // region inferred from the city they already carry; woreda/kebele stay for the owner to add.
+  `UPDATE properties
+     SET location = location || jsonb_build_object('region', 'Addis Ababa')
+   WHERE location->>'region' IS NULL
+     AND lower(trim(location->>'city')) = 'addis ababa'`,
+  `UPDATE properties
+     SET location = location || jsonb_build_object('region', 'Dire Dawa')
+   WHERE location->>'region' IS NULL
+     AND lower(trim(location->>'city')) = 'dire dawa'`,
 ]
 
 async function main() {

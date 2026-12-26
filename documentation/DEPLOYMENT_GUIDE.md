@@ -40,7 +40,8 @@ Target platform: **Vercel** (Next.js 15) + **Neon Postgres** + optional S3-compa
 | `GET /api/audit` (admin cookie) | `chain.valid === true`. |
 | `GET /api/payments` | Provider list; configured flags reflect env vars. |
 | `GET /api/cron/maintenance` (no secret) | 200 only when `CRON_SECRET` unset; 401 when set and no bearer. |
-| Response headers | `X-Content-Type-Options`, `Referrer-Policy`, HSTS, `X-Frame-Options`, `Permissions-Policy`, `Content-Security-Policy-Report-Only`. |
+| Response headers | `X-Content-Type-Options`, `Referrer-Policy`, HSTS, `X-Frame-Options`, `Permissions-Policy`, and an enforcing `Content-Security-Policy` whose `script-src 'nonce-…'` matches the `nonce` attribute on the document's `<script>` tags (set per request in `src/middleware.ts`; no `unsafe-inline`/`unsafe-eval` in production). Expect `500`/blank pages only if the middleware is bypassed while the layout still expects `x-nonce`. |
+| `/api/uploads/<key>` with `Range: bytes=0-1023` | `206 Partial Content` with `Content-Range` (video seeking works). |
 | `/sw.js` | Served with JS content type; service worker registers in production. |
 
 ## 5. Cron jobs

@@ -81,6 +81,17 @@ export async function POST(request: Request) {
     ownerId = targetOwner.id
   }
 
+  // Attribution: an agent can be credited (and given the 24h contact SLA) via an explicit id or a referral code.
+  const referralCode = typeof body.referralCode === "string" && body.referralCode.trim() ? body.referralCode.trim().slice(0, 40) : null
+  let agentUserId: string | null = null
+  if (typeof body.agentUserId === "string" && body.agentUserId.trim()) {
+    const attributed = await findUserById(body.agentUserId.trim())
+    if (!attributed || attributed.role !== "agent") {
+      return NextResponse.json({ error: "Choose a valid agent for attribution." }, { status: 400 })
+    }
+    agentUserId = attributed.id
+  }
+
   const lead = await createLead({
     ownerId,
     name,
@@ -90,10 +101,17 @@ export async function POST(request: Request) {
     stage: requestedStage,
     propertyId,
     propertyTitle,
+    agentUserId,
+    referralCode,
     valueEtb,
     notes,
   })
-  await createAudit(user, "lead.created", `${lead.name}${propertyTitle ? ` · ${propertyTitle}` : ""}`)
+  await createAudit(
+    user,
+    "lead.created",
+    `${lead.name}${propertyTitle ? ` · ${propertyTitle}` : ""}${agentUserId ? " · agent attributed" : ""}`,
+    { leadId: lead.id, agentUserId, referralCode },
+  )
 
   return NextResponse.json({ lead }, { status: 201 })
 }

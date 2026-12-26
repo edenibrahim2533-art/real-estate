@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { userFromRequest } from "@/lib/data-store"
+import { rateLimit } from "@/lib/rate-limit"
 import {
   canViewContract,
   getContract,
@@ -17,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const contract = getContract(id)
+  const contract = await getContract(id)
   if (!contract || !canViewContract(user, contract)) {
     return NextResponse.json({ error: "Contract not found." }, { status: 404 })
   }
@@ -45,8 +46,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         : NextResponse.json({ error: result.error }, { status: result.status })
     }
     case "otp": {
-      const result = requestSignatureOtp(id, user)
-      return result.ok ? NextResponse.json(result) : NextResponse.json({ error: result.error }, { status: result.status })
+      const limit = rateLimit(`contract-otp:${user.id}`, 5, 10 * 60 * 1000)
+      if (!limit.ok) {
+        return NextResponse.json(
+          { error: "Too many code requests. Try again later." },
+          { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+        )
+      }
+      const result = await requestSignatureOtp(id, user)
+      return result.ok
+        ? NextResponse.json(result)
+        : NextResponse.json({ error: result.error }, { status: result.status ?? 400 })
     }
     case "sign": {
       const result = await signContract(id, user, {

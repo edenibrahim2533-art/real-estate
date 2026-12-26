@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, MessageSquare, Send, Star, X } from "lucide-react"
+import { Check, MessageSquare, Phone, Send, Star, Video, X } from "lucide-react"
 import { Badge, Btn, PanelFrame, StateRow, apiAction, dateLabel, inputCls, useApi } from "./core"
+import { CallCenter, useCallCenter } from "./call-panel"
 
 interface Review {
   id: string
@@ -179,6 +180,7 @@ interface ChatMessage {
 
 export function InboxPanel() {
   const { data: listData, loading: listLoading, error: listError, reload } = useApi<{ conversations: Conversation[] }>("/api/conversations", { refreshMs: 5000 })
+  const callCenter = useCallCenter()
   const [activeId, setActiveId] = useState("")
   const [draft, setDraft] = useState("")
   const [message, setMessage] = useState("")
@@ -218,6 +220,8 @@ export function InboxPanel() {
   const active = conversations.find((item) => item.id === activeId)
 
   return (
+    <>
+    <CallCenter center={callCenter} />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
       <PanelFrame title="Conversations">
         <StateRow loading={listLoading && !listData} error={listError} empty={!listLoading && conversations.length === 0} onRetry={reload} />
@@ -244,7 +248,30 @@ export function InboxPanel() {
 
       <PanelFrame
         title={active ? `${(active.propertyTitle ?? active.subject) || "Conversation"}` : "Select a conversation"}
-        action={<Badge tone="blue">Masked chat</Badge>}
+        action={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone="blue">Masked chat</Badge>
+            {active && (
+              <>
+                <Btn
+                  ariaLabel="Start a masked voice call"
+                  disabled={Boolean(callCenter.starting)}
+                  onClick={() => void callCenter.startCall(active.id, "voice")}
+                  tone="outline"
+                >
+                  <Phone className="h-3.5 w-3.5" /> Voice
+                </Btn>
+                <Btn
+                  ariaLabel="Start a live video co-tour"
+                  disabled={Boolean(callCenter.starting)}
+                  onClick={() => void callCenter.startCall(active.id, "video")}
+                >
+                  <Video className="h-3.5 w-3.5" /> {callCenter.starting === `${active.id}:video` ? "Starting…" : "Video co-tour"}
+                </Btn>
+              </>
+            )}
+          </div>
+        }
       >
         {!active && (
           <p className="flex items-center gap-2 text-[12.5px] text-muted">
@@ -290,5 +317,6 @@ export function InboxPanel() {
         )}
       </PanelFrame>
     </div>
+    </>
   )
 }

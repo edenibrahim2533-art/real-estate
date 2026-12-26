@@ -31,6 +31,7 @@ import { AgentNetworkPanel } from "@/components/dashboard/agent-network-panel"
 import { useTranslation } from "@/i18n-context"
 import { useMarketplace } from "@/context/marketplace-context"
 import { apiGet, apiSend } from "@/lib/api"
+import { formatEthiopianLocality } from "@/lib/ethiopian-address"
 import { cn } from "@/lib/utils"
 import { formatEthiopianDate, formatGregorianDate } from "@/lib/format"
 import { DEMO_ACCOUNTS } from "@/lib/constants"
@@ -891,9 +892,7 @@ export function DashboardClient() {
                             )}
                           </div>
                           <h3 className="mt-1.5 line-clamp-1 text-sm font-bold text-secondary">{property.title}</h3>
-                          <p className="text-xs text-muted">
-                            {property.location.neighborhood}, {property.location.subcity}
-                          </p>
+                          <p className="text-xs text-muted">{formatEthiopianLocality(property.location)}</p>
                           <p className="mt-1 text-sm font-extrabold text-primary">{priceWithSuffix(property)}</p>
                           <p className="mt-1 flex items-center gap-1 text-[11px] text-muted">
                             <Eye className="h-3 w-3" /> {t("viewsLabel", { count: property.viewsCount })}
@@ -1152,7 +1151,7 @@ export function DashboardClient() {
                           </div>
                           <h3 className="mt-2 text-base font-bold text-secondary">{property.title}</h3>
                           <p className="text-xs text-muted">
-                            {property.location.neighborhood}, {property.location.subcity} · {property.agent.name} (
+                            {formatEthiopianLocality(property.location)} · {property.agent.name} (
                             {property.agent.agency})
                           </p>
                           <p className="mt-1 text-sm font-extrabold text-primary">{priceWithSuffix(property)}</p>
@@ -1210,7 +1209,7 @@ export function DashboardClient() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-secondary">{property.title}</p>
                         <p className="text-xs text-muted">
-                          {property.location.subcity} · {priceWithSuffix(property)}
+                          {formatEthiopianLocality(property.location)} · {priceWithSuffix(property)}
                         </p>
                       </div>
                       <span

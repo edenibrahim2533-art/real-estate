@@ -1,4 +1,5 @@
 import { IMG, listings, type Listing, type ListingType } from "./ee-data"
+import { formatEthiopianLocality, type EthiopianAddressLocation } from "./ethiopian-address"
 import type { Property } from "./data-store"
 
 export type AmenityKey =
@@ -470,7 +471,7 @@ export function listingFromProperty(property: Property): Listing {
     purpose: property.purpose,
     price: property.priceEtb,
     priceUsd: property.priceUsd ?? Math.round(property.priceEtb / 82),
-    location: `${property.location.neighborhood}, ${property.location.city}`,
+    location: formatEthiopianLocality(property.location),
     neighborhood: property.location.neighborhood,
     beds: property.bedrooms,
     baths: property.bathrooms,
@@ -534,6 +535,7 @@ export interface PropertyRecord {
   listing: Listing
   detail: PropertyDetail
   shareUrl: string
+  address: EthiopianAddressLocation
 }
 
 /**
@@ -563,7 +565,7 @@ export function recordFromProperty(property: Property): PropertyRecord {
     model: media.model ?? stored?.model ?? base.model,
     locationPrivacy: property.locationPrivacy ?? base.locationPrivacy,
   }
-  return { listing, detail, shareUrl: `/properties/${listing.slug}` }
+  return { listing, detail, shareUrl: `/properties/${listing.slug}`, address: property.location }
 }
 
 export function similarListings(listing: Listing, limit = 3): Listing[] {

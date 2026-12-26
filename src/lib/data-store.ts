@@ -5,18 +5,14 @@ import * as tables from "@/lib/db/schema"
 import { hashPassword } from "@/lib/password"
 import { AUDIT_GENESIS_HASH, auditHash } from "@/lib/audit-chain"
 import { distanceMeters, imageFingerprint, listingFingerprint } from "@/lib/listing-fingerprint"
+import type { EthiopianAddressLocation } from "@/lib/ethiopian-address"
 import type { PanoramaScene, PropertyDetail, PropertyModel, PropertyVideo } from "./property-details"
 
 /* -------------------------------------------------------------------------- */
 /*                                    types                                   */
 /* -------------------------------------------------------------------------- */
 
-export interface PropertyLocation {
-  city: string
-  subcity: string
-  neighborhood: string
-  address?: string
-}
+export type PropertyLocation = EthiopianAddressLocation
 
 export interface PropertyAgent {
   id: string
@@ -229,6 +225,8 @@ export interface Lead {
   propertyId?: string | null
   propertyTitle?: string | null
   ownerId: string
+  agentUserId?: string | null
+  referralCode?: string | null
   valueEtb?: number | null
   notes: string
   createdAt: string
@@ -288,6 +286,8 @@ export interface Offer {
   financing: "cash" | "mortgage" | "installment"
   message: string
   status: OfferStatus
+  counterAmountEtb?: number | null
+  updatedAt?: string | null
   createdAt: string
 }
 
@@ -307,6 +307,10 @@ const isUniqueViolation = (error: unknown): boolean => {
 }
 
 const isoPlusDays = (days: number, from = Date.now()) => new Date(from + days * 86_400_000).toISOString()
+
+/** Listings are flagged for re-confirmation after 14 days and expire after 30 days without one. */
+export const FRESHNESS_FLAG_DAYS = 14
+export const FRESHNESS_EXPIRY_DAYS = 30
 
 /* -------------------------------------------------------------------------- */
 /*                                    users                                   */
@@ -656,7 +660,7 @@ export async function createProperty(input: NewProperty): Promise<Property> {
       } as typeof tables.properties.$inferInsert.agent,
       locationPrivacy: input.locationPrivacy ?? "approximate",
       lastVerifiedAt: input.lastVerifiedAt ?? timestamp,
-      proofOfLifeDueAt: input.proofOfLifeDueAt ?? isoPlusDays(90),
+      proofOfLifeDueAt: input.proofOfLifeDueAt ?? isoPlusDays(FRESHNESS_FLAG_DAYS),
       duplicateOfId: input.duplicateOfId ?? null,
       fingerprint:
         input.fingerprint ??
@@ -866,7 +870,7 @@ export async function findDuplicateProperties(input: {
 
 export async function confirmPropertyStillAvailable(id: string, actor: UserRecord | null): Promise<Property | undefined> {
   const timestamp = nowIso()
-  const updated = await updateProperty(id, { lastVerifiedAt: timestamp, proofOfLifeDueAt: isoPlusDays(90) })
+  const updated = await updateProperty(id, { lastVerifiedAt: timestamp, proofOfLifeDueAt: isoPlusDays(FRESHNESS_FLAG_DAYS) })
   if (updated) {
     await createAudit(actor, "listing.proof_of_life_confirmed", updated.title, { propertyId: updated.id })
   }
@@ -991,6 +995,195 @@ export async function updateProject(id: string, patch: Partial<DeveloperProject>
 export async function deleteProject(id: string): Promise<boolean> {
   await db.delete(tables.units).where(eq(tables.units.projectId, id))
   const rows = await db.delete(tables.projects).where(eq(tables.projects.id, id)).returning({ id: tables.projects.id })
+  return rows.length > 0
+}
+
+/** Archives live listings that have gone FRESHNESS_EXPIRY_DAYS without an availability confirmation. */
+export async function expireStaleListings(): Promise<{ expired: number; propertyIds: string[] }> {
+  const cutoff = new Date(Date.now() - FRESHNESS_EXPIRY_DAYS * 86_400_000).toISOString()
+  const stale = await db
+    .select({ id: tables.properties.id, title: tables.properties.title, ownerId: tables.properties.ownerId })
+    .from(tables.properties)
+    .where(
+      and(
+        eq(tables.properties.status, "published"),
+        sql`${tables.properties.lastVerifiedAt} is not null`,
+        lt(tables.properties.lastVerifiedAt, cutoff),
+      ),
+    )
+    .limit(100)
+  for (const listing of stale) {
+    await updateProperty(listing.id, { status: "archived", featured: false })
+    await notify(
+      listing.ownerId,
+      "Listing expired — confirmation overdue",
+      `${listing.title} was archived after ${FRESHNESS_EXPIRY_DAYS} days without an availability confirmation. Re-publish it from your portfolio once it is verified.`,
+      "system",
+    )
+    await createAudit(null, "listing.freshness_expired", listing.title, { propertyId: listing.id })
+  }
+  return { expired: stale.length, propertyIds: stale.map((row) => row.id) }
+}
+
+/**
+ * Timed fallback: a lead attributed to an agent that is still untouched after the SLA window
+ * returns to the owner's queue so it is not lost to an unresponsive agent.
+ */
+export async function escalateUnansweredLeads(slaHours = 24): Promise<{ escalated: number; leadIds: string[] }> {
+  const cutoff = new Date(Date.now() - slaHours * 3_600_000).toISOString()
+  const stale = await db
+    .select({
+      id: tables.leads.id,
+      name: tables.leads.name,
+      ownerId: tables.leads.ownerId,
+      agentUserId: tables.leads.agentUserId,
+    })
+    .from(tables.leads)
+    .where(
+      and(
+        eq(tables.leads.stage, "new"),
+        sql`${tables.leads.agentUserId} is not null`,
+        lt(tables.leads.updatedAt, cutoff),
+      ),
+    )
+    .limit(100)
+  for (const lead of stale) {
+    await db
+      .update(tables.leads)
+      .set({ agentUserId: null, updatedAt: nowIso() })
+      .where(eq(tables.leads.id, lead.id))
+    await notify(
+      lead.ownerId,
+      "Lead returned to your queue",
+      `${lead.name} was not contacted by the assigned agent within ${slaHours} hours and is back in your queue.`,
+      "agent",
+    )
+    await createAudit(null, "lead.auto_fallback", lead.name, {
+      leadId: lead.id,
+      previousAgentId: lead.agentUserId,
+    })
+  }
+  return { escalated: stale.length, leadIds: stale.map((row) => row.id) }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                        developer projects & units                       */
+/* -------------------------------------------------------------------------- */
+
+/* ------------------------------ project milestones ------------------------------ */
+
+export type ProjectMilestoneStatus = "planned" | "in_progress" | "completed"
+
+export interface ProjectMilestone {
+  id: string
+  projectId: string
+  title: string
+  description: string
+  status: ProjectMilestoneStatus
+  plannedDate?: string | null
+  completedAt?: string | null
+  progressPercent: number
+  sortOrder: number
+  createdAt: string
+}
+
+type MilestoneRow = typeof tables.projectMilestones.$inferSelect
+
+function toMilestone(row: MilestoneRow): ProjectMilestone {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    title: row.title,
+    description: row.description,
+    status: row.status as ProjectMilestoneStatus,
+    plannedDate: row.plannedDate,
+    completedAt: row.completedAt,
+    progressPercent: row.progressPercent,
+    sortOrder: row.sortOrder,
+    createdAt: row.createdAt,
+  }
+}
+
+export async function listProjectMilestones(projectId: string): Promise<ProjectMilestone[]> {
+  const rows = await db
+    .select()
+    .from(tables.projectMilestones)
+    .where(eq(tables.projectMilestones.projectId, projectId))
+    .orderBy(asc(tables.projectMilestones.sortOrder), asc(tables.projectMilestones.createdAt))
+  return rows.map(toMilestone)
+}
+
+export async function getProjectMilestone(id: string): Promise<ProjectMilestone | undefined> {
+  const [row] = await db
+    .select()
+    .from(tables.projectMilestones)
+    .where(eq(tables.projectMilestones.id, id))
+    .limit(1)
+  return row ? toMilestone(row) : undefined
+}
+
+export async function createProjectMilestone(input: {
+  projectId: string
+  title: string
+  description?: string
+  status?: ProjectMilestoneStatus
+  plannedDate?: string | null
+  progressPercent?: number
+  sortOrder?: number
+}): Promise<ProjectMilestone> {
+  const status = input.status ?? "planned"
+  const progressPercent = status === "completed" ? 100 : Math.min(100, Math.max(0, input.progressPercent ?? 0))
+  const [row] = await db
+    .insert(tables.projectMilestones)
+    .values({
+      id: nextId("ms"),
+      projectId: input.projectId,
+      title: input.title,
+      description: input.description ?? "",
+      status,
+      plannedDate: input.plannedDate ?? null,
+      completedAt: status === "completed" ? nowIso() : null,
+      progressPercent,
+      sortOrder: input.sortOrder ?? 0,
+      createdAt: nowIso(),
+    })
+    .returning()
+  return toMilestone(row)
+}
+
+export async function updateProjectMilestone(
+  id: string,
+  patch: Partial<Pick<ProjectMilestone, "title" | "description" | "status" | "plannedDate" | "progressPercent" | "sortOrder">>,
+): Promise<ProjectMilestone | undefined> {
+  const existing = await getProjectMilestone(id)
+  if (!existing) return undefined
+  const values: Partial<typeof tables.projectMilestones.$inferInsert> = {}
+  if (patch.title !== undefined) values.title = patch.title
+  if (patch.description !== undefined) values.description = patch.description
+  if (patch.plannedDate !== undefined) values.plannedDate = patch.plannedDate ?? null
+  if (patch.sortOrder !== undefined) values.sortOrder = patch.sortOrder
+  if (patch.status !== undefined) {
+    values.status = patch.status
+    values.completedAt = patch.status === "completed" ? existing.completedAt ?? nowIso() : null
+    values.progressPercent = patch.status === "completed" ? 100 : patch.progressPercent ?? existing.progressPercent
+  }
+  if (patch.progressPercent !== undefined && patch.status === undefined) {
+    values.progressPercent = Math.min(100, Math.max(0, patch.progressPercent))
+  }
+  if (Object.keys(values).length === 0) return existing
+  const [row] = await db
+    .update(tables.projectMilestones)
+    .set(values)
+    .where(eq(tables.projectMilestones.id, id))
+    .returning()
+  return row ? toMilestone(row) : undefined
+}
+
+export async function deleteProjectMilestone(id: string): Promise<boolean> {
+  const rows = await db
+    .delete(tables.projectMilestones)
+    .where(eq(tables.projectMilestones.id, id))
+    .returning({ id: tables.projectMilestones.id })
   return rows.length > 0
 }
 
@@ -1500,8 +1693,14 @@ export async function createOffer(input: {
   return offer
 }
 
-export async function updateOfferStatus(id: string, status: OfferStatus): Promise<Offer | undefined> {
-  const [row] = await db.update(tables.offers).set({ status }).where(eq(tables.offers.id, id)).returning()
+export async function updateOfferStatus(
+  id: string,
+  status: OfferStatus,
+  counterAmountEtb?: number | null,
+): Promise<Offer | undefined> {
+  const values: Partial<typeof tables.offers.$inferInsert> = { status, updatedAt: nowIso() }
+  if (counterAmountEtb !== undefined) values.counterAmountEtb = counterAmountEtb
+  const [row] = await db.update(tables.offers).set(values).where(eq(tables.offers.id, id)).returning()
   return row ? (row as unknown as Offer) : undefined
 }
 
@@ -1569,6 +1768,8 @@ export async function createLead(input: {
   stage?: string
   propertyId?: string
   propertyTitle?: string
+  agentUserId?: string | null
+  referralCode?: string | null
   valueEtb?: number
   notes?: string
 }): Promise<Lead> {
@@ -1585,6 +1786,8 @@ export async function createLead(input: {
       propertyId: input.propertyId ?? null,
       propertyTitle: input.propertyTitle ?? null,
       ownerId: input.ownerId,
+      agentUserId: input.agentUserId ?? null,
+      referralCode: input.referralCode ?? null,
       valueEtb: input.valueEtb ?? null,
       notes: input.notes ?? "",
       createdAt: timestamp,
@@ -1603,6 +1806,8 @@ export async function updateLead(id: string, patch: Partial<Lead>): Promise<Lead
   if (patch.stage !== undefined) values.stage = patch.stage
   if (patch.propertyId !== undefined) values.propertyId = patch.propertyId ?? null
   if (patch.propertyTitle !== undefined) values.propertyTitle = patch.propertyTitle ?? null
+  if (patch.agentUserId !== undefined) values.agentUserId = patch.agentUserId ?? null
+  if (patch.referralCode !== undefined) values.referralCode = patch.referralCode ?? null
   if (patch.valueEtb !== undefined) values.valueEtb = patch.valueEtb ?? null
   if (patch.notes !== undefined) values.notes = patch.notes
   const [row] = await db.update(tables.leads).set(values).where(eq(tables.leads.id, id)).returning()

@@ -28,6 +28,7 @@ async function main() {
   const money = await import("../src/lib/monetisation-store")
   const reviews = await import("../src/lib/reviews-store")
   const chat = await import("../src/lib/chat-store")
+  const contracts = await import("../src/lib/contract-store")
   const { findUserById, createAudit } = await import("../src/lib/data-store")
 
   const buyer = await findUserById("u-buyer")
@@ -219,6 +220,22 @@ async function main() {
     } else {
       await finance.createReservation({ propertyId: rentProperty.id, userId: buyer.id, userName: buyer.name, amountEtb: 10_000, holdHours: 96 }, buyer)
       console.log("seeded property reservation")
+    }
+  }
+
+  /* -------------------------------- contracts ------------------------------- */
+  // Drafts a real sale agreement through the same path the Convert button uses,
+  // then leaves it awaiting the buyer's e-signature.
+  if (reservations.length > 0) {
+    const existingContracts = await contracts.listContractsFor(buyer)
+    const active = reservations.find((item) => item.status === "held" || item.status === "reserved")
+    if (existingContracts.length === 0 && active) {
+      const drafted = await contracts.createContractFromReservation(active.id, buyer)
+      if (drafted.ok && drafted.contract) {
+        await finance.updateReservationStatus(active.id, "converted", buyer)
+        await contracts.markReviewed(drafted.contract.id, buyer)
+        console.log("seeded contract from reservation")
+      }
     }
   }
 

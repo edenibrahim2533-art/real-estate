@@ -30,6 +30,7 @@ import {
 import { ListingCard } from "@/components/ee/listing-card"
 import { Card, Pill } from "@/components/ee/ui"
 import { etb, type Listing } from "@/lib/ee-data"
+import type { EthiopianAddressLocation } from "@/lib/ethiopian-address"
 import type { AmenityKey, PropertyDetail } from "@/lib/property-details"
 import { cn } from "@/lib/utils"
 
@@ -121,9 +122,23 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   )
 }
 
-export function PropertyFacts({ listing, detail }: { listing: Listing; detail: PropertyDetail }) {
+export function PropertyFacts({
+  listing,
+  detail,
+  address,
+}: {
+  listing: Listing
+  detail: PropertyDetail
+  address?: EthiopianAddressLocation
+}) {
   const rows: Array<{ label: string; value: ReactNode }> = [
     { label: "Property Type", value: listing.type },
+    ...(address?.region ? [{ label: "Region", value: address.region }] : []),
+    ...(address?.zone ? [{ label: "Zone", value: address.zone }] : []),
+    ...(address?.woreda ? [{ label: "Woreda", value: address.woreda }] : []),
+    ...(address?.kebele ? [{ label: "Kebele", value: address.kebele }] : []),
+    ...(address?.houseNumber ? [{ label: "House No.", value: address.houseNumber }] : []),
+    ...(address?.address ? [{ label: "Street / landmark", value: address.address }] : []),
     { label: "Size", value: `${listing.area} m²` },
     ...(detail.floor && detail.floor !== "—" ? [{ label: "Floor", value: detail.floor }] : []),
     { label: "Condition", value: detail.condition },

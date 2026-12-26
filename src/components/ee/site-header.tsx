@@ -8,20 +8,20 @@ import { useMarketplace } from "@/context/marketplace-context"
 import { useTranslation } from "@/i18n-context"
 
 const navLinks = [
-  { href: "/search?purpose=sale", label: "Buy" },
-  { href: "/search?purpose=rent", label: "Rent" },
-  { href: "/map", label: "Map" },
-  { href: "/projects", label: "Projects" },
-  { href: "/agencies", label: "Agencies" },
-  { href: "/agents", label: "Agents" },
-  { href: "/owner/add-property", label: "Sell" },
-  { href: "/dashboard", label: "Dashboard" },
+  { href: "/search?purpose=sale", labelKey: "navBuy" },
+  { href: "/search?purpose=rent", labelKey: "navRent" },
+  { href: "/map", labelKey: "navMap" },
+  { href: "/projects", labelKey: "navProjects" },
+  { href: "/agencies", labelKey: "navAgencies" },
+  { href: "/agents", labelKey: "navAgents" },
+  { href: "/owner/add-property", labelKey: "navSell" },
+  { href: "/dashboard", labelKey: "dashboard" },
 ]
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
   const { user } = useMarketplace()
-  const { language, setLanguage } = useTranslation()
+  const { language, setLanguage, t } = useTranslation()
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-cream/95 backdrop-blur-xl">
@@ -29,26 +29,28 @@ export function SiteHeader() {
         <Logo />
         <nav aria-label="Marketplace" className="hidden items-center gap-6 lg:flex">
           {navLinks.map((link) => (
-            <Link className="text-[13.5px] font-semibold text-foreground/80 transition hover:text-primary" href={link.href} key={link.label}>
-              {link.label}
+            <Link className="text-[13.5px] font-semibold text-foreground/80 transition hover:text-primary" href={link.href} key={link.href}>
+              {t(link.labelKey)}
             </Link>
           ))}
         </nav>
 
         <form action="/search" className="ml-auto hidden h-10 w-full max-w-xs items-center gap-2 rounded-full border border-line bg-white px-4 md:flex">
           <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-          <label className="sr-only" htmlFor="site-search">Search properties, locations, or agents</label>
+          <label className="sr-only" htmlFor="site-search">{t("headerSearchLabel")}</label>
           <input
             className="w-full bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted/80"
             id="site-search"
             name="q"
-            placeholder="Search properties, locations, or agents..."
+            placeholder={t("headerSearchPlaceholder")}
           />
         </form>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
           <button
-            aria-label={`Switch language, current ${language === "en" ? "English" : "Amharic"}`}
+            aria-label={t("switchLanguageLabel", {
+              language: language === "en" ? t("english") : t("amharic"),
+            })}
             className="hidden h-9 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[12px] font-semibold text-foreground sm:inline-flex"
             onClick={() => setLanguage(language === "en" ? "am" : "en")}
             type="button"
@@ -59,10 +61,10 @@ export function SiteHeader() {
           <span className="hidden h-9 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[12px] font-semibold text-foreground sm:inline-flex">
             ETB / USD
           </span>
-          <Link aria-label="Saved properties" className="hidden h-9 w-9 place-items-center rounded-lg text-foreground hover:bg-white sm:grid" href="/saved">
+          <Link aria-label={t("savedProperties")} className="hidden h-9 w-9 place-items-center rounded-lg text-foreground hover:bg-white sm:grid" href="/saved">
             <Heart className="h-[18px] w-[18px]" />
           </Link>
-          <Link aria-label="Notifications" className="relative hidden h-9 w-9 place-items-center rounded-lg text-foreground hover:bg-white sm:grid" href="/customer/notifications">
+          <Link aria-label={t("notifications")} className="relative hidden h-9 w-9 place-items-center rounded-lg text-foreground hover:bg-white sm:grid" href="/customer/notifications">
             <Bell className="h-[18px] w-[18px]" />
             <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-cream" />
           </Link>
@@ -71,21 +73,21 @@ export function SiteHeader() {
               <span className="grid h-7 w-7 place-items-center rounded-md bg-primary text-[11px] font-bold text-cream">
                 {user.name.slice(0, 1)}
               </span>
-              My account
+              {t("myAccount")}
             </Link>
           ) : (
             <>
               <Link className="hidden h-9 items-center rounded-lg border border-line bg-white px-3.5 text-[12.5px] font-semibold text-foreground hover:border-primary/40 sm:inline-flex" href="/login">
-                Sign in
+                {t("signIn")}
               </Link>
               <Link className="inline-flex h-9 items-center rounded-lg bg-primary px-3.5 text-[12.5px] font-semibold text-cream shadow-pill transition hover:bg-deep" href="/register">
-                Create Account
+                {t("createAccount")}
               </Link>
             </>
           )}
           <button
             aria-expanded={open}
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t("closeMenu") : t("openMenu")}
             className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white text-foreground lg:hidden"
             onClick={() => setOpen((value) => !value)}
             type="button"
@@ -99,21 +101,21 @@ export function SiteHeader() {
         <div className="border-t border-line bg-white px-4 py-4 lg:hidden">
           <form action="/search" className="mb-3 flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3">
             <Search className="h-4 w-4 text-muted" aria-hidden="true" />
-            <input aria-label="Search listings" className="w-full bg-transparent text-sm outline-none" name="q" placeholder="Search properties..." />
+            <input aria-label={t("headerSearchLabel")} className="w-full bg-transparent text-sm outline-none" name="q" placeholder={t("headerSearchShort")} />
           </form>
           <div className="grid gap-1">
             {navLinks.map((link) => (
-              <Link className="rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-surface" href={link.href} key={link.label} onClick={() => setOpen(false)}>
-                {link.label}
+              <Link className="rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-surface" href={link.href} key={link.href} onClick={() => setOpen(false)}>
+                {t(link.labelKey)}
               </Link>
             ))}
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
             <Link className="inline-flex h-11 items-center justify-center rounded-xl border border-line text-sm font-semibold" href="/login" onClick={() => setOpen(false)}>
-              Sign in
+              {t("signIn")}
             </Link>
             <Link className="inline-flex h-11 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-cream" href="/register" onClick={() => setOpen(false)}>
-              Create account
+              {t("createAccount")}
             </Link>
           </div>
         </div>

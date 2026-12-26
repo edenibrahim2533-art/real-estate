@@ -8,6 +8,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core"
+import type { EthiopianAddressLocation } from "../ethiopian-address"
 
 /**
  * Dates are stored as ISO-8601 UTC text so application code can compare
@@ -48,7 +49,7 @@ export const properties = pgTable("properties", {
   status: text("status").notNull(),
   priceEtb: bigint("price_etb", { mode: "number" }).notNull(),
   priceUsd: bigint("price_usd", { mode: "number" }),
-  location: jsonb("location").$type<{ city: string; subcity: string; neighborhood: string }>().notNull(),
+  location: jsonb("location").$type<EthiopianAddressLocation>().notNull(),
   lat: doublePrecision("lat"),
   lng: doublePrecision("lng"),
   bedrooms: integer("bedrooms").notNull().default(0),
@@ -89,6 +90,19 @@ export const projects = pgTable("projects", {
   completionDate: text("completion_date").notNull(),
   status: text("status").notNull(),
   images: jsonb("images").$type<string[]>().notNull().default([]),
+  createdAt: text("created_at").notNull(),
+})
+
+export const projectMilestones = pgTable("project_milestones", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  status: text("status").notNull().default("planned"),
+  plannedDate: text("planned_date"),
+  completedAt: text("completed_at"),
+  progressPercent: integer("progress_percent").notNull().default(0),
+  sortOrder: integer("sort_order").notNull().default(0),
   createdAt: text("created_at").notNull(),
 })
 
@@ -185,6 +199,8 @@ export const offers = pgTable("offers", {
   financing: text("financing").notNull(),
   message: text("message").notNull(),
   status: text("status").notNull().default("submitted"),
+  counterAmountEtb: bigint("counter_amount_etb", { mode: "number" }),
+  updatedAt: text("updated_at"),
   createdAt: text("created_at").notNull(),
 })
 
@@ -208,6 +224,8 @@ export const leads = pgTable("leads", {
   propertyId: text("property_id"),
   propertyTitle: text("property_title"),
   ownerId: text("owner_id").notNull(),
+  agentUserId: text("agent_user_id"),
+  referralCode: text("referral_code"),
   valueEtb: bigint("value_etb", { mode: "number" }),
   notes: text("notes").notNull().default(""),
   createdAt: text("created_at").notNull(),
@@ -492,6 +510,7 @@ export const paymentIntents = pgTable("payment_intents", {
   amountEtb: bigint("amount_etb", { mode: "number" }).notNull(),
   currency: text("currency").notNull().default("ETB"),
   status: text("status").notNull().default("pending"),
+  purpose: text("purpose").notNull().default("general"),
   checkoutUrl: text("checkout_url"),
   webhookPayload: jsonb("webhook_payload").$type<Record<string, unknown> | null>(),
   createdAt: text("created_at").notNull(),
@@ -513,3 +532,79 @@ export const paymentGatewayCredentials = pgTable(
   },
   (table) => [primaryKey({ columns: [table.provider, table.envName] })],
 )
+
+/** Sale agreements drafted from reservations and completed through the e-signature flow. */
+export const contracts = pgTable("contracts", {
+  id: text("id").primaryKey(),
+  reservationId: text("reservation_id"),
+  propertyId: text("property_id"),
+  propertySlug: text("property_slug").notNull().default(""),
+  title: text("title").notNull(),
+  location: text("location").notNull().default(""),
+  image: text("image").notNull().default(""),
+  beds: integer("beds").notNull().default(0),
+  baths: integer("baths").notNull().default(0),
+  areaSqm: doublePrecision("area_sqm").notNull().default(0),
+  seller: text("seller").notNull().default(""),
+  ownerId: text("owner_id").notNull(),
+  listingAgentId: text("listing_agent_id"),
+  buyerId: text("buyer_id").notNull(),
+  buyerName: text("buyer_name").notNull(),
+  buyerPhone: text("buyer_phone").notNull().default(""),
+  buyerEmail: text("buyer_email").notNull().default(""),
+  buyerIdType: text("buyer_id_type").notNull().default("National ID"),
+  buyerIdentityVerified: boolean("buyer_identity_verified").notNull().default(false),
+  priceEtb: bigint("price_etb", { mode: "number" }).notNull(),
+  reservationEtb: bigint("reservation_etb", { mode: "number" }).notNull().default(0),
+  amountDueEtb: bigint("amount_due_etb", { mode: "number" }).notNull(),
+  paymentType: text("payment_type").notNull().default("Sale agreement"),
+  contractDate: text("contract_date").notNull(),
+  completionDate: text("completion_date").notNull(),
+  commission: jsonb("commission")
+    .$type<{ ownerPct: number; listingAgentPct: number; buyerAgentPct: number; platformPct: number }>()
+    .notNull(),
+  status: text("status").notNull().default("review"),
+  signatureMethod: text("signature_method"),
+  signatureImage: text("signature_image"),
+  signerName: text("signer_name"),
+  signedAt: text("signed_at"),
+  paymentMethod: text("payment_method"),
+  paymentAmountEtb: bigint("payment_amount_etb", { mode: "number" }),
+  paymentReference: text("payment_reference"),
+  paidAt: text("paid_at"),
+  paymentDueAt: text("payment_due_at"),
+  otpHash: text("otp_hash"),
+  otpExpiresAt: text("otp_expires_at"),
+  otpAttempts: integer("otp_attempts").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+})
+
+export const contractEvents = pgTable("contract_events", {
+  id: text("id").primaryKey(),
+  contractId: text("contract_id").notNull(),
+  at: text("at").notNull(),
+  actor: text("actor").notNull(),
+  label: text("label").notNull(),
+})
+
+/**
+ * Masked voice/video calls. Signalling (SDP + ICE candidates) is exchanged through
+ * polling; the media itself flows directly between the two browsers over WebRTC.
+ */
+export const callSessions = pgTable("call_sessions", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversation_id").notNull(),
+  callerId: text("caller_id").notNull(),
+  calleeId: text("callee_id").notNull(),
+  kind: text("kind").notNull().default("video"),
+  status: text("status").notNull().default("ringing"),
+  offer: jsonb("offer").$type<Record<string, unknown> | null>(),
+  answer: jsonb("answer").$type<Record<string, unknown> | null>(),
+  callerCandidates: jsonb("caller_candidates").$type<Array<Record<string, unknown>>>().notNull().default([]),
+  calleeCandidates: jsonb("callee_candidates").$type<Array<Record<string, unknown>>>().notNull().default([]),
+  createdAt: text("created_at").notNull(),
+  acceptedAt: text("accepted_at"),
+  endedAt: text("ended_at"),
+  endReason: text("end_reason"),
+})

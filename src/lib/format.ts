@@ -51,6 +51,10 @@ export function formatGregorianDate(isoString: string): string {
   }
 }
 
+export function formatETB(value: number): string {
+  return `ETB ${Math.round(value).toLocaleString("en-US")}`
+}
+
 export function formatPrice(
   priceEtb: number,
   priceUsd?: number,

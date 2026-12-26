@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CheckCircle2, CreditCard, Rocket, Wallet } from "lucide-react"
+import Link from "next/link"
+import { CheckCircle2, CreditCard, ExternalLink, Loader2, Rocket, Wallet } from "lucide-react"
 import { Badge, Btn, PanelFrame, StateRow, StatCard, Td, Th, apiAction, dateLabel, etb, inputCls, useApi } from "./core"
 
 /* -------------------------------- wallet ---------------------------------- */
@@ -11,11 +12,64 @@ interface WalletData {
   transactions: Array<{ id: string; kind: string; amountEtb: number; memo: string; createdAt: string; reference?: string | null }>
 }
 
+interface WalletIntent {
+  id: string
+  reference: string
+  provider: string
+  amountEtb: number
+  status: string
+  purpose: string
+  checkoutUrl: string | null
+  createdAt: string
+}
+
+interface PaymentsData {
+  providers: Array<{ id: string; name: string; configured: boolean; checkoutReady?: boolean }>
+  intents: WalletIntent[]
+}
+
+const MIN_TOPUP_ETB = 10
+
 export function WalletPanel() {
   const { data, loading, error, reload } = useApi<WalletData>("/api/wallet")
+  const payments = useApi<PaymentsData>("/api/payments")
   const [amount, setAmount] = useState("")
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
+  const [topupAmount, setTopupAmount] = useState("")
+  const [topupMessage, setTopupMessage] = useState("")
+  const [topupBusy, setTopupBusy] = useState(false)
+
+  const chapa = payments.data?.providers.find((provider) => provider.id === "chapa")
+  const chapaReady = Boolean(chapa && (chapa.checkoutReady ?? chapa.configured))
+  const topups = (payments.data?.intents ?? []).filter((intent) => intent.purpose === "wallet_topup").slice(0, 5)
+
+  const topUp = async () => {
+    const value = Number(topupAmount)
+    if (!Number.isInteger(value) || value < MIN_TOPUP_ETB) {
+      setTopupMessage(`Enter a whole amount of at least ${MIN_TOPUP_ETB} ETB.`)
+      return
+    }
+    setTopupBusy(true)
+    setTopupMessage("")
+    try {
+      const { intent } = await apiAction<{ intent: WalletIntent }>("/api/wallet/topup", "POST", { amountEtb: value })
+      if (!intent.checkoutUrl) throw new Error("Chapa did not return a checkout link. Try again in a moment.")
+      if (window.self !== window.top) {
+        // Inside an embedded preview the Chapa checkout must open in its own tab.
+        window.open(intent.checkoutUrl, "_blank", "noopener,noreferrer")
+        setTopupMessage("Chapa checkout opened in a new tab. Finish the payment there, then reload this page.")
+        setTopupBusy(false)
+        payments.reload()
+        return
+      }
+      setTopupMessage("Redirecting to the Chapa checkout…")
+      window.location.assign(intent.checkoutUrl)
+    } catch (err) {
+      setTopupMessage(err instanceof Error ? err.message : "Unable to start the Chapa checkout.")
+      setTopupBusy(false)
+    }
+  }
 
   const withdraw = async () => {
     setBusy(true)
@@ -39,6 +93,77 @@ export function WalletPanel() {
         <StatCard label="Pending" value={etb(data?.wallet.pendingEtb ?? 0)} />
         <StatCard label="Transactions" value={data?.transactions.length ?? 0} />
       </div>
+      <PanelFrame title="Add funds with Chapa">
+        {payments.loading && !payments.data ? (
+          <StateRow loading onRetry={payments.reload} />
+        ) : chapaReady ? (
+          <>
+            <p className="text-[12.5px] leading-5 text-muted">
+              {"You'll be taken to Chapa's secure checkout to pay with Telebirr, CBE Birr, card or M-Pesa. Your wallet is credited once Chapa confirms the payment."}
+            </p>
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <div className="min-w-[180px] flex-1">
+                <label className="mb-1 block text-[12px] font-semibold" htmlFor="wallet-topup-amount">
+                  Top-up amount (ETB)
+                </label>
+                <input
+                  className={inputCls}
+                  id="wallet-topup-amount"
+                  inputMode="numeric"
+                  min={MIN_TOPUP_ETB}
+                  onChange={(e) => setTopupAmount(e.target.value)}
+                  placeholder="1000"
+                  step={1}
+                  type="number"
+                  value={topupAmount}
+                />
+              </div>
+              <Btn disabled={topupBusy || !Number(topupAmount)} onClick={topUp}>
+                {topupBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />} Pay with Chapa
+              </Btn>
+            </div>
+            <p className="mt-1.5 text-[11px] text-muted">Minimum {MIN_TOPUP_ETB} ETB · charged in ETB · no fee added by EthioEstate</p>
+          </>
+        ) : (
+          <div className="rounded-xl border border-line bg-surface/50 p-3.5 text-[12.5px] leading-5 text-muted" role="status">
+            <p className="font-semibold text-foreground">Chapa checkout is not connected yet</p>
+            <p className="mt-1">
+              An admin needs to add the Chapa secret key under Admin → Payments before wallet top-ups can be paid online. Payouts below keep
+              working as before.
+            </p>
+          </div>
+        )}
+        {topupMessage && (
+          <p aria-live="polite" className="mt-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">
+            {topupMessage}
+          </p>
+        )}
+        {topups.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">Recent Chapa top-ups</p>
+            <ul className="divide-y divide-line rounded-xl border border-line">
+              {topups.map((intent) => (
+                <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5" key={intent.id}>
+                  <span className="min-w-0">
+                    <span className="block text-[12.5px] font-semibold">{etb(intent.amountEtb)}</span>
+                    <span className="block font-mono text-[10.5px] text-muted">{intent.reference}</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <Badge tone={intent.status === "paid" ? "green" : intent.status === "pending" ? "gold" : "red"}>{intent.status}</Badge>
+                    <Link
+                      className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-primary hover:underline"
+                      href={`/payments/return?reference=${encodeURIComponent(intent.reference)}`}
+                    >
+                      {intent.status === "pending" ? "Complete payment" : "Details"}
+                      {intent.status === "pending" ? <ExternalLink aria-hidden="true" className="h-3 w-3" /> : null}
+                    </Link>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </PanelFrame>
       <PanelFrame title="Wallet payout">
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[180px] flex-1">
@@ -187,13 +312,20 @@ interface Reservation {
 export function ReservationsPanel({ admin }: { admin?: boolean }) {
   const { data, loading, error, reload } = useApi<{ reservations: Reservation[] }>("/api/reservations")
   const [message, setMessage] = useState("")
+  const [contractId, setContractId] = useState("")
   const reservations = data?.reservations ?? []
 
   const act = async (id: string, action: string) => {
     setMessage("")
+    setContractId("")
     try {
-      await apiAction(`/api/reservations/${id}`, "PATCH", { action })
-      setMessage(action === "convert" ? "Reservation converted to a sale." : "Reservation cancelled.")
+      const result = await apiAction<{ contract?: { id: string } }>(`/api/reservations/${id}`, "PATCH", { action })
+      setContractId(result.contract?.id ?? "")
+      setMessage(
+        action === "convert"
+          ? `Reservation converted. Contract ${result.contract?.id ?? ""} is ready to review.`
+          : "Reservation cancelled.",
+      )
       reload()
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Action failed")
@@ -209,7 +341,16 @@ export function ReservationsPanel({ admin }: { admin?: boolean }) {
         <StatCard label="Held / active" value={reservations.filter((r) => ["held", "reserved"].includes(r.status)).length} />
         <StatCard label="Converted" value={reservations.filter((r) => r.status === "converted").length} />
       </div>
-      {message && <p className="rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+      {message && (
+        <p className="flex flex-wrap items-center gap-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">
+          {message}
+          {contractId && (
+            <a className="font-bold underline underline-offset-2" href={`/contracts/${contractId}`}>
+              Review contract
+            </a>
+          )}
+        </p>
+      )}
       <PanelFrame title="Unit & property holds">
         <StateRow loading={loading && !data} error={error} empty={!loading && reservations.length === 0} onRetry={reload} />
         {reservations.length > 0 && (

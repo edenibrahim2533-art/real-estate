@@ -3,6 +3,7 @@ import {
   LEAD_STAGES,
   createAudit,
   deleteLead,
+  findUserById,
   getLead,
   updateLead,
   userFromRequest,
@@ -80,6 +81,17 @@ export async function PATCH(
   }
   if ("notes" in body) {
     patch.notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) : ""
+  }
+  if ("agentUserId" in body) {
+    if (body.agentUserId === null || body.agentUserId === "") {
+      patch.agentUserId = null
+    } else {
+      const agent = await findUserById(String(body.agentUserId).trim())
+      if (!agent || agent.role !== "agent") {
+        return NextResponse.json({ error: "Choose a valid agent with an agent account." }, { status: 400 })
+      }
+      patch.agentUserId = agent.id
+    }
   }
 
   if (Object.keys(patch).length === 0) {

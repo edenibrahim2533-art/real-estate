@@ -39,7 +39,7 @@ export default async function PropertyDetailPage({ params }: { params: Params })
   const { id } = await params
   const record = await getPublishedPropertyRecord(id)
   if (!record) notFound()
-  const { listing, detail, shareUrl } = record
+  const { listing, detail, shareUrl, address } = record
   const similar = await similarPublishedListings(listing, 3)
   const mapLabel = listing.location.split(",").slice(0, 2).join(",").trim()
 
@@ -63,7 +63,7 @@ export default async function PropertyDetailPage({ params }: { params: Params })
               title={listing.title}
               video={detail.video}
             />
-            <PropertyFacts detail={detail} listing={listing} />
+            <PropertyFacts address={address} detail={detail} listing={listing} />
             <PropertyAbout detail={detail} />
             {detail.model && (
               <FloorPlan
@@ -77,6 +77,7 @@ export default async function PropertyDetailPage({ params }: { params: Params })
 
           <aside className="min-w-0 space-y-4">
             <PropertyLocationCard
+              address={address}
               key={`location-${listing.slug}`}
               label={mapLabel}
               lat={listing.lat}

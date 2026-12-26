@@ -1,7 +1,7 @@
 # EthioEstate — Database Schema
 
 **Engine:** Neon Postgres, accessed through Drizzle ORM (`src/lib/db/schema.ts`).
-**Tables:** 36. **Migrations:** idempotent DDL in `scripts/migrate.ts` (`pnpm db:migrate`).
+**Tables:** 40. **Migrations:** idempotent DDL in `scripts/migrate.ts` (`pnpm db:migrate`).
 Timestamps are ISO-8601 UTC text so lexical comparison works in SQL and values pass straight to
 the client. Money is stored in integer birr (`bigint`).
 
@@ -60,11 +60,32 @@ the client. Money is stored in integer birr (`bigint`).
 | `messages` | `id` PK, `conversation_id`, `sender_id`, `body`, `read` | Message bodies up to 2000 chars. |
 | `payment_intents` | `id` PK, `provider`, `reference` unique, `idempotency_key` unique, `user_id`, `amount_etb`, `currency`, `status`, `checkout_url`, `webhook_payload` jsonb | pending/paid/failed/cancelled/blocked. |
 
+## Electronic contracts
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `contracts` | `id` PK, `reservation_id` (unique, nullable), `property_id`, `property_slug`, `title`, `location`, `image`, `beds`, `baths`, `area_sqm`, `seller`, `owner_id`, `listing_agent_id`, `buyer_id`, `buyer_name`, `buyer_phone`, `buyer_email`, `buyer_id_type`, `buyer_identity_verified`, `price_etb`, `reservation_etb`, `amount_due_etb`, `payment_type`, `contract_date`, `completion_date`, `commission` jsonb, `status`, signature/payment columns, `otp_hash`/`otp_expires_at`/`otp_attempts`, `created_at`, `updated_at` | Status `review` → `signature` → `payment` → `completed`. `commission` jsonb `{ownerPct, listingAgentPct, buyerAgentPct, platformPct}` (95/2/1/2 with a listing agent, 97/0/1/2 without). OTP is stored as a SHA-256 hash of `contractId:userId:code`, never plaintext. Indexed on buyer, owner and listing agent. |
+| `contract_events` | `id` PK, `contract_id`, `at`, `actor`, `label` | Per-contract timeline: drafted, reviewed, signed (drawn/OTP), payment received. Indexed on `(contract_id, at)`. |
+
+## Masked calls
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `call_sessions` | `id` PK, `conversation_id`, `caller_id`, `callee_id`, `kind` (`voice`/`video`), `status` (`ringing`/`active`/`declined`/`ended`/`missed`), `offer` jsonb, `answer` jsonb, `caller_candidates` jsonb, `callee_candidates` jsonb, `created_at`, `accepted_at`, `ended_at`, `end_reason` | WebRTC signalling only — media never touches the server and nothing is recorded. Rows are read by participants only, updated under `SELECT … FOR UPDATE`, and expired lazily (ring > 45 s → `missed`, active > 6 h → `ended`). Indexed on `(caller_id, status)`, `(callee_id, status)`, `(conversation_id, created_at)`. |
+
+## Closing-pass additions (26 Dec 2026)
+
+| Table | Change | Notes |
+| --- | --- | --- |
+| `project_milestones` *(new, 41st table)* | `id` PK, `project_id`, `title`, `description`, `status` (`planned`/`in_progress`/`completed`), `planned_date`, `completed_at`, `progress_percent` int, `sort_order` int, `created_at` | Construction-progress timeline per project. Indexed on `(project_id, sort_order)`. Overall progress is the average of milestones (completed = 100%). |
+| `offers` | + `counter_amount_etb` bigint, + `updated_at` text | Negotiation counter amount and last transition time. |
+| `leads` | + `agent_user_id` text, + `referral_code` text | Lead-level attribution. `agent_user_id` is validated to an agent account; untouched `new` leads attributed to an agent are returned to the owner after 24h by the maintenance cron. |
+
 ## Maintenance commands
 
 | Command | Purpose |
 | --- | --- |
 | `pnpm db:migrate` | Apply all idempotent DDL (CREATE/ALTER … IF NOT EXISTS). |
 | `pnpm db:seed` | Base demo users, listings, projects, units, leads, agent data. |
-| `pnpm db:seed:modules` | Lease + schedule, availability/check-ins, referral, wallets, split, subscription, boost, credits, badges, reviews, conversation, reservation. |
+| `pnpm db:seed:modules` | Lease + schedule, availability/check-ins, referral, wallets, split, subscription, boost, credits, badges, reviews, conversation, reservation, plus a contract drafted from the seeded reservation (awaiting review). |
 | `pnpm db:rechain-audit` | Recompute `prev_hash`/`hash` for every audit row (recovery / after canonicalisation changes). |

@@ -245,8 +245,11 @@ export async function listWalletTransactions(userId: string, limit = 50): Promis
   }))
 }
 
-/** Applies a wallet movement atomically; debits fail when the balance is insufficient. */
-export async function applyWalletMovement(
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/** Applies a wallet movement inside a caller-owned transaction; debits fail when the balance is insufficient. */
+export async function applyWalletMovementInTransaction(
+  tx: DbTransaction,
   userId: string,
   amountEtb: number,
   input: { kind: string; reference?: string | null; memo?: string; allowNegative?: boolean },
@@ -254,41 +257,62 @@ export async function applyWalletMovement(
   const amount = Math.round(amountEtb)
   if (!Number.isFinite(amount) || amount === 0) throw new Error("Enter an amount greater than zero.")
   const timestamp = nowIso()
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`wallet:${userId}`}))`)
-    const [wallet] = await tx.select().from(tables.wallets).where(eq(tables.wallets.userId, userId)).limit(1)
-    const balance = wallet ? Number(wallet.balanceEtb) : 0
-    const pending = wallet ? Number(wallet.pendingEtb) : 0
-    const nextBalance = balance + amount
-    if (nextBalance < 0 && !input.allowNegative) throw new Error("Insufficient wallet balance.")
-    if (wallet) {
-      await tx.update(tables.wallets).set({ balanceEtb: nextBalance, updatedAt: timestamp }).where(eq(tables.wallets.userId, userId))
-    } else {
-      await tx.insert(tables.wallets).values({ userId, balanceEtb: nextBalance, pendingEtb: pending, updatedAt: timestamp })
-    }
-    const [row] = await tx
-      .insert(tables.walletTransactions)
-      .values({
-        id: nextId("wt"),
-        userId,
-        kind: input.kind,
-        amountEtb: amount,
-        status: "posted",
-        reference: input.reference ?? null,
-        memo: input.memo?.slice(0, 200) ?? "",
-        createdAt: timestamp,
-      })
-      .returning()
-    return {
-      id: row.id,
-      userId: row.userId,
-      kind: row.kind,
-      amountEtb: Number(row.amountEtb),
-      status: row.status,
-      reference: row.reference,
-      memo: row.memo,
-      createdAt: row.createdAt,
-    }
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`wallet:${userId}`}))`)
+  const [wallet] = await tx.select().from(tables.wallets).where(eq(tables.wallets.userId, userId)).limit(1)
+  const balance = wallet ? Number(wallet.balanceEtb) : 0
+  const pending = wallet ? Number(wallet.pendingEtb) : 0
+  const nextBalance = balance + amount
+  if (nextBalance < 0 && !input.allowNegative) throw new Error("Insufficient wallet balance.")
+  if (wallet) {
+    await tx.update(tables.wallets).set({ balanceEtb: nextBalance, updatedAt: timestamp }).where(eq(tables.wallets.userId, userId))
+  } else {
+    await tx.insert(tables.wallets).values({ userId, balanceEtb: nextBalance, pendingEtb: pending, updatedAt: timestamp })
+  }
+  const [row] = await tx
+    .insert(tables.walletTransactions)
+    .values({
+      id: nextId("wt"),
+      userId,
+      kind: input.kind,
+      amountEtb: amount,
+      status: "posted",
+      reference: input.reference ?? null,
+      memo: input.memo?.slice(0, 200) ?? "",
+      createdAt: timestamp,
+    })
+    .returning()
+  return {
+    id: row.id,
+    userId: row.userId,
+    kind: row.kind,
+    amountEtb: Number(row.amountEtb),
+    status: row.status,
+    reference: row.reference,
+    memo: row.memo,
+    createdAt: row.createdAt,
+  }
+}
+
+/** Applies a wallet movement atomically; debits fail when the balance is insufficient. */
+export async function applyWalletMovement(
+  userId: string,
+  amountEtb: number,
+  input: { kind: string; reference?: string | null; memo?: string; allowNegative?: boolean },
+): Promise<WalletTransaction> {
+  return db.transaction((tx) => applyWalletMovementInTransaction(tx, userId, amountEtb, input))
+}
+
+/** Credits a wallet inside an existing transaction, e.g. when a gateway confirms a paid top-up. */
+export function creditWalletInTransaction(
+  tx: DbTransaction,
+  userId: string,
+  amountEtb: number,
+  input: { reference?: string | null; memo?: string; kind?: string } = {},
+): Promise<WalletTransaction> {
+  return applyWalletMovementInTransaction(tx, userId, Math.abs(amountEtb), {
+    kind: input.kind ?? "credit",
+    reference: input.reference,
+    memo: input.memo,
   })
 }
 
