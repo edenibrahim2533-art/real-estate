@@ -113,7 +113,7 @@ export function CotourPanel({ audience }: { audience: "customer" | "agency" }) {
                         <p className="truncate text-[12.5px] font-bold text-foreground">
                           {call.kind === "video" ? "Video co-tour" : "Voice call"} · {call.peerAlias}
                         </p>
-                        <p className="truncate text-[11px] text-muted">
+                        <p className="text-pretty text-[11px] leading-4 text-muted">
                           {call.role === "caller" ? "Outgoing" : "Incoming"} · {dateLabel(call.createdAt)}
                           {call.acceptedAt ? ` · ${formatCallDuration(callDurationSec(call))}` : ""}
                         </p>

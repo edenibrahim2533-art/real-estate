@@ -493,6 +493,7 @@ export function CallOverlay({ callId, onClose }: { callId: string; onClose: () =
 
   const video = call?.kind === "video"
   const terminal = phase === "ended" || phase === "error"
+  const selfViewVisible = video && mediaReady && !terminal
   const statusText =
     phase === "loading"
       ? "Loading call…"
@@ -518,10 +519,10 @@ export function CallOverlay({ callId, onClose }: { callId: string; onClose: () =
     <div
       aria-label={`${video ? "Video" : "Voice"} call with ${call?.peerAlias ?? "participant"}`}
       aria-modal="true"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 sm:p-6"
+      className="fixed inset-0 z-[70] flex overflow-y-auto bg-black/80 p-3 sm:p-6"
       role="dialog"
     >
-      <div className="flex w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-2xl">
+      <div className="m-auto flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-2xl">
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <p className="truncate font-display text-[14.5px] font-bold text-foreground">{call?.peerAlias ?? "Call"}</p>
@@ -530,15 +531,22 @@ export function CallOverlay({ callId, onClose }: { callId: string; onClose: () =
               {statusText}
             </p>
           </div>
-          <Badge tone="red">Masked {video ? "video" : "voice"}</Badge>
+          <Badge className="shrink-0 whitespace-nowrap" tone="red">
+            Masked {video ? "video" : "voice"}
+          </Badge>
         </header>
 
-        <div className="relative flex min-h-[300px] items-center justify-center overflow-hidden bg-deep sm:min-h-[420px]">
+        <div className="relative flex min-h-[180px] shrink grow basis-[300px] items-center justify-center overflow-hidden bg-deep sm:basis-[420px]">
           {video && remoteStream && (
             <video autoPlay className="h-full max-h-[62vh] w-full object-contain" playsInline ref={remoteVideoRef} />
           )}
           {(!video || !remoteStream) && (
-            <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <div
+              className={cn(
+                "flex flex-col items-center gap-3 px-6 py-6 text-center sm:py-10",
+                selfViewVisible && "pr-24 sm:pr-32",
+              )}
+            >
               <span
                 aria-hidden="true"
                 className="grid h-20 w-20 place-items-center rounded-full bg-primary/30 font-display text-[24px] font-extrabold text-cream ring-4 ring-cream/10"
@@ -561,8 +569,8 @@ export function CallOverlay({ callId, onClose }: { callId: string; onClose: () =
             <video
               autoPlay
               className={cn(
-                "absolute bottom-3 right-3 h-28 w-20 rounded-xl border border-cream/20 bg-black object-cover shadow-lg sm:h-36 sm:w-28",
-                (terminal || !mediaReady) && "hidden",
+                "absolute bottom-3 right-3 h-20 w-16 rounded-xl border border-cream/20 bg-black object-cover shadow-lg sm:h-28 sm:w-20",
+                !selfViewVisible && "hidden",
               )}
               muted
               playsInline

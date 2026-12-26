@@ -490,3 +490,29 @@ implementations.
   the existing limiters.
 - Public STUN is used for NAT traversal; add a TURN service to `ICE_SERVERS` in
   `src/components/live/call-panel.tsx` for restrictive networks (tracked in PROJECT_STATUS §6).
+
+### 13.6 Mobile pass (26 Dec 2026, agent-browser, dark theme)
+
+Viewports: 390×844 portrait, 320×568 (narrow phone), 844×390 landscape. Pages checked as buyer
+(`/customer/cotour`, `/messages`) and agent (`/agency/cotour`, `/agency/messages`); overlay states
+checked: device-missing error, ringing with synthetic camera, ended, voice and video.
+
+| Step | Observed |
+| --- | --- |
+| Call pages (portrait + narrow) | No horizontal overflow (`scrollWidth === clientWidth` at 390 and 320); conversation rows with **Co-tour** / **Voice** wrap cleanly; recent-calls rows fit. |
+| Error state overlay (no devices) | Alias, status, badge and **Close** visible at 390×844 and 320×568; sandbox has no camera so this is the real permission/error path. |
+| Ringing overlay (synthetic camera, buyer + agent side) | Self-view thumbnail, status copy, Mute / camera / **End call** all visible; header badge no longer wraps at 320px. |
+| Landscape overlay (844×390) | Previously the card was 473px tall in a 390px viewport — header and **End call** were clipped. Now the card fits (top 24 → bottom 366) and the media area shrinks instead of pushing the controls off-screen. |
+| Agency `/agency/messages` after ending the call | Overlay closes on **End call**; the "Calling … is in progress" banner clears on the next poll once `/api/calls?active=1` returns empty. |
+
+Defects found and fixed on the call pages in mobile view:
+
+- `CallOverlay` (`src/components/live/call-panel.tsx`): the overlay is now a scroll-safe flex
+  container with `max-h-full` card and a `flex-grow/shrink` media area `basis-[300px]`
+  (`sm:basis-[420px]`, `min-h-[180px]`) so header and footer (End call) stay inside short
+  viewports; self-view PiP is smaller (`h-20 w-16`, `sm:h-28 sm:w-20`) and the placeholder copy
+  reserves right padding while it is visible; the "Masked video/voice" badge no longer wraps.
+- `CotourPanel` (`src/components/live/cotour-panel.tsx`): recent-call meta line wraps instead of
+  truncating, so the call duration (e.g. `0:41`) is no longer hidden on phones.
+
+Re-ran after the fixes: `pnpm typecheck` (0 errors) and `pnpm test` (9 files, 63 tests pass).
