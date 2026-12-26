@@ -1439,11 +1439,36 @@ export async function updateAppointmentStatus(id: string, status: Appointment["s
 /*                                notifications                               */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Best-effort fan-out of an in-app notification to the user's browsers (Web Push) and inbox
+ * (email when a provider is configured). Never blocks or fails the notification itself.
+ */
+function fanOutNotification(userId: string, title: string, message: string): void {
+  void (async () => {
+    try {
+      const [push, delivery, user] = await Promise.all([
+        import("@/lib/push-store").catch(() => null),
+        import("@/lib/delivery").catch(() => null),
+        findUserById(userId).catch(() => null),
+      ])
+      if (push) {
+        await push.sendPushToUser(userId, { title, body: message, url: "/customer/notifications" }).catch(() => undefined)
+      }
+      if (delivery && user?.email && delivery.emailConfigured()) {
+        await delivery.sendEmail({ to: user.email, subject: `EthioEstate · ${title}`, text: `${message}\n\n— EthioEstate` })
+      }
+    } catch {
+      // Delivery is best-effort; the in-app notification is already stored.
+    }
+  })()
+}
+
 export async function notify(userId: string, title: string, message: string, kind: Notification["kind"]): Promise<Notification> {
   const [row] = await db
     .insert(tables.notifications)
     .values({ id: nextId("n"), userId, title, message, kind, read: false, createdAt: nowIso() })
     .returning()
+  fanOutNotification(userId, title, message)
   return row as unknown as Notification
 }
 

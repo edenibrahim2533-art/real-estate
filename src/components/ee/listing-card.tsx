@@ -4,6 +4,8 @@ import Link from "next/link"
 import { Bath, BedDouble, Heart, MapPin, Ruler } from "lucide-react"
 import { useMarketplace } from "@/context/marketplace-context"
 import { useTranslation } from "@/i18n-context"
+import { useCurrency } from "@/components/ee/currency-preference"
+import { formatUsd } from "@/lib/currency"
 import { etb, type Listing } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
@@ -34,6 +36,7 @@ export function FavoriteButton({ slug, className }: { slug: string; className?: 
 
 export function ListingCard({ listing, className }: { listing: Listing; className?: string }) {
   const { t } = useTranslation()
+  const { currency } = useCurrency()
   return (
     <article
       className={cn(
@@ -72,10 +75,16 @@ export function ListingCard({ listing, className }: { listing: Listing; classNam
           {listing.location}
         </p>
         <p className="mt-3 font-display text-[19px] font-extrabold text-primary">
-          {listing.purpose === "rent" ? `${etb(listing.price)} ${t("perMonthShort")}` : etb(listing.price)}
+          {currency === "USD"
+            ? `${formatUsd(listing.priceUsd)}${listing.purpose === "rent" ? ` ${t("perMonthShort")}` : ""}`
+            : listing.purpose === "rent"
+              ? `${etb(listing.price)} ${t("perMonthShort")}`
+              : etb(listing.price)}
         </p>
         <p className="text-[11px] text-muted">
-          {t("usdApprox", { amount: listing.priceUsd.toLocaleString("en-US") })}
+          {currency === "USD"
+            ? `≈ ETB ${listing.price.toLocaleString("en-US")}`
+            : t("usdApprox", { amount: listing.priceUsd.toLocaleString("en-US") })}
         </p>
 
         <div className="mt-3 flex items-center gap-4 border-t border-line/80 pt-3 text-[12px] font-medium text-foreground/80">

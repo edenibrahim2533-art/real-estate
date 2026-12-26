@@ -18,6 +18,7 @@ import {
   useApi,
 } from "./core"
 import { uploadFile } from "@/lib/api"
+import { PushToggle } from "@/components/ee/push-toggle"
 import type {
   Appointment,
   AuditLog,
@@ -93,6 +94,7 @@ export function NotificationsPanel() {
 
   return (
     <div className="space-y-4">
+      <PushToggle />
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Total" value={all.length} />
         <StatCard label="Unread" value={unread} />

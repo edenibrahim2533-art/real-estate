@@ -3,6 +3,7 @@ import { escalateUnansweredLeads, expireStaleListings, flagStaleListings, pruneE
 import { runLeaseReminders } from "@/lib/rental-store"
 import { expireReservations } from "@/lib/finance-store"
 import { expireBoosts } from "@/lib/monetisation-store"
+import { runDispatchEscalations } from "@/lib/dispatch-store"
 
 /**
  * Scheduled housekeeping: 14-day proof-of-life flags, 30-day freshness expiry,
@@ -27,12 +28,15 @@ export async function GET(request: Request) {
     expireBoosts(),
   ])
   const sessions = await pruneExpiredSessions()
+  const dispatch = await runDispatchEscalations()
   return NextResponse.json({
     ok: true,
     ranAt: new Date().toISOString(),
     staleListings: stale.flagged,
     expiredListings: expiredListings.expired,
     escalatedLeads: fallbacks.escalated,
+    dispatchEscalated: dispatch.escalated,
+    dispatchExhausted: dispatch.exhausted,
     leaseReminders: reminders,
     expiredReservations: reservations,
     expiredBoosts: boosts,

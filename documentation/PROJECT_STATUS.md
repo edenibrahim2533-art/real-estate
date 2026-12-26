@@ -103,7 +103,7 @@ shells that load the hosted web app.
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **Implemented** | `src/lib/valuation.ts`, `/api/valuation`: price/m², comparable median, ±10% range, market position, gross/net yield, sub-city summary; wired `/tenant/market-intelligence`, `/owner/intelligence`. |
 | Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at client instruction. |
-| Final testing, deployment, training and handover | **Implemented** | 94 Vitest tests across 12 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the portal, calls and Chapa checkout flows, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
+| Final testing, deployment, training and handover | **Implemented** | 103 Vitest tests across 14 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the portal, calls and Chapa checkout flows, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
 
 ---
 
@@ -117,8 +117,14 @@ shells that load the hosted web app.
    need merchant credentials and their checkout initiation. Set
    `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` to use the vault (env vars work too). Gateways fail closed
    until then.
-2. **Email provider** for password-reset delivery in production (dev/preview returns the link).
-3. **SMS OTP provider** for e-signature contract verification codes.
+2. **Email provider credentials** — the Resend adapter is code-complete (`src/lib/delivery.ts`):
+   add `RESEND_API_KEY` (and `EMAIL_FROM`) and password-reset links, notification emails and
+   contract signing codes are delivered automatically. Without it, dev/preview still returns the
+   reset link and the demo OTP; production fails closed.
+3. **SMS OTP provider credentials** — Africa's Talking (`AT_USERNAME`, `AT_API_KEY`,
+   `AT_SENDER_ID`) or Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`) activate
+   SMS delivery for signing codes and notification SMS. Production refuses OTP issuance (503)
+   until email or SMS is configured; drawn signatures always work.
 4. **Carta / registry verification** — external authority access; moderator approval remains manual.
 5. **Mobile store builds** — Android Studio/JDK and macOS/Xcode (or CI signing) not available in sandbox.
 6. **TURN relay for calls (optional)** — calls use public STUN servers for NAT traversal. Networks
@@ -130,6 +136,48 @@ shells that load the hosted web app.
 ---
 
 ## 7. Change log
+
+### 26 December 2026 — delivery channels, contract types, push, timed dispatch & live agent directory
+
+- **Email + SMS delivery adapters (`src/lib/delivery.ts`).** Resend (`RESEND_API_KEY`,
+  `EMAIL_FROM`) for email; Africa's Talking (`AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID`) or
+  Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`) for SMS. Unconfigured
+  providers return `not-configured` and fail closed; Ethiopian mobile numbers are normalised to
+  E.164 (+251…). Password-reset links are emailed when configured; contract one-time signing codes
+  try email first, then SMS, and production still returns 503 when neither is configured (drawn
+  signature remains available). Every in-app `notify()` now also fans out best-effort to browser
+  push and (when configured) email.
+- **Web Push notifications.** New `app_settings` + `push_subscriptions` tables. The VAPID key pair
+  is generated once and stored server-side, so no manual keys are needed. `GET/POST/DELETE
+  /api/push` (`src/lib/push-store.ts`), `PushToggle` on Notifications and Settings, and
+  `push` / `notificationclick` handlers in `public/sw.js`; expired endpoints (404/410) are pruned.
+- **Agency mandate and lease contract types.** `contracts.kind` (`sale` | `lease` | `mandate`) and
+  `contracts.meta`. `POST /api/contracts` drafts a mandate (`createAgencyMandate`; owner/admin only,
+  fee ≤ 10%, term 1–36 months) or a lease agreement from an active lease (`createLeaseContract`).
+  Both complete on signature (no payment step), and signing a mandate activates the agent's
+  assignment on the property (explicit owner consent). The contract flow, list and documents are
+  kind-aware. Sale contracts now settle the four-party commission split to wallets automatically
+  when the completion payment is recorded (idempotent per contract).
+- **Bilingual contract documents.** `src/lib/contract-document.ts` produces the English PDF lines
+  and a printable EN / አማርኛ HTML copy (`?format=html`, CSP-hardened) linked from each document row.
+- **Timed agent dispatch with escalation.** New `dispatch_tasks` table and
+  `src/lib/dispatch-store.ts`: owners start a timed offer on a listing (`POST /api/agents/dispatch`),
+  the top-ranked available agent is notified, and the cron (`runDispatchEscalations` inside
+  `/api/cron/maintenance`) re-offers unaccepted offers to the next ranked candidate. Agents
+  accept/decline via `POST /api/agents/dispatch/[id]`. Available-agent matching now also considers
+  the property's neighbourhood and city, not only the sub-city. New owner page `/owner/dispatch`.
+- **Live verified agent directory.** `/agents` and `/agents/[id]` now read Postgres
+  (`src/lib/directory-store.ts`: KYC-verified agent accounts, published listings they represent,
+  owner-consented active assignments, availability areas) instead of fixtures. Directory copy in
+  EN/AM no longer claims ratings.
+- **Profile, password and preferences.** `PATCH /api/auth/me` (name + Ethiopian phone validation)
+  and `POST /api/auth/password/change` (verifies current password, revokes other sessions, audit).
+  Customer/owner/agent settings pages now show a live profile and password panel
+  (`AccountProfilePanel`) plus a browser-push toggle. Language and currency switches in Settings
+  and the site header persist (`ee_currency` cookie), and listing cards show USD as the primary
+  price when selected.
+- **Schema:** 44 tables (`app_settings`, `push_subscriptions`, `dispatch_tasks`, contract
+  `kind`/`meta`) applied through idempotent DDL in `scripts/migrate.ts` (`pnpm db:migrate`).
 
 ### 26 December 2026 — closing pass: live portals, off-plan progress & freshness
 

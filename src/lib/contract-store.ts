@@ -1,9 +1,11 @@
 import { createHash, randomInt } from "node:crypto"
-import { and, asc, desc, eq, inArray, or } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
 import { createAudit, findUserById, notify, nextId, nowIso, type UserRecord } from "@/lib/data-store"
 import { defaultCommission, draftAmounts, maskPhone, type CommissionSplit } from "@/lib/contract-math"
+import { emailConfigured, maskEmail, sendEmail, sendSms, smsConfigured } from "@/lib/delivery"
+import { createCommissionSplit, settleCommissionSplit } from "@/lib/finance-store"
 
 export { commissionAmounts, maskPhone } from "@/lib/contract-math"
 export type { CommissionSplit } from "@/lib/contract-math"
@@ -12,9 +14,10 @@ export const PAYMENT_METHODS = ["Telebirr", "CBE Birr", "Bank Transfer", "Card"]
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
 export type ContractStatus = "review" | "signature" | "payment" | "completed"
+export type ContractKind = "sale" | "lease" | "mandate"
 
 export interface ContractDocument {
-  id: "sale-agreement" | "title-deed" | "terms"
+  id: "sale-agreement" | "lease-agreement" | "mandate-agreement" | "title-deed" | "terms"
   name: string
   size: string
 }
@@ -28,6 +31,8 @@ export interface ContractEvent {
 
 export interface Contract {
   id: string
+  kind: ContractKind
+  propertyId: string | null
   propertySlug: string
   title: string
   location: string
@@ -41,6 +46,7 @@ export interface Contract {
   buyerId: string
   buyerName: string
   buyerPhone: string
+  buyerEmail: string
   buyerIdType: string
   buyerIdentityVerified: boolean
   priceEtb: number
@@ -51,6 +57,7 @@ export interface Contract {
   completionDate: string
   documents: ContractDocument[]
   commission: CommissionSplit
+  meta?: Record<string, unknown>
   status: ContractStatus
   signature?: {
     method: "drawn" | "otp"
@@ -81,12 +88,29 @@ const documents: ContractDocument[] = [
   { id: "terms", name: "Terms and Conditions", size: "PDF · 0.4 MB" },
 ]
 
+const KIND_PRIMARY_DOCUMENT: Record<ContractKind, ContractDocument> = {
+  sale: documents[0],
+  lease: { id: "lease-agreement", name: "Residential Lease Agreement (Draft)", size: "PDF · 0.9 MB" },
+  mandate: { id: "mandate-agreement", name: "Agency Mandate Agreement (Draft)", size: "PDF · 0.8 MB" },
+}
+
+function normalizeKind(value: string | null | undefined): ContractKind {
+  return value === "lease" || value === "mandate" ? value : "sale"
+}
+
+function documentsFor(kind: ContractKind): ContractDocument[] {
+  return [KIND_PRIMARY_DOCUMENT[kind], documents[1], documents[2]]
+}
+
 type ContractRow = typeof tables.contracts.$inferSelect
 type ContractEventRow = typeof tables.contractEvents.$inferSelect
 
 function toContract(row: ContractRow, events: ContractEventRow[]): Contract {
+  const kind = normalizeKind(row.kind)
   const contract: Contract = {
     id: row.id,
+    kind,
+    propertyId: row.propertyId ?? null,
     propertySlug: row.propertySlug,
     title: row.title,
     location: row.location,
@@ -100,6 +124,7 @@ function toContract(row: ContractRow, events: ContractEventRow[]): Contract {
     buyerId: row.buyerId,
     buyerName: row.buyerName,
     buyerPhone: row.buyerPhone,
+    buyerEmail: row.buyerEmail,
     buyerIdType: row.buyerIdType,
     buyerIdentityVerified: row.buyerIdentityVerified,
     priceEtb: Number(row.priceEtb),
@@ -108,8 +133,9 @@ function toContract(row: ContractRow, events: ContractEventRow[]): Contract {
     paymentType: row.paymentType,
     contractDate: row.contractDate,
     completionDate: row.completionDate,
-    documents,
+    documents: documentsFor(kind),
     commission: row.commission,
+    meta: (row.meta as Record<string, unknown> | null) ?? undefined,
     status: row.status as ContractStatus,
     paymentDueAt: row.paymentDueAt ?? undefined,
     events: events.map((event) => ({ id: event.id, at: event.at, actor: event.actor, label: event.label })),
@@ -211,8 +237,9 @@ export interface ContractResult {
 export interface SignatureOtpResult {
   ok: boolean
   phoneMasked?: string
+  emailMasked?: string
   expiresAt?: number
-  delivery?: "demo"
+  delivery?: "demo" | "email" | "sms"
   demoCode?: string
   status?: number
   error?: string
@@ -362,6 +389,189 @@ export async function createContractFromReservation(reservationId: string, actor
   return { ok: true, contract: await hydrate(row) }
 }
 
+/**
+ * Creates an agency mandate: the property owner authorises an agent to market the property
+ * for a fee (a percentage of the sale price) over a fixed term. The agent is the signing
+ * party; signing the mandate records the owner's explicit consent for the agent.
+ */
+export async function createAgencyMandate(
+  actor: UserRecord,
+  input: { propertyId?: string; agentUserId?: string; commissionPct?: number; durationMonths?: number },
+): Promise<ContractResult> {
+  const propertyId = (input.propertyId ?? "").trim()
+  const agentUserId = (input.agentUserId ?? "").trim()
+  const commissionPct = Number(input.commissionPct)
+  const durationMonths = Math.round(Number(input.durationMonths))
+  if (!propertyId || !agentUserId) return fail(400, "Choose a property and an agent for the mandate.")
+  if (!Number.isFinite(commissionPct) || commissionPct <= 0 || commissionPct > 10) {
+    return fail(400, "Enter a mandate fee between 0 and 10%.")
+  }
+  if (!Number.isFinite(durationMonths) || durationMonths < 1 || durationMonths > 36) {
+    return fail(400, "Enter a mandate term between 1 and 36 months.")
+  }
+
+  const [property] = await db.select().from(tables.properties).where(eq(tables.properties.id, propertyId)).limit(1)
+  if (!property) return fail(404, "Property not found.")
+  if (actor.role !== "admin" && property.ownerId !== actor.id) {
+    return fail(403, "Only the property owner can authorise an agent.")
+  }
+
+  const agent = await findUserById(agentUserId)
+  if (!agent || agent.role !== "agent") return fail(409, "Choose a registered agent account.")
+
+  const [existing] = await db
+    .select()
+    .from(tables.contracts)
+    .where(
+      and(
+        eq(tables.contracts.kind, "mandate"),
+        eq(tables.contracts.propertyId, propertyId),
+        eq(tables.contracts.buyerId, agentUserId),
+        inArray(tables.contracts.status, ["review", "signature"]),
+      ),
+    )
+    .limit(1)
+  if (existing) return { ok: true, contract: await hydrate(existing) }
+
+  const priceEtb = Number(property.priceEtb)
+  if (!Number.isFinite(priceEtb) || priceEtb <= 0) {
+    return fail(409, "Set the property price before authorising an agent.")
+  }
+  const owner = await findUserById(property.ownerId)
+  const createdAt = nowIso()
+  const completionDate = new Date(Date.now() + durationMonths * 30 * 86_400_000).toISOString()
+  const contractId = `REA-MANDATE-${new Date().getFullYear()}-${randomInt(1000, 10000)}`
+
+  const [row] = await db
+    .insert(tables.contracts)
+    .values({
+      id: contractId,
+      propertyId,
+      propertySlug: property.slug ?? "",
+      title: property.title,
+      location: [property.location?.city, property.location?.subcity].filter(Boolean).join(", "),
+      image: property.images?.[0] ?? "/images/apartment.png",
+      beds: property.bedrooms,
+      baths: property.bathrooms,
+      areaSqm: property.areaSqm,
+      seller: owner?.name ?? actor.name,
+      ownerId: property.ownerId,
+      listingAgentId: null,
+      buyerId: agent.id,
+      buyerName: agent.name,
+      buyerPhone: agent.phone ?? "",
+      buyerEmail: agent.email,
+      buyerIdType: "Agent licence",
+      buyerIdentityVerified: agent.kycStatus === "verified",
+      priceEtb,
+      reservationEtb: 0,
+      amountDueEtb: 0,
+      paymentType: "Agency mandate",
+      kind: "mandate",
+      meta: { agentUserId: agent.id, commissionPct, durationMonths, propertyId },
+      contractDate: createdAt,
+      completionDate,
+      commission: { ownerPct: 100 - commissionPct, listingAgentPct: commissionPct, buyerAgentPct: 0, platformPct: 0 },
+      status: "review",
+      createdAt,
+      updatedAt: createdAt,
+    })
+    .returning()
+
+  await recordEvent(row.id, actor.name, `Agency mandate drafted for ${agent.name} (${commissionPct}% for ${durationMonths} months)`)
+  await notify(agent.id, "Agency mandate to sign", `${actor.name} authorised you to market ${property.title}. Review and sign mandate ${row.id}.`, "system")
+  await createAudit(actor, "contract.mandate_created", `${row.id} · ${property.title}`, { agentUserId: agent.id, commissionPct, durationMonths })
+  return { ok: true, contract: await hydrate(row) }
+}
+
+/** Drafts a residential lease agreement from an existing lease; the tenant signs it. */
+export async function createLeaseContract(actor: UserRecord, input: { leaseId?: string }): Promise<ContractResult> {
+  const leaseId = (input.leaseId ?? "").trim()
+  if (!leaseId) return fail(400, "Choose a lease to draft a lease agreement.")
+
+  const [lease] = await db.select().from(tables.leases).where(eq(tables.leases.id, leaseId)).limit(1)
+  if (!lease) return fail(404, "Lease not found.")
+  if (actor.role !== "admin" && lease.ownerId !== actor.id) {
+    return fail(403, "Only the landlord can draft the lease agreement.")
+  }
+
+  const [existing] = await db
+    .select()
+    .from(tables.contracts)
+    .where(and(eq(tables.contracts.kind, "lease"), sql`${tables.contracts.meta}->>'leaseId' = ${leaseId}`))
+    .limit(1)
+  if (existing) return { ok: true, contract: await hydrate(existing) }
+
+  const rentEtb = Number(lease.rentEtb)
+  if (!Number.isFinite(rentEtb) || rentEtb <= 0) {
+    return fail(409, "The lease rent is not set, so an agreement cannot be drafted.")
+  }
+
+  const [tenant, owner, property] = await Promise.all([
+    findUserById(lease.tenantId),
+    findUserById(lease.ownerId),
+    db
+      .select()
+      .from(tables.properties)
+      .where(eq(tables.properties.id, lease.propertyId))
+      .limit(1)
+      .then((rows) => rows[0]),
+  ])
+
+  const createdAt = nowIso()
+  const contractId = `REA-LEASE-${new Date().getFullYear()}-${randomInt(1000, 10000)}`
+  const completionDate = lease.endDate || new Date(Date.now() + 365 * 86_400_000).toISOString()
+
+  const [row] = await db
+    .insert(tables.contracts)
+    .values({
+      id: contractId,
+      propertyId: lease.propertyId,
+      propertySlug: property?.slug ?? "",
+      title: `${lease.propertyTitle}${lease.unitLabel ? ` — ${lease.unitLabel}` : ""}`,
+      location: property ? [property.location?.city, property.location?.subcity].filter(Boolean).join(", ") : "",
+      image: property?.images?.[0] ?? "/images/apartment.png",
+      beds: property?.bedrooms ?? 0,
+      baths: property?.bathrooms ?? 0,
+      areaSqm: property?.areaSqm ?? 0,
+      seller: owner?.name ?? lease.ownerName,
+      ownerId: lease.ownerId,
+      listingAgentId: lease.agentUserId ?? null,
+      buyerId: lease.tenantId,
+      buyerName: lease.tenantName,
+      buyerPhone: tenant?.phone ?? "",
+      buyerEmail: tenant?.email ?? "",
+      buyerIdType: "National ID",
+      buyerIdentityVerified: tenant?.kycStatus === "verified",
+      priceEtb: rentEtb,
+      reservationEtb: Number(lease.depositEtb),
+      amountDueEtb: 0,
+      paymentType: "Lease agreement",
+      kind: "lease",
+      meta: {
+        leaseId: lease.id,
+        monthlyRentEtb: rentEtb,
+        depositEtb: Number(lease.depositEtb),
+        startDate: lease.startDate,
+        endDate: lease.endDate,
+        noticeDays: lease.noticeDays,
+        renewalOption: lease.renewalOption,
+      },
+      contractDate: createdAt,
+      completionDate,
+      commission: { ownerPct: 100, listingAgentPct: 0, buyerAgentPct: 0, platformPct: 0 },
+      status: "review",
+      createdAt,
+      updatedAt: createdAt,
+    })
+    .returning()
+
+  await recordEvent(row.id, actor.name, `Lease agreement drafted from lease ${lease.id}`)
+  await notify(lease.tenantId, "Lease agreement ready to review", `${lease.propertyTitle} — review and sign lease agreement ${row.id}.`, "system")
+  await createAudit(actor, "contract.lease_created", `${row.id} · ${lease.propertyTitle}`, { leaseId: lease.id })
+  return { ok: true, contract: await hydrate(row) }
+}
+
 export async function markReviewed(contractId: string, user: UserRecord): Promise<ContractResult> {
   const contract = await getContract(contractId)
   if (!contract) return fail(404, "Contract not found.")
@@ -386,15 +596,25 @@ export async function requestSignatureOtp(contractId: string, user: UserRecord):
   if (!isBuyer(user, contract)) return fail(403, "Only the buyer named on this contract can sign it.")
   if (contract.status !== "signature") return fail(409, "This contract is not awaiting a signature.")
 
-  // No SMS or email gateway is connected to this deployment yet (a listed external
-  // dependency), so production refuses to issue codes it could not deliver. Local and
-  // preview runs keep the labelled in-app demo hand-off so the flow stays testable.
-  if (process.env.NODE_ENV === "production") {
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0")
+  const expiresAt = Date.now() + OTP_TTL_MS
+  const message = `Your EthioEstate signing code is ${code}. It expires in 5 minutes. Never share this code.`
+  let delivery: "email" | "sms" | "demo" = "demo"
+
+  if (contract.buyerEmail && emailConfigured()) {
+    const result = await sendEmail({ to: contract.buyerEmail, subject: "Your EthioEstate signing code", text: message })
+    if (result.delivered) delivery = "email"
+  }
+  if (delivery === "demo" && contract.buyerPhone && smsConfigured()) {
+    const result = await sendSms({ to: contract.buyerPhone, text: message })
+    if (result.delivered) delivery = "sms"
+  }
+  // Production fails closed when no provider could deliver the code; local and preview runs
+  // keep the labelled in-app demo hand-off so the flow stays testable.
+  if (delivery === "demo" && process.env.NODE_ENV === "production") {
     return fail(503, "One-time code delivery is not configured for this deployment. Sign with a drawn signature instead.")
   }
 
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0")
-  const expiresAt = Date.now() + OTP_TTL_MS
   await db
     .update(tables.contracts)
     .set({
@@ -405,6 +625,12 @@ export async function requestSignatureOtp(contractId: string, user: UserRecord):
     })
     .where(eq(tables.contracts.id, contract.id))
 
+  if (delivery === "email") {
+    return { ok: true, emailMasked: maskEmail(contract.buyerEmail), expiresAt, delivery: "email" }
+  }
+  if (delivery === "sms") {
+    return { ok: true, phoneMasked: maskPhone(contract.buyerPhone), expiresAt, delivery: "sms" }
+  }
   return { ok: true, phoneMasked: maskPhone(contract.buyerPhone), expiresAt, delivery: "demo", demoCode: code }
 }
 
@@ -425,9 +651,10 @@ export async function signContract(
   }
   if (input.consent !== true) return fail(400, "Consent to sign electronically is required.")
 
+  const needsPayment = contract.kind === "sale"
   const patch: Partial<typeof tables.contracts.$inferInsert> = {
-    status: "payment",
-    paymentDueAt: new Date(Date.now() + PAYMENT_WINDOW_MS).toISOString(),
+    status: needsPayment ? "payment" : "completed",
+    paymentDueAt: needsPayment ? new Date(Date.now() + PAYMENT_WINDOW_MS).toISOString() : null,
     otpHash: null,
     otpExpiresAt: null,
     otpAttempts: 0,
@@ -482,17 +709,100 @@ export async function signContract(
   const methodLabel = input.method === "drawn" ? "drawn signature" : "phone OTP"
   await recordEvent(contractId, signerName, `Contract signed digitally (${methodLabel})`)
   await createAudit(user, "contract.signed", `${contract.id} · ${contract.title}`)
-  await notify(user.id, "Contract signed", `${contract.id} is signed. Pay the remaining amount to complete the purchase.`, "system")
-  if (contract.listingAgentId) {
-    await notify(contract.listingAgentId, "Contract signed", `${contract.buyerName} signed ${contract.id}. Awaiting payment.`, "system")
+
+  if (needsPayment) {
+    await notify(user.id, "Contract signed", `${contract.id} is signed. Pay the remaining amount to complete the purchase.`, "system")
+    if (contract.listingAgentId) {
+      await notify(contract.listingAgentId, "Contract signed", `${contract.buyerName} signed ${contract.id}. Awaiting payment.`, "system")
+    }
+  } else {
+    const label = contract.kind === "lease" ? "Lease agreement" : "Agency mandate"
+    await recordEvent(contractId, signerName, `${label} signed — now active`)
+    await notify(user.id, `${label} signed`, `${contract.id} is signed and now active.`, "system")
+    await notify(contract.ownerId, `${label} signed`, `${contract.buyerName} signed ${contract.id}. It is now active.`, "system")
+    if (contract.kind === "mandate") await activateMandateAssignment(contract)
   }
   return { ok: true, contract: await hydrate(updated) }
+}
+
+/** Signing a mandate gives the owner's consent: record the agent's active assignment on the property. */
+async function activateMandateAssignment(contract: Contract): Promise<void> {
+  if (!contract.propertyId) return
+  try {
+    const [existing] = await db
+      .select()
+      .from(tables.agentAssignments)
+      .where(
+        and(
+          eq(tables.agentAssignments.propertyId, contract.propertyId),
+          eq(tables.agentAssignments.agentUserId, contract.buyerId),
+          eq(tables.agentAssignments.status, "active"),
+        ),
+      )
+      .limit(1)
+    if (existing) return
+    const meta = contract.meta as { commissionPct?: number } | undefined
+    await db.insert(tables.agentAssignments).values({
+      id: nextId("assign"),
+      propertyId: contract.propertyId,
+      propertyTitle: contract.title,
+      agentUserId: contract.buyerId,
+      agentName: contract.buyerName,
+      ownerId: contract.ownerId,
+      commissionPercent: meta?.commissionPct ?? contract.commission.listingAgentPct,
+      status: "active",
+      createdAt: nowIso(),
+    })
+    await recordEvent(contract.id, "System", `Agent assignment activated for ${contract.buyerName}`)
+  } catch (error) {
+    console.error("[v0] mandate assignment activation failed", error)
+  }
+}
+
+/**
+ * Creates and settles the four-party commission split for a completed sale contract.
+ * Idempotent: a contract only ever produces one split (keyed by contract id as dealId).
+ */
+async function settleContractCommission(contract: Contract, actor: UserRecord): Promise<void> {
+  try {
+    const [existing] = await db
+      .select({ id: tables.commissionSplits.id })
+      .from(tables.commissionSplits)
+      .where(eq(tables.commissionSplits.dealId, contract.id))
+      .limit(1)
+    if (existing) return
+
+    const parties = [
+      { role: "owner", name: contract.seller || "Owner", userId: contract.ownerId, percent: contract.commission.ownerPct },
+      { role: "listing_agent", name: "Listing agent", userId: contract.listingAgentId, percent: contract.commission.listingAgentPct },
+      { role: "buyer_agent", name: "Buyer agent", userId: null, percent: contract.commission.buyerAgentPct },
+      { role: "platform", name: "EthioEstate platform", userId: null, percent: contract.commission.platformPct },
+    ].filter((party) => party.percent > 0 && (party.role !== "listing_agent" || Boolean(party.userId)))
+
+    if (parties.length === 0) return
+    const split = await createCommissionSplit(
+      {
+        dealId: contract.id,
+        propertyId: contract.propertyId,
+        propertyTitle: contract.title,
+        salePriceEtb: contract.priceEtb,
+        commissionPercent: 100,
+        grossEtb: contract.priceEtb,
+        parties,
+      },
+      actor,
+    )
+    await settleCommissionSplit(split.id, actor)
+  } catch (error) {
+    console.error("[v0] automatic commission split failed", error)
+  }
 }
 
 export async function payContract(contractId: string, user: UserRecord, input: { method?: string }): Promise<ContractResult> {
   const contract = await getContract(contractId)
   if (!contract) return fail(404, "Contract not found.")
   if (!isBuyer(user, contract)) return fail(403, "Only the buyer named on this contract can pay it.")
+  if (contract.kind !== "sale") return fail(409, "This agreement does not require a completion payment.")
   if (contract.status !== "payment") return fail(409, "This contract is not awaiting payment.")
   if (contract.paymentDueAt && Date.now() > new Date(contract.paymentDueAt).getTime()) {
     return fail(409, "The payment window for this contract has expired.")
@@ -525,8 +835,9 @@ export async function payContract(contractId: string, user: UserRecord, input: {
   await notify(user.id, "Payment received", `${reference}: ETB ${amountEtb.toLocaleString("en-US")} received for ${contract.id}.`, "system")
   await notify(contract.ownerId, "Sale payment received", `${contract.id} completed. Escrow releases funds after the commission split.`, "system")
   if (contract.listingAgentId) {
-    await notify(contract.listingAgentId, "Sale payment received", `${contract.id} completed. Commission will follow the four-party split.`, "system")
+    await notify(contract.listingAgentId, "Sale payment received", `${contract.id} completed. Commission follows the four-party split.`, "system")
   }
+  await settleContractCommission(contract, user)
   return { ok: true, contract: await hydrate(updated) }
 }
 
