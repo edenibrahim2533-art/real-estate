@@ -1,6 +1,7 @@
 import { Bell, Check, Globe, Lock, Settings, ShieldCheck, Smartphone } from "lucide-react"
 import { Panel, Pill } from "@/components/ee/ui"
 import { MfaPanel } from "@/components/ee/mfa-panel"
+import { CurrencyToggle, LanguageToggle } from "@/components/ee/currency-preference"
 import { cn } from "@/lib/utils"
 
 const notificationRows = [
@@ -32,9 +33,19 @@ export function SettingsPanel({
             <Globe className="h-4 w-4 text-primary" /> Preferences · {portalName}
           </h3>
           <dl className="mt-3 space-y-2.5 text-[12.5px]">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface/60 px-3 py-2">
+              <dt className="text-muted">Language</dt>
+              <dd>
+                <LanguageToggle />
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface/60 px-3 py-2">
+              <dt className="text-muted">Currency</dt>
+              <dd>
+                <CurrencyToggle />
+              </dd>
+            </div>
             {[
-              ["Language", "English (EN) / አማርኛ"],
-              ["Currency", "ETB · USD equivalent shown"],
               ["Calendar", `Ethiopian & Gregorian · ${calendarDate}`],
               ["Timezone", "Africa/Addis Ababa (EAT · UTC+3)"],
             ].map(([label, value]) => (

@@ -71,7 +71,9 @@ export async function setAgentAvailability(
   return { userId, lastCheckInAt: existing?.lastCheckInAt ?? null, ...values }
 }
 
-export async function listAvailableAgents(filter: { area?: string; propertyLat?: number; propertyLng?: number } = {}): Promise<AgentDirectoryEntry[]> {
+export async function listAvailableAgents(
+  filter: { area?: string; areas?: string[]; propertyLat?: number; propertyLng?: number } = {},
+): Promise<AgentDirectoryEntry[]> {
   const rows = await db
     .select({
       availability: tables.agentAvailability,
@@ -84,11 +86,22 @@ export async function listAvailableAgents(filter: { area?: string; propertyLat?:
     .where(eq(tables.agentAvailability.status, "available"))
     .limit(100)
 
-  const areaTerm = filter.area?.trim().toLowerCase() ?? ""
+  const terms = [filter.area, ...(filter.areas ?? [])]
+    .map((term) => term?.trim().toLowerCase() ?? "")
+    .filter(Boolean)
   const entries = rows
     .filter((row) => {
-      if (!areaTerm) return true
-      if ((row.availability.areas ?? []).some((area) => area.toLowerCase().includes(areaTerm))) return true
+      if (terms.length === 0) return true
+      if (
+        terms.some((term) =>
+          (row.availability.areas ?? []).some((area) => {
+            const value = area.trim().toLowerCase()
+            return value.includes(term) || term.includes(value)
+          }),
+        )
+      ) {
+        return true
+      }
       const { lat, lng } = row.availability
       if (typeof lat === "number" && typeof lng === "number" && typeof filter.propertyLat === "number" && typeof filter.propertyLng === "number") {
         return distanceMeters({ lat, lng }, { lat: filter.propertyLat, lng: filter.propertyLng }) <= 25_000
@@ -212,7 +225,9 @@ export async function planDispatch(propertyId: string, fallbackAfterMinutes = 10
   const [property] = await db.select().from(tables.properties).where(eq(tables.properties.id, propertyId)).limit(1)
   if (!property) return undefined
   const available = await listAvailableAgents({
-    area: property.location?.subcity ?? property.location?.neighborhood ?? "",
+    areas: [property.location?.subcity, property.location?.neighborhood, property.location?.city].filter(
+      (value): value is string => Boolean(value && value.trim()),
+    ),
     propertyLat: property.lat ?? undefined,
     propertyLng: property.lng ?? undefined,
   })

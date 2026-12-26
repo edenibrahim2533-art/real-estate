@@ -6,6 +6,7 @@ import { Bell, ChevronDown, Heart, Menu, Search, X } from "lucide-react"
 import { Logo } from "@/components/ee/logo"
 import { useMarketplace } from "@/context/marketplace-context"
 import { useTranslation } from "@/i18n-context"
+import { useCurrency } from "@/components/ee/currency-preference"
 
 const navLinks = [
   { href: "/search?purpose=sale", labelKey: "navBuy" },
@@ -22,6 +23,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false)
   const { user } = useMarketplace()
   const { language, setLanguage, t } = useTranslation()
+  const { currency, setCurrency } = useCurrency()
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-cream/95 backdrop-blur-xl">
@@ -58,9 +60,15 @@ export function SiteHeader() {
             {language === "en" ? "EN" : "አማ"}
             <ChevronDown className="h-3.5 w-3.5 text-muted" />
           </button>
-          <span className="hidden h-9 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[12px] font-semibold text-foreground sm:inline-flex">
-            ETB / USD
-          </span>
+          <button
+            aria-label={`Display currency: ${currency}. Switch to ${currency === "ETB" ? "USD" : "ETB"}`}
+            className="hidden h-9 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40 sm:inline-flex"
+            onClick={() => setCurrency(currency === "ETB" ? "USD" : "ETB")}
+            type="button"
+          >
+            {currency}
+            <ChevronDown className="h-3.5 w-3.5 text-muted" />
+          </button>
           <Link aria-label={t("savedProperties")} className="hidden h-9 w-9 place-items-center rounded-lg text-foreground hover:bg-white sm:grid" href="/saved">
             <Heart className="h-[18px] w-[18px]" />
           </Link>

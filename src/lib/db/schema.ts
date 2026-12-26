@@ -558,6 +558,8 @@ export const contracts = pgTable("contracts", {
   reservationEtb: bigint("reservation_etb", { mode: "number" }).notNull().default(0),
   amountDueEtb: bigint("amount_due_etb", { mode: "number" }).notNull(),
   paymentType: text("payment_type").notNull().default("Sale agreement"),
+  kind: text("kind").notNull().default("sale"),
+  meta: jsonb("meta").$type<Record<string, unknown>>(),
   contractDate: text("contract_date").notNull(),
   completionDate: text("completion_date").notNull(),
   commission: jsonb("commission")
@@ -607,4 +609,43 @@ export const callSessions = pgTable("call_sessions", {
   acceptedAt: text("accepted_at"),
   endedAt: text("ended_at"),
   endReason: text("end_reason"),
+})
+
+/** Small key/value store for server-generated secrets and runtime flags (e.g. VAPID keys). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+})
+
+/** Browser push subscriptions (one row per browser/device a user enabled). */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  createdAt: text("created_at").notNull(),
+})
+
+/**
+ * Timed agent dispatch: one row per property assignment request. The top-ranked candidate
+ * is notified first; if they do not accept within `fallback_minutes` the cron escalates to
+ * the next candidate in `candidate_ids` until someone accepts or the list is exhausted.
+ */
+export const dispatchTasks = pgTable("dispatch_tasks", {
+  id: text("id").primaryKey(),
+  propertyId: text("property_id").notNull(),
+  leadId: text("lead_id"),
+  candidateIds: jsonb("candidate_ids").$type<string[]>().notNull().default([]),
+  currentIndex: integer("current_index").notNull().default(0),
+  fallbackMinutes: integer("fallback_minutes").notNull().default(10),
+  status: text("status").notNull().default("pending"),
+  createdBy: text("created_by").notNull(),
+  acceptedBy: text("accepted_by"),
+  nextEscalationAt: text("next_escalation_at"),
+  history: jsonb("history").$type<Array<{ at: string; event: string; agentUserId?: string }>>().notNull().default([]),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
 })

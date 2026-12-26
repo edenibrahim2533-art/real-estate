@@ -48,14 +48,23 @@ export async function createCommissionSplit(
     propertyTitle: string
     salePriceEtb: number
     commissionPercent: number
+    /** Explicit gross pool to distribute; used when the whole price is split (e.g. contract settlement). */
+    grossEtb?: number
     parties?: CommissionParty[]
   },
   actor: UserRecord | null = null,
 ): Promise<CommissionSplit> {
-  if (input.salePriceEtb <= 0 || input.commissionPercent <= 0 || input.commissionPercent > 25) {
+  const grossEtb =
+    input.grossEtb !== undefined
+      ? Math.round(input.grossEtb)
+      : Math.round((input.salePriceEtb * input.commissionPercent) / 100)
+  if (
+    !Number.isFinite(grossEtb) ||
+    grossEtb <= 0 ||
+    (input.grossEtb === undefined && (input.commissionPercent <= 0 || input.commissionPercent > 25))
+  ) {
     throw new Error("Enter a valid sale price and commission rate (0–25%).")
   }
-  const grossEtb = Math.round((input.salePriceEtb * input.commissionPercent) / 100)
   const parties = (input.parties?.length ? input.parties : DEFAULT_COMMISSION_PARTIES).filter((party) => party.percent > 0)
   if (parties.length === 0) throw new Error("At least one party must receive a commission share.")
   const shares = splitAmount(grossEtb, parties)
