@@ -169,7 +169,7 @@ export function UnitInventory({
                     value={form[key]}
                     required={key !== "block"}
                     onChange={(event) => setForm((prev) => ({ ...prev, [key]: event.target.value }))}
-                    className="w-full rounded-xl border border-border bg-white px-2.5 py-1.5 text-xs text-secondary outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs text-secondary outline-none focus:border-primary"
                   />
                 </label>
               ))}

@@ -54,7 +54,7 @@ export function Navbar() {
         <button
           aria-expanded={menuOpen}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
-          className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-white text-secondary transition hover:border-primary/30 hover:text-primary md:hidden"
+          className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-card text-secondary transition hover:border-primary/30 hover:text-primary md:hidden"
           onClick={() => setMenuOpen((open) => !open)}
           type="button"
         >
@@ -63,7 +63,7 @@ export function Navbar() {
       </nav>
 
       {menuOpen && (
-        <div className="border-t border-border bg-white px-5 py-4 shadow-lg md:hidden">
+        <div className="border-t border-border bg-card px-5 py-4 shadow-lg md:hidden">
           <div className="mx-auto grid max-w-7xl gap-1">
             {links.map((link) => (
               <Link className="rounded-xl px-3 py-3 text-sm font-medium text-secondary hover:bg-surface" href={link.href} key={link.href} onClick={() => setMenuOpen(false)}>

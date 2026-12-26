@@ -12,12 +12,12 @@ export function ProjectFloorPlans({ slug }: { slug: string }) {
               <div className="rounded-lg bg-brandsoft p-5 text-primary">Bedroom 1<br />15.0 m²</div>
               <div className="rounded-lg bg-brandsoft p-5 text-primary">Bedroom 2<br />13.2 m²</div>
               <div className="rounded-lg bg-goldsoft p-5 text-golddeep">Balcony<br />7.0 m²</div>
-              <div className="col-span-2 row-span-2 rounded-lg bg-white p-8 text-foreground/80 shadow-card">Living &amp; Dining<br />28.6 m²</div>
+              <div className="col-span-2 row-span-2 rounded-lg bg-card p-8 text-foreground/80 shadow-card">Living &amp; Dining<br />28.6 m²</div>
               <div className="row-span-2 grid gap-2">
-                <div className="rounded-lg bg-white p-4 text-foreground/80 shadow-card">Kitchen<br />9.4 m²</div>
-                <div className="rounded-lg bg-white p-4 text-foreground/80 shadow-card">Bath<br />4.2 m²</div>
+                <div className="rounded-lg bg-card p-4 text-foreground/80 shadow-card">Kitchen<br />9.4 m²</div>
+                <div className="rounded-lg bg-card p-4 text-foreground/80 shadow-card">Bath<br />4.2 m²</div>
               </div>
-              <div className="rounded-lg bg-white p-4 text-foreground/80 shadow-card">Bath<br />4.2 m²</div>
+              <div className="rounded-lg bg-card p-4 text-foreground/80 shadow-card">Bath<br />4.2 m²</div>
             </div>
           </div>
           <div>

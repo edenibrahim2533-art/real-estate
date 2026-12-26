@@ -47,6 +47,7 @@ export function PaymentGatewayPanel() {
     <div className="space-y-4">
       <PanelFrame
         action={data && providers.length > 0 ? <Badge className="normal-case" tone={connected > 0 ? "green" : "gold"}>{connected} of {providers.length} connected</Badge> : undefined}
+        icon={<ShieldCheck className="h-4 w-4" />}
         title="Payment gateway credentials"
       >
         <StateRow loading={loading && !data} error={error} onRetry={reload} />
@@ -65,10 +66,10 @@ export function PaymentGatewayPanel() {
         )}
       </PanelFrame>
 
-      <PanelFrame title="Payment intents">
+      <PanelFrame icon={<Wallet className="h-4 w-4" />} title="Payment intents">
         <StateRow loading={loading && !data} error={error} empty={!loading && intents.length === 0} onRetry={reload} />
         {intents.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[520px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>
@@ -104,10 +105,15 @@ export function PaymentGatewayPanel() {
 
 function VaultStatus({ available, keyEnv }: { available: boolean; keyEnv: string }) {
   return (
-    <div className={cn("flex items-start gap-3 rounded-2xl border border-line px-3.5 py-3", available ? "bg-oksoft" : "bg-goldsoft")}>
+    <div
+      className={cn(
+        "flex items-start gap-3 rounded-3xl border px-4 py-3.5 shadow-soft",
+        available ? "border-ok/25 bg-oksoft/70" : "border-gold/30 bg-goldsoft/70"
+      )}
+    >
       <span
         aria-hidden="true"
-        className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card", available ? "text-ok" : "text-golddeep")}
+        className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-card shadow-soft", available ? "text-ok" : "text-golddeep")}
       >
         {available ? <ShieldCheck className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
       </span>
@@ -203,10 +209,10 @@ function GatewayCard({ provider, vaultReady, onChanged }: { provider: GatewayPro
           : "No credentials saved yet."
 
   return (
-    <article className="flex flex-col rounded-2xl border border-line bg-card p-4">
+    <article className="ee-lift flex flex-col rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brandsoft text-primary">
+          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brandsoft text-primary ring-1 ring-inset ring-primary/10">
             {provider.configured ? <CheckCircle2 className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}
           </span>
           <div className="min-w-0">
@@ -298,7 +304,7 @@ function GatewayCard({ provider, vaultReady, onChanged }: { provider: GatewayPro
           <WebhookEndpoint providerId={provider.id} providerName={provider.name} />
 
           {error && (
-            <p className="rounded-lg bg-dangersoft px-3 py-2 text-[12px] font-medium text-danger" role="alert">
+            <p className="rounded-2xl border border-danger/20 bg-dangersoft/80 px-3.5 py-2.5 text-[12px] font-medium text-danger" role="alert">
               {error}
             </p>
           )}
@@ -310,7 +316,7 @@ function GatewayCard({ provider, vaultReady, onChanged }: { provider: GatewayPro
             </Btn>
             {vaultCount > 0 &&
               (confirmRemoveAll ? (
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-dangersoft px-3 py-1.5 text-[11.5px] font-medium text-danger">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-danger/20 bg-dangersoft/80 px-3.5 py-2 text-[11.5px] font-medium text-danger">
                   Remove all stored credentials?
                   <button className="font-bold underline disabled:opacity-60" disabled={busy !== null} onClick={() => handleRemove()} type="button">
                     Yes, remove
@@ -387,12 +393,12 @@ function WebhookEndpoint({ providerId, providerName }: { providerId: string; pro
   }
 
   return (
-    <div className="rounded-xl border border-line bg-surface/50 p-3">
+    <div className="rounded-2xl border border-line/80 bg-surface/50 p-3.5">
       <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Webhook endpoint</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
         <code className="min-w-0 flex-1 break-all rounded-lg bg-card px-2.5 py-1.5 font-mono text-[11px] text-foreground">{url}</code>
         <button
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-[11.5px] font-semibold text-foreground transition hover:border-primary/40"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line/80 bg-card px-3 text-[11.5px] font-semibold text-foreground shadow-soft transition hover:-translate-y-px hover:border-primary/40"
           onClick={copy}
           type="button"
         >

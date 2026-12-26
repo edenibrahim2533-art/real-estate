@@ -29,13 +29,13 @@ export default function CustomerSettingsPage() {
 
       <AccountProfilePanel />
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card className="p-4">
           <h2 className="font-display text-[15px] font-bold">Quick links</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {quickLinks.map((link) => (
               <Link
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-semibold"
+                className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold"
                 href={link.href}
                 key={link.href}
               >
@@ -52,7 +52,7 @@ export default function CustomerSettingsPage() {
         <p className="min-w-0 flex-1">
           Need to close your account or export your data? Contact support from Messages and we respond within one business day.
         </p>
-        <Link className="inline-flex h-10 items-center rounded-xl border border-line px-4 font-semibold" href="/messages">
+        <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/messages">
           Open messages
         </Link>
       </Card>

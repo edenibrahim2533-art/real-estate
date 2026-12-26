@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils"
 export type Tone = "green" | "gold" | "red" | "grey" | "blue" | "dark"
 
 const toneStyles: Record<Tone, string> = {
-  green: "bg-oksoft text-ok",
-  gold: "bg-goldsoft text-golddeep",
-  red: "bg-dangersoft text-danger",
-  grey: "bg-surface text-muted",
-  blue: "bg-infosoft text-info",
-  dark: "bg-deep text-cream",
+  green: "bg-oksoft text-ok ring-ok/15",
+  gold: "bg-goldsoft text-goldink ring-gold/30",
+  red: "bg-dangersoft text-danger ring-danger/15",
+  grey: "bg-surface text-muted ring-line",
+  blue: "bg-infosoft text-info ring-info/15",
+  dark: "bg-deep text-cream ring-cream/10",
 }
 
 export function Pill({
@@ -26,7 +26,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold leading-5",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ring-1 ring-inset",
         toneStyles[tone],
         className
       )}
@@ -47,7 +47,7 @@ export function Card({
   id?: string
 }) {
   return (
-    <section className={cn("rounded-2xl border border-line bg-card shadow-card", className)} id={id}>
+    <section className={cn("rounded-3xl border border-line/80 bg-card shadow-card", className)} id={id}>
       {children}
     </section>
   )
@@ -73,15 +73,15 @@ export function Panel({
   return (
     <Card className={className} id={id}>
       {(title || action) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3">
-          <h2 className="flex items-center gap-2 font-display text-[15px] font-bold text-foreground">
-            {icon}
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-5 py-4">
+          <h2 className="flex items-center gap-2.5 font-display text-[15px] font-bold tracking-tight text-foreground">
+            {icon && <span className="grid h-8 w-8 place-items-center rounded-xl bg-brandsoft text-primary">{icon}</span>}
             {title}
           </h2>
           {action}
         </header>
       )}
-      <div className={cn("p-4", bodyClassName)}>{children}</div>
+      <div className={cn("p-5", bodyClassName)}>{children}</div>
     </Card>
   )
 }
@@ -100,13 +100,18 @@ export function SectionTitle({
   className?: string
 }) {
   return (
-    <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
-      <div>
+    <div className={cn("flex flex-wrap items-end justify-between gap-4", className)}>
+      <div className="max-w-2xl">
         {eyebrow && (
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-golddeep">{eyebrow}</p>
+          <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-goldink">
+            <span aria-hidden="true" className="h-px w-7 bg-gradient-to-r from-transparent to-gold" />
+            {eyebrow}
+          </p>
         )}
-        <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground sm:text-[28px]">{title}</h2>
-        {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">{subtitle}</p>}
+        <h2 className="mt-2 font-display text-[26px] font-extrabold leading-[1.1] text-foreground sm:text-[32px]">
+          {title}
+        </h2>
+        {subtitle && <p className="mt-2.5 text-sm leading-6 text-muted">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -130,7 +135,7 @@ export function Avatar({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       alt={alt}
-      className={cn("shrink-0 rounded-full object-cover", ring && "ring-2 ring-white/70", className)}
+      className={cn("shrink-0 rounded-full object-cover", ring && "ring-2 ring-card shadow-soft", className)}
       height={size}
       src={src}
       style={{ width: size, height: size }}
@@ -149,15 +154,21 @@ export function IconBox({
   className?: string
 }) {
   const styles: Record<string, string> = {
-    green: "bg-brandsoft text-primary",
-  gold: "bg-goldsoft text-goldink",
-    red: "bg-dangersoft text-danger",
-    grey: "bg-surface text-muted",
-    blue: "bg-infosoft text-info",
-    dark: "bg-deep text-cream",
+    green: "bg-brandsoft text-primary ring-primary/10",
+    gold: "bg-goldsoft text-goldink ring-gold/25",
+    red: "bg-dangersoft text-danger ring-danger/10",
+    grey: "bg-surface text-muted ring-line",
+    blue: "bg-infosoft text-info ring-info/10",
+    dark: "bg-deep text-cream ring-cream/10",
   }
   return (
-    <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", styles[tone], className)}>
+    <span
+      className={cn(
+        "grid h-11 w-11 shrink-0 place-items-center rounded-2xl ring-1 ring-inset",
+        styles[tone],
+        className
+      )}
+    >
       {children}
     </span>
   )
@@ -179,11 +190,16 @@ export function Metric({
   className?: string
 }) {
   return (
-    <div className={cn("flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-card", className)}>
+    <div
+      className={cn(
+        "ee-lift flex items-center gap-3.5 rounded-3xl border border-line/80 bg-card px-5 py-4 shadow-soft",
+        className
+      )}
+    >
       {icon && <IconBox tone={tone}>{icon}</IconBox>}
       <div className="min-w-0">
-        <p className="truncate text-[11px] font-medium text-muted">{label}</p>
-        <p className="font-display text-xl font-extrabold leading-tight text-foreground">{value}</p>
+        <p className="truncate text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+        <p className="tnum font-display text-[23px] font-extrabold leading-tight tracking-tight text-foreground">{value}</p>
         {hint && <p className="text-[11px] font-semibold text-ok">{hint}</p>}
       </div>
     </div>
@@ -279,15 +295,15 @@ export function Field({
 }) {
   return (
     <label className={cn("block", className)}>
-      <span className="mb-1.5 block text-[12px] font-semibold text-foreground">
+      <span className="mb-1.5 block text-[12.5px] font-semibold text-foreground">
         {label}
         {required && <span className="ml-0.5 text-danger">*</span>}
       </span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-muted">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[11.5px] text-muted">{hint}</span>}
     </label>
   )
 }
 
 export const inputClass =
-  "h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
+  "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-sm text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"

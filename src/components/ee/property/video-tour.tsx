@@ -248,7 +248,7 @@ export function VideoTour({ video, title }: { video: PropertyVideo; title: strin
           <div className="mt-2 flex items-center gap-2 text-white">
             <button
               aria-label={playing ? "Pause video" : "Play video"}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/15 transition hover:bg-white/25"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card/15 transition hover:bg-card/25"
               onClick={togglePlay}
               type="button"
             >
@@ -283,7 +283,7 @@ export function VideoTour({ video, title }: { video: PropertyVideo; title: strin
             </label>
             <button
               aria-label={`Playback speed ${speed}x. Change speed`}
-              className="h-9 shrink-0 rounded-xl bg-white/15 px-2.5 text-[11.5px] font-bold tabular-nums transition hover:bg-white/25"
+              className="h-9 shrink-0 rounded-xl bg-card/15 px-2.5 text-[11.5px] font-bold tabular-nums transition hover:bg-card/25"
               onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
               type="button"
             >
@@ -293,7 +293,7 @@ export function VideoTour({ video, title }: { video: PropertyVideo; title: strin
               <span className="sr-only">Video quality</span>
               <select
                 aria-label="Video quality"
-                className="h-9 rounded-xl border-0 bg-white/15 px-2 text-[11.5px] font-semibold text-white outline-none transition hover:bg-white/25"
+                className="h-9 rounded-xl border-0 bg-card/15 px-2 text-[11.5px] font-semibold text-white outline-none transition hover:bg-card/25"
                 onChange={(event) => changeQuality(event.target.value)}
                 value={quality}
               >

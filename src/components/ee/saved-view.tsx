@@ -59,7 +59,7 @@ export function SavedView({ listings = staticListings }: { listings?: Listing[] 
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-3.5 text-[12.5px] font-semibold text-foreground">
+          <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-[12.5px] font-semibold text-foreground">
             <Heart className="h-3.5 w-3.5 fill-danger text-danger" /> {savedListings.length} saved
           </span>
           <Link
@@ -73,7 +73,7 @@ export function SavedView({ listings = staticListings }: { listings?: Listing[] 
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
-          <nav aria-label="Favorite filters" className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl border border-line bg-white p-2 shadow-card">
+          <nav aria-label="Favorite filters" className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl border border-line bg-card p-2 shadow-card">
             {tabs.map((item) => {
               const active = tab === item.key
               return (
@@ -117,7 +117,7 @@ export function SavedView({ listings = staticListings }: { listings?: Listing[] 
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
+            <div className="rounded-2xl border border-dashed border-line bg-card px-6 py-14 text-center">
               <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brandsoft text-primary">
                 <Heart className="h-6 w-6" />
               </span>
@@ -184,7 +184,7 @@ export function SavedView({ listings = staticListings }: { listings?: Listing[] 
                       role="switch"
                       type="button"
                     >
-                      <span className={cn("h-3 w-3 rounded-full bg-white transition-transform", on && "translate-x-4")} />
+                      <span className={cn("h-3 w-3 rounded-full bg-card transition-transform", on && "translate-x-4")} />
                     </button>
                   </li>
                 )

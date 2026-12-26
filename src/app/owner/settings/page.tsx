@@ -23,14 +23,14 @@ export default function OwnerSettingsPage() {
 
       <AccountProfilePanel />
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card className="p-4">
           <h2 className="font-display text-[15px] font-bold">Owner tools</h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-semibold" href="/owner/properties">
+            <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/owner/properties">
               <Building2 className="h-4 w-4" /> Manage properties
             </Link>
-            <Link className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-semibold" href="/owner/security">
+            <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/owner/security">
               <ShieldCheck className="h-4 w-4" /> Security
             </Link>
           </div>
@@ -44,7 +44,7 @@ export default function OwnerSettingsPage() {
           Want to deactivate your owner account? Contact EthioEstate support from Messages so active leases and pending
           payouts are settled first.
         </p>
-        <Link className="inline-flex h-10 items-center rounded-xl border border-line px-4 font-semibold" href="/owner/messages">
+        <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/owner/messages">
           Open messages
         </Link>
       </Card>

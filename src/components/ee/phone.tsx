@@ -39,7 +39,7 @@ export function PhoneHeader({
   right?: ReactNode
 }) {
   return (
-    <div className={dark ? "bg-deep text-cream" : "border-b border-line bg-white text-foreground"}>
+    <div className={dark ? "bg-deep text-cream" : "border-b border-line bg-card text-foreground"}>
       <PhoneStatus dark={dark} />
       <div className="flex items-center gap-2 px-4 pb-3">
         {back && <ChevronLeft aria-hidden="true" className="h-4 w-4" />}
@@ -77,7 +77,7 @@ const navItems = [
 
 export function PhoneNav({ active = "Home" }: { active?: string }) {
   return (
-    <div className="mt-3 grid grid-cols-5 border-t border-line bg-white px-2 py-2">
+    <div className="mt-3 grid grid-cols-5 border-t border-line bg-card px-2 py-2">
       {navItems.map(({ label, icon: Icon }) => (
         <span
           className={`flex flex-col items-center gap-0.5 text-[9px] font-bold ${label === active ? "text-primary" : "text-muted"}`}

@@ -93,7 +93,7 @@ export function AccountProfilePanel() {
   }
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-line bg-card px-3 text-[13px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
+    "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
 
   return (
     <div className="space-y-5">
@@ -111,11 +111,11 @@ export function AccountProfilePanel() {
                 {me.agency && <Pill tone="grey">{me.agency}</Pill>}
               </div>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-semibold">Full name</span>
+                <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Full name</span>
                 <input className={inputCls} maxLength={80} onChange={(event) => setName(event.target.value)} required value={name} />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-semibold">Phone</span>
+                <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Phone</span>
                 <input
                   className={inputCls}
                   inputMode="tel"
@@ -125,14 +125,14 @@ export function AccountProfilePanel() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-semibold">Email</span>
+                <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Email</span>
                 <input className={inputCls} disabled readOnly value={me.email} />
               </label>
               <p className="text-[11.5px] text-muted">
                 Member since {new Date(me.createdAt).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}.
               </p>
               <button
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream transition hover:bg-deep disabled:opacity-60"
+                className="ee-btn ee-btn-primary h-10 px-4 text-[12px] font-bold disabled:opacity-60"
                 disabled={savingProfile}
                 type="submit"
               >
@@ -147,7 +147,7 @@ export function AccountProfilePanel() {
         <Panel icon={<KeyRound className="h-4 w-4 text-primary" />} title="Change password">
           <form className="space-y-3" onSubmit={changePassword}>
             <label className="block">
-              <span className="mb-1 block text-[12px] font-semibold">Current password</span>
+              <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Current password</span>
               <input
                 autoComplete="current-password"
                 className={inputCls}
@@ -158,7 +158,7 @@ export function AccountProfilePanel() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] font-semibold">New password</span>
+              <span className="mb-1.5 block text-[12px] font-semibold text-foreground">New password</span>
               <input
                 autoComplete="new-password"
                 className={inputCls}
@@ -170,7 +170,7 @@ export function AccountProfilePanel() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] font-semibold">Confirm new password</span>
+              <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Confirm new password</span>
               <input
                 autoComplete="new-password"
                 className={inputCls}
@@ -185,7 +185,7 @@ export function AccountProfilePanel() {
               At least 8 characters. Changing your password signs out your other devices; this session stays active.
             </p>
             <button
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-bold text-primary transition hover:bg-brandsoft disabled:opacity-60"
+              className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold text-primary disabled:opacity-60"
               disabled={savingPassword || !currentPassword || newPassword.length < 8}
               type="submit"
             >

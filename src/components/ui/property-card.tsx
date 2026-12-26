@@ -25,7 +25,7 @@ export function PropertyCard({ property }: { property: Property }) {
   const detailHref = `/properties/${property.id}`
 
   return (
-    <article className="group overflow-hidden rounded-[1.4rem] border border-border/80 bg-white transition duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-[0_24px_60px_-32px_rgba(22,51,40,0.28)]">
+    <article className="group overflow-hidden rounded-[1.4rem] border border-border/80 bg-card transition duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-[0_24px_60px_-32px_rgba(22,51,40,0.28)]">
       <div className="relative m-2.5 overflow-hidden rounded-[1.05rem] bg-surface">
         <Link aria-label={`View ${property.title}`} href={detailHref}>
           <img
@@ -36,7 +36,7 @@ export function PropertyCard({ property }: { property: Property }) {
           />
         </Link>
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          <span className="rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-secondary shadow-sm backdrop-blur">
+          <span className="rounded-full bg-card/95 px-3 py-1.5 text-[11px] font-semibold text-secondary shadow-sm backdrop-blur">
             {property.purpose === "sale" ? "For sale" : "For rent"}
           </span>
           {property.cartaVerified && (
@@ -48,7 +48,7 @@ export function PropertyCard({ property }: { property: Property }) {
         <button
           aria-label={saved ? "Remove from saved homes" : "Save home"}
           aria-pressed={saved}
-          className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-secondary shadow-sm backdrop-blur transition hover:scale-105 hover:text-rose-600"
+          className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-card/95 text-secondary shadow-sm backdrop-blur transition hover:scale-105 hover:text-rose-600"
           onClick={() => toggleFavorite(property.id)}
           type="button"
         >

@@ -135,7 +135,7 @@ interface AuditItem {
 }
 
 const fieldClass =
-  "w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+  "w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
 const labelClass = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"
 
 function StatTile({
@@ -150,7 +150,7 @@ function StatTile({
   tint: string
 }) {
   return (
-    <div className="rounded-3xl border border-border bg-white p-4 shadow-sm sm:p-5">
+    <div className="rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <span className={cn("flex h-10 w-10 items-center justify-center rounded-2xl", tint)}>
         <Icon className="h-5 w-5" />
       </span>
@@ -240,7 +240,7 @@ function KycPanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
-      <div className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-6">
+      <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
         <h2 className="text-lg font-bold text-secondary">{t("kycFormTitle")}</h2>
         <p className="mt-1.5 text-xs leading-relaxed text-muted">{t("kycFormDesc")}</p>
 
@@ -302,7 +302,7 @@ function KycPanel({
           <EmptyState text={t("kycStatusNone")} />
         ) : (
           submissions.map((submission) => (
-            <article key={submission.id} className="rounded-3xl border border-border bg-white p-5 shadow-sm">
+            <article key={submission.id} className="rounded-3xl border border-border bg-card p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-bold text-secondary">
                   {idTypeLabel(submission.idType)} · {submission.idNumber}
@@ -550,7 +550,7 @@ export function DashboardClient() {
   if (!user) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 sm:px-6">
-        <div className="rounded-[2rem] border border-border bg-white p-6 text-center shadow-card sm:p-10">
+        <div className="rounded-[2rem] border border-border bg-card p-6 text-center shadow-card sm:p-10">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-primary-soft text-primary">
             <LayoutDashboard className="h-6 w-6" />
           </span>
@@ -637,7 +637,7 @@ export function DashboardClient() {
         <div className="flex items-center gap-2">
           <Link
             href="/search"
-            className="rounded-full border border-border bg-white px-4 py-2 text-xs font-bold text-secondary transition-colors hover:border-primary hover:text-primary"
+            className="rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-secondary transition-colors hover:border-primary hover:text-primary"
           >
             {t("navSearch")}
           </Link>
@@ -647,7 +647,7 @@ export function DashboardClient() {
               logout()
               router.push("/")
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-rose-200 hover:text-rose-600"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-rose-200 hover:text-rose-600"
           >
             <LogOut className="h-3.5 w-3.5" /> {t("signOut")}
           </button>
@@ -667,7 +667,7 @@ export function DashboardClient() {
               "shrink-0 rounded-full px-4 py-2 text-xs font-bold transition-colors",
               tab === tabKey
                 ? "bg-primary text-white shadow-soft"
-                : "border border-border bg-white text-slate-600 hover:border-primary hover:text-primary"
+                : "border border-border bg-card text-slate-600 hover:border-primary hover:text-primary"
             )}
           >
             {t(TAB_LABELS[tabKey] || tabKey)}
@@ -678,7 +678,7 @@ export function DashboardClient() {
       {loadError && (
         <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
           <AlertTriangle className="h-4 w-4" /> {t("errorLoad")}
-          <button type="button" onClick={loadData} className="rounded-full bg-white px-3 py-1 font-bold text-amber-800">
+          <button type="button" onClick={loadData} className="rounded-full bg-card px-3 py-1 font-bold text-amber-800">
             {t("tryAgain")}
           </button>
         </div>
@@ -714,7 +714,7 @@ export function DashboardClient() {
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-              <section className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-6">
+              <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="flex items-center gap-2 text-lg font-bold text-secondary">
                     <Bell className="h-4 w-4 text-primary" /> {t("notificationsTitle")}
@@ -746,7 +746,7 @@ export function DashboardClient() {
                         key={notification.id}
                         className={cn(
                           "rounded-2xl border p-3.5",
-                          notification.read ? "border-border bg-white" : "border-primary/20 bg-primary-soft/50"
+                          notification.read ? "border-border bg-card" : "border-primary/20 bg-primary-soft/50"
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -764,7 +764,7 @@ export function DashboardClient() {
               </section>
 
               <aside className="space-y-4">
-                <section className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-6">
+                <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
                   <h2 className="text-lg font-bold text-secondary">{t("profileTitle")}</h2>
                   <dl className="mt-4 space-y-2.5 text-sm">
                     <div className="flex justify-between gap-3">
@@ -813,7 +813,7 @@ export function DashboardClient() {
                       <Link
                         key={link.href}
                         href={link.href}
-                        className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold transition-colors hover:bg-white/25"
+                        className="rounded-full bg-card/15 px-3 py-1.5 text-xs font-bold transition-colors hover:bg-card/25"
                       >
                         {link.label}
                       </Link>
@@ -866,7 +866,7 @@ export function DashboardClient() {
                   {myListings.map((property) => (
                     <article
                       key={property.id}
-                      className="flex flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-sm"
+                      className="flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
                     >
                       <div className="flex gap-4 p-4">
                         <img
@@ -907,7 +907,7 @@ export function DashboardClient() {
                             <button
                               type="button"
                               onClick={() => confirmAvailability(property)}
-                              className="ml-auto rounded-full bg-white px-2.5 py-1 font-bold text-amber-800"
+                              className="ml-auto rounded-full bg-card px-2.5 py-1 font-bold text-amber-800"
                             >
                               {t("confirmAvailable")}
                             </button>
@@ -954,7 +954,7 @@ export function DashboardClient() {
               <EmptyState text={t("noInquiries")} />
             ) : (
               inquiries.map((inquiry) => (
-                <article key={inquiry.id} className="rounded-3xl border border-border bg-white p-5 shadow-sm">
+                <article key={inquiry.id} className="rounded-3xl border border-border bg-card p-5 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold text-secondary">{inquiry.propertyTitle}</p>
@@ -989,7 +989,7 @@ export function DashboardClient() {
                       <select
                         value={inquiry.status}
                         onChange={(e) => updateInquiry(inquiry.id, e.target.value)}
-                        className="rounded-xl border border-border bg-white px-3 py-1.5 text-xs font-semibold text-secondary outline-none focus:border-primary"
+                        className="rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-secondary outline-none focus:border-primary"
                       >
                         <option value="new">{t("leadsStatusNew")}</option>
                         <option value="contacted">{t("leadsStatusContacted")}</option>
@@ -1014,7 +1014,7 @@ export function DashboardClient() {
               <EmptyState text={t("noAppointments")} />
             ) : (
               appointments.map((appointment) => (
-                <article key={appointment.id} className="rounded-3xl border border-border bg-white p-5 shadow-sm">
+                <article key={appointment.id} className="rounded-3xl border border-border bg-card p-5 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold text-secondary">{appointment.propertyTitle}</p>
@@ -1131,7 +1131,7 @@ export function DashboardClient() {
               ) : (
                 <div className="mt-4 space-y-4">
                   {pendingListings.map((property) => (
-                    <article key={property.id} className="rounded-3xl border border-border bg-white p-5 shadow-sm">
+                    <article key={property.id} className="rounded-3xl border border-border bg-card p-5 shadow-sm">
                       <div className="flex flex-col gap-4 sm:flex-row">
                         <img
                           src={property.images[0]}
@@ -1203,7 +1203,7 @@ export function DashboardClient() {
                   {allListings.map((property) => (
                     <div
                       key={property.id}
-                      className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-white p-3.5 shadow-sm"
+                      className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-sm"
                     >
                       <img src={property.images[0]} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
                       <div className="min-w-0 flex-1">
@@ -1273,7 +1273,7 @@ export function DashboardClient() {
               <EmptyState text={t("noKycSubmissions")} />
             ) : (
               kycSubs.map((submission) => (
-                <article key={submission.id} className="rounded-3xl border border-border bg-white p-5 shadow-sm">
+                <article key={submission.id} className="rounded-3xl border border-border bg-card p-5 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold text-secondary">
@@ -1357,7 +1357,7 @@ export function DashboardClient() {
             ) : auditLogs.length === 0 ? (
               <EmptyState text={t("auditEmpty")} />
             ) : (
-              <div className="overflow-hidden rounded-3xl border border-border bg-white">
+              <div className="overflow-hidden rounded-3xl border border-border bg-card">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[620px] text-left text-sm">
                     <thead className="bg-surface text-xs font-bold uppercase tracking-wide text-muted">

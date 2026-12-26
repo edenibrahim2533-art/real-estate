@@ -73,10 +73,10 @@ export function ReviewsPanel({ mode }: { mode: "customer" | "admin" | "agency" }
   return (
     <div className="space-y-4">
       {mode === "customer" && (
-        <PanelFrame title="Write a review">
+        <PanelFrame icon={<Star className="h-4 w-4" />} title="Write a review">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="review-target">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="review-target">
                 Listing
               </label>
               <select className={inputCls} id="review-target" onChange={(e) => setTargetId(e.target.value)} value={targetId}>
@@ -89,7 +89,7 @@ export function ReviewsPanel({ mode }: { mode: "customer" | "admin" | "agency" }
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="review-rating">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="review-rating">
                 Rating
               </label>
               <select className={inputCls} id="review-rating" onChange={(e) => setRating(Number(e.target.value))} value={rating}>
@@ -109,7 +109,7 @@ export function ReviewsPanel({ mode }: { mode: "customer" | "admin" | "agency" }
             Your review
           </label>
           <textarea
-            className="min-h-[90px] w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] outline-none focus:border-primary"
+            className="min-h-[96px] w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
             id="review-body"
             onChange={(e) => setBody(e.target.value)}
             placeholder="Tell others what the viewing, agent and paperwork were like…"
@@ -123,8 +123,11 @@ export function ReviewsPanel({ mode }: { mode: "customer" | "admin" | "agency" }
           </div>
         </PanelFrame>
       )}
-      {message && <p className="rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
-      <PanelFrame title={mode === "admin" ? "Reviews awaiting moderation" : mode === "customer" ? "My reviews" : "Published reviews"}>
+      {message && <p className="rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
+      <PanelFrame
+        icon={<Star className="h-4 w-4" />}
+        title={mode === "admin" ? "Reviews awaiting moderation" : mode === "customer" ? "My reviews" : "Published reviews"}
+      >
         <StateRow loading={loading && !data} error={error} empty={!loading && reviews.length === 0} onRetry={reload} />
         {reviews.length > 0 && (
           <ul className="divide-y divide-line">
@@ -223,7 +226,7 @@ export function InboxPanel() {
     <>
     <CallCenter center={callCenter} />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
-      <PanelFrame title="Conversations">
+      <PanelFrame icon={<MessageSquare className="h-4 w-4" />} title="Conversations">
         <StateRow loading={listLoading && !listData} error={listError} empty={!listLoading && conversations.length === 0} onRetry={reload} />
         <ul className="space-y-1">
           {conversations.map((conversation) => (
@@ -232,8 +235,8 @@ export function InboxPanel() {
                 aria-current={conversation.id === activeId ? "true" : undefined}
                 className={
                   conversation.id === activeId
-                    ? "w-full rounded-xl border border-primary/40 bg-brandsoft/60 px-3 py-2 text-left"
-                    : "w-full rounded-xl border border-transparent px-3 py-2 text-left hover:bg-surface"
+                    ? "w-full rounded-2xl border border-primary/40 bg-brandsoft/70 px-3.5 py-2.5 text-left shadow-soft"
+                    : "w-full rounded-2xl border border-transparent px-3.5 py-2.5 text-left transition hover:bg-surface"
                 }
                 onClick={() => setActiveId(conversation.id)}
                 type="button"
@@ -247,6 +250,7 @@ export function InboxPanel() {
       </PanelFrame>
 
       <PanelFrame
+        icon={<MessageSquare className="h-4 w-4" />}
         title={active ? `${(active.propertyTitle ?? active.subject) || "Conversation"}` : "Select a conversation"}
         action={
           <div className="flex flex-wrap items-center gap-1.5">
@@ -283,9 +287,9 @@ export function InboxPanel() {
             <p className="text-[11.5px] text-muted">
               You are chatting as {active.aliasA} with {active.aliasB}. Phone numbers and emails are hidden.
             </p>
-            <div className="mt-3 max-h-[360px] space-y-2 overflow-y-auto rounded-xl bg-surface/50 p-3">
+            <div className="ee-scroll mt-3 max-h-[380px] space-y-2.5 overflow-y-auto rounded-2xl border border-line/70 bg-surface/50 p-3.5">
               {(thread?.messages ?? []).map((item) => (
-                <div className="rounded-xl bg-card px-3 py-2 text-[12.5px] shadow-sm" key={item.id}>
+                <div className="rounded-2xl rounded-tl-md border border-line/60 bg-card px-3.5 py-2.5 text-[12.5px] shadow-soft" key={item.id}>
                   <p className="text-[10.5px] uppercase tracking-wide text-muted">{dateLabel(item.createdAt)}</p>
                   <p className="mt-0.5 leading-5">{item.body}</p>
                 </div>
@@ -312,7 +316,7 @@ export function InboxPanel() {
                 <Send className="h-4 w-4" /> Send
               </Btn>
             </div>
-            {message && <p className="mt-2 rounded-lg bg-dangersoft px-3 py-2 text-[12px] text-danger">{message}</p>}
+            {message && <p className="mt-2 rounded-2xl border border-danger/20 bg-dangersoft/80 px-3.5 py-2.5 text-[12px] font-medium text-danger">{message}</p>}
           </>
         )}
       </PanelFrame>

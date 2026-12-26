@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ArrowLeft, MailCheck } from "lucide-react"
 
 const fieldClass =
-  "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[13.5px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
+  "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13.5px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("")
@@ -41,7 +41,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-white p-5 shadow-lift sm:p-7">
+    <div className="rounded-3xl border border-line bg-card p-5 shadow-lift sm:p-7">
       <h1 className="font-display text-[26px] font-extrabold leading-tight">Reset your password</h1>
       <p className="mt-1.5 text-[13.5px] text-muted">
         Enter the email on your account and we&apos;ll send a secure link that expires in 30 minutes.
@@ -54,7 +54,7 @@ export function ForgotPasswordForm() {
           </p>
           <p className="mt-1.5 text-[12.5px] leading-6 text-foreground/80">{sent.message}</p>
           {sent.devResetUrl && (
-            <p className="mt-3 rounded-lg bg-white px-3 py-2 text-[12px] leading-5 text-muted">
+            <p className="mt-3 rounded-lg bg-card px-3 py-2 text-[12px] leading-5 text-muted">
               Development preview (no email provider configured):{" "}
               <Link className="font-semibold text-primary underline" href={sent.devResetUrl}>
                 open your reset link

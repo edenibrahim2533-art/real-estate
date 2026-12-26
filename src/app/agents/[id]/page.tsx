@@ -43,7 +43,7 @@ export default async function AgentProfilePage({ params }: { params: Promise<{ i
           <ArrowLeft className="h-4 w-4" /> All agents
         </Link>
 
-        <section className="mt-4 rounded-3xl border border-line bg-white p-5 shadow-card sm:p-8">
+        <section className="mt-4 rounded-3xl border border-line bg-card p-5 shadow-card sm:p-8">
           <div className="flex flex-wrap items-start gap-5">
             <Avatar alt={agent.name} size={96} src={agent.avatar} ring={false} />
             <div className="min-w-[220px] flex-1">
@@ -105,7 +105,7 @@ export default async function AgentProfilePage({ params }: { params: Promise<{ i
                 {agent.listings.map((property) => (
                   <li key={property.id}>
                     <Link
-                      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift"
+                      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-lift"
                       href={`/properties/${property.slug ?? property.id}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}

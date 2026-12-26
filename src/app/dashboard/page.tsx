@@ -106,7 +106,7 @@ export default function DashboardPage() {
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {workspaces.map(({ title, desc, href, icon: Icon, tone, tag }) => (
             <Link
-              className="group flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
+              className="group flex flex-col rounded-2xl border border-line bg-card p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
               href={href}
               key={title}
             >
@@ -123,7 +123,7 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-5 shadow-card">
+        <div className="mt-8 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-card p-5 shadow-card">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-brandsoft text-primary">
             <LayoutDashboard className="h-5 w-5" />
           </span>

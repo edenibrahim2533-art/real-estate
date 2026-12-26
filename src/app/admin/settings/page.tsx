@@ -37,7 +37,7 @@ export default function AdminSettingsPage() {
         title="System Settings"
       />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Panel action={<Pill tone="green">Production</Pill>} icon={<Globe className="h-4 w-4 text-primary" />} title="Platform Configuration">
           <dl className="space-y-2.5 text-[12.5px]">
             {system.map(([label, value]) => (
@@ -78,7 +78,7 @@ export default function AdminSettingsPage() {
               <p className="font-display text-[14px] font-bold">Security, roles &amp; audit log</p>
               <p className="text-[12px] text-muted">RBAC, MFA and the privileged action log have their own page.</p>
             </div>
-            <Link className="inline-flex h-10 items-center rounded-xl border border-line px-3.5 text-[12px] font-semibold hover:border-primary/40" href="/admin/security">
+            <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/admin/security">
               Open security
             </Link>
           </Card>
