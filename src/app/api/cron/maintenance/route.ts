@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server"
-import { flagStaleListings, pruneExpiredSessions } from "@/lib/data-store"
+import { escalateUnansweredLeads, expireStaleListings, flagStaleListings, pruneExpiredSessions } from "@/lib/data-store"
 import { runLeaseReminders } from "@/lib/rental-store"
 import { expireReservations } from "@/lib/finance-store"
 import { expireBoosts } from "@/lib/monetisation-store"
 
 /**
- * Scheduled housekeeping: proof-of-life flags, lease payment reminders,
- * reservation hold expiry, boost expiry and session pruning.
+ * Scheduled housekeeping: 14-day proof-of-life flags, 30-day freshness expiry,
+ * lease payment reminders, reservation hold expiry, boost expiry, agent lead
+ * fallback after the 24h contact SLA, and session pruning.
  * Protected by CRON_SECRET when configured (Vercel Cron sends it as a Bearer token).
  */
 export async function GET(request: Request) {
@@ -17,8 +18,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
   }
-  const [stale, reminders, reservations, boosts] = await Promise.all([
+  const [stale, expiredListings, fallbacks, reminders, reservations, boosts] = await Promise.all([
     flagStaleListings(),
+    expireStaleListings(),
+    escalateUnansweredLeads(),
     runLeaseReminders(),
     expireReservations(),
     expireBoosts(),
@@ -28,6 +31,8 @@ export async function GET(request: Request) {
     ok: true,
     ranAt: new Date().toISOString(),
     staleListings: stale.flagged,
+    expiredListings: expiredListings.expired,
+    escalatedLeads: fallbacks.escalated,
     leaseReminders: reminders,
     expiredReservations: reservations,
     expiredBoosts: boosts,

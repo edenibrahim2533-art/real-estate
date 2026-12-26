@@ -10,7 +10,7 @@
 
 | Requirement | Outcome |
 | --- | --- |
-| Unified backend for web/Android/iOS | Single Next.js API + Neon Postgres (40 tables). |
+| Unified backend for web/Android/iOS | Single Next.js API + Neon Postgres (41 tables). |
 | Password reset | Token-based reset (`/forgot-password`, `/reset-password`, `/api/auth/password/*`), SHA-256-at-rest tokens, 30-min expiry, session revocation. |
 | MFA | TOTP authenticator enrolment/verification/disable + 8 recovery codes; login MFA challenge; Settings panel UI. |
 | Immutable audit | Hash-chained `audit_logs` with advisory-locked appends and live verification on `GET /api/audit`. |
@@ -47,15 +47,15 @@
 | --- | --- |
 | Price-per-m² valuation & rental-yield analytics | Computed from live listings: price/m², comparable median, ±10% estimate range, position vs market, gross/net yield, sub-city market summary; wired tenant/owner intelligence screens. |
 | Post-lease tenant portal incl. maintenance | Out of scope — removed earlier at client instruction. |
-| Testing & handover | 63 Vitest unit tests across 9 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), GitHub Actions CI (typecheck + tests + build), live two-session browser verification of calls, and the documentation pack below. |
+| Testing & handover | 71 Vitest unit tests across 10 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), GitHub Actions CI (typecheck + tests + build), live two-session browser verification of calls, live portal/project page verification, and the documentation pack below. |
 
 ## 2. Documentation pack
 
 | Document | Contents |
 | --- | --- |
 | `ARCHITECTURE.md` | System context, layers, auth/RBAC, domain modules, client architecture, env vars, quality gates. |
-| `API_DOCUMENTATION.md` | All 72 route handlers grouped by domain with auth and payload notes. |
-| `DATABASE_SCHEMA.md` | 40 tables, key columns, maintenance commands. |
+| `API_DOCUMENTATION.md` | All 76 route handlers grouped by domain with auth and payload notes. |
+| `DATABASE_SCHEMA.md` | 41 tables, key columns, maintenance commands. |
 | `RUN_PROJECT.md` | Local setup, seeding, demo accounts, mobile, cron, troubleshooting. |
 | `DEPLOYMENT_GUIDE.md` | Pre-deploy checklist, deploy, post-deploy verification, cron, payments go-live, rollback. |
 | `SECURITY_REPORT.md` | Implemented controls, verification, residual risks. |
@@ -66,7 +66,7 @@
 ## 3. Validation summary
 
 - `pnpm typecheck` — pass.
-- `pnpm test` — 63/63 unit tests pass across 9 files (includes media validation, EN/AM locale
+- `pnpm test` — 71/71 unit tests pass across 10 files (includes media validation, EN/AM locale, project math,
   parity, contract math and the new call helpers).
 - Calls API smoke (`node scripts/smoke-calls.mjs`) — 30/30 pass: start, masked aliases, busy
   guard, third-user 404, offer/answer/candidate authorisation and sanitisation, decline, caller

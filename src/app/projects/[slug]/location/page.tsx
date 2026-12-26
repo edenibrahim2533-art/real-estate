@@ -1,21 +1,23 @@
-import type { Metadata } from "next"
-import { ProjectLocation } from "@/components/ee/project/project-location"
-import { projects } from "@/lib/ee-data"
+import { notFound } from "next/navigation"
+import { LiveProjectLocation } from "@/components/ee/project/live-project"
+import { loadProjectPage } from "@/lib/project-pages"
 
 type Params = Promise<{ slug: string }>
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { slug } = await params
-  const project = projects.find((item) => item.slug === slug) ?? projects[0]
-  return {
-    title: `Location — ${project.name} | EthioEstate`,
-    description: `Site location, showroom hours and neighborhood highlights for ${project.name}.`,
-  }
-}
-
 export default async function ProjectLocationPage({ params }: { params: Params }) {
   const { slug } = await params
-  const project = projects.find((item) => item.slug === slug) ?? projects[0]
+  const data = await loadProjectPage(slug)
+  if (!data) notFound()
 
-  return <ProjectLocation project={project} />
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="font-display text-[26px] font-extrabold text-foreground">Location</h1>
+        <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
+          Where {data.project.name} is being built, as registered by the developer.
+        </p>
+      </div>
+      <LiveProjectLocation location={data.project.location} name={data.project.name} />
+    </div>
+  )
 }

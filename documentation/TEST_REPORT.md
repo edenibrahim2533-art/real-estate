@@ -14,6 +14,57 @@ and removal of the out-of-scope tenant maintenance module.
 
 ---
 
+## 0. Closing pass — live portals, off-plan pages, negotiation & freshness (26 Dec 2026)
+
+**Commands**
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors) |
+| Unit tests | `pnpm test` | **Pass** — 10 files, 71 tests (incl. new `tests/project-math.test.ts`: progress averaging, instalment plan, input validation) |
+| Migration | `pnpm db:migrate` | **Pass** — 41 tables; additive columns `offers.counter_amount_etb`, `offers.updated_at`, `leads.agent_user_id`, `leads.referral_code`; new `project_milestones` table |
+| Seed | `pnpm db:seed` | **Pass** — 18 construction milestones seeded; 3 pre-existing projects got public slugs (`entoto-green-villas`, `sheba-heights-residences`, `kazanchis-business-suites`) |
+| Production build | `pnpm build` | **Not re-run in this pass** — a build overwrites `.next` and interrupts the preview dev server; CI runs typecheck + test + build. |
+
+**Route smoke (dev server + role session cookies, all 200)**
+
+| Surface | Routes checked |
+| --- | --- |
+| Public projects | `/projects`, `/projects/<slug>` (overview, units, progress, floor-plans, location, developer), unknown slug → 404 |
+| Owner | `/owner`, `/owner/properties`, `/owner/add-property`, `/owner/agents`, `/owner/approvals`, `/owner/finance` + `offers`, `payments`, `payouts`, `reservations`, `transactions`, `/owner/security`, `/owner/verification`, `/owner/properties/[id]`, `.../edit` |
+| Agent / agency | `/agent` + `applications`, `approvals`, `collaborations`, `finance`, `leads`, `offers`, `properties`, `viewings`, `/agent/properties/[id]`; `/agency`, `/agency/agents`, `/agency/leads`, `/agency/properties` |
+| Admin | `/admin` + `listings`, `moderation`, `approvals`, `offers`, `appointments`, `leads`, `notifications`, `security`, `owners`, `agents`, `developers`, `customers`, `agencies` |
+| Customer / tenant | `/customer` + `favorites`, `leads`, `notifications`, `offers`, `transactions`, `viewings`; `/tenant` |
+
+**Behavioural API checks (curl)**
+
+| Flow | Expected | Observed |
+| --- | --- | --- |
+| Buyer submits offer (`POST /api/offers`) | 201 | **201** |
+| Buyer tries to accept own submitted offer | 403 | **403** |
+| Owner counters (`PATCH /api/offers/[id] {action:"counter", counterAmountEtb}`) | 200, status `countered`, counter stored | **200** `countered 19500000` |
+| Owner tries to accept a countered offer | 403 (buyer's decision) | **403** |
+| Buyer accepts counter | 200, status `accepted` | **200** |
+| Any further action on a closed offer | 409 | **409** |
+| Buyer `POST /api/projects/pr-1/milestones` | 403 | **403** |
+| Developer creates → completes → deletes a milestone | 201 → 200 (`completed`, `completedAt` set) → 200 | **Pass** |
+| `GET /api/admin/users?role=agent` as admin / buyer | 200 / 403 | **200 / 403** |
+| `POST /api/leads` with `agentUserId: u-agent` + `referralCode` | 201, attribution stored | **201** (`agent=u-agent`, `ref=AGENT-REF-01`), deleted afterwards |
+| `POST /api/leads` with non-agent `agentUserId` | 400 | **400** "Choose a valid agent for attribution." |
+
+**Browser evidence (`agent-browser`, 1280×900, light)**
+
+| Page | Observed |
+| --- | --- |
+| `/projects` | Three DB-backed project cards with live progress (41% / 43% / 40%), unit counts, developer name, price from. |
+| `/projects/sheba-heights-residences/progress` | 43% overall bar, seeded milestone timeline (2 of 6 completed), instalment calculator with price 18,500,000. |
+| `/owner/finance/offers` (owner session) | Accepted offer row with counter amount ETB 19,500,000, status badges, stat tiles. |
+| `/owner/properties` (owner session) | 21 live listings, 19 published, 2 pending review, freshness badges, Confirm available / Edit / Details / View live actions. |
+
+Note: the demo seed rows created before this pass keep their original 90-day `proofOfLifeDueAt`; new listings and confirmations use the 14-day window, and the 30-day expiry keys off `lastVerifiedAt`.
+
+---
+
 ## 1. Static checks
 
 | Check | Command | Result |

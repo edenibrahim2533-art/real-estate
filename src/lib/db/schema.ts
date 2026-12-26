@@ -92,6 +92,19 @@ export const projects = pgTable("projects", {
   createdAt: text("created_at").notNull(),
 })
 
+export const projectMilestones = pgTable("project_milestones", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  status: text("status").notNull().default("planned"),
+  plannedDate: text("planned_date"),
+  completedAt: text("completed_at"),
+  progressPercent: integer("progress_percent").notNull().default(0),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+})
+
 export const units = pgTable("units", {
   id: text("id").primaryKey(),
   projectId: text("project_id").notNull(),
@@ -185,6 +198,8 @@ export const offers = pgTable("offers", {
   financing: text("financing").notNull(),
   message: text("message").notNull(),
   status: text("status").notNull().default("submitted"),
+  counterAmountEtb: bigint("counter_amount_etb", { mode: "number" }),
+  updatedAt: text("updated_at"),
   createdAt: text("created_at").notNull(),
 })
 
@@ -208,6 +223,8 @@ export const leads = pgTable("leads", {
   propertyId: text("property_id"),
   propertyTitle: text("property_title"),
   ownerId: text("owner_id").notNull(),
+  agentUserId: text("agent_user_id"),
+  referralCode: text("referral_code"),
   valueEtb: bigint("value_etb", { mode: "number" }),
   notes: text("notes").notNull().default(""),
   createdAt: text("created_at").notNull(),

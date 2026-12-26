@@ -110,5 +110,18 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | --- | --- | --- | --- |
 | GET | `/reports` | admin/agent/owner/developer | JSON summary + pipeline by stage. `?format=csv&dataset=listings|leads|leases` for exports. |
 | GET/POST | `/cron/proof-of-life` | CRON_SECRET/admin | Flag stale listings, release expired unit holds, prune sessions. |
-| GET | `/cron/maintenance` | CRON_SECRET | Proof-of-life flags, lease reminders/overdue, reservation expiry, boost expiry, session pruning. |
+| GET | `/cron/maintenance` | CRON_SECRET | 14-day proof-of-life flags, 30-day freshness expiry (`expireStaleListings`), 24h lead auto-fallback (`escalateUnansweredLeads`), lease reminders/overdue, reservation expiry, boost expiry, session pruning. |
 | GET | `/mobile/apple-app-site-association`, `/mobile/assetlinks` | – | Deep-link well-known files (also rewritten under `/.well-known/`). |
+
+## Closing-pass additions (26 Dec 2026)
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| PATCH | `/offers/[id]` | offer owner or listing side | `{action}`: `withdraw` (buyer, submitted/countered), `counter` (listing side, submitted; requires `counterAmountEtb` 10,000–100,000,000,000), `accept`/`decline` (listing side on submitted, buyer on countered). Closed offers → 409; wrong side → 403. Notifies the counterparty and writes an audit entry. |
+| GET | `/admin/users` | admin | Directory of accounts (`?role=buyer|owner|agent|developer|admin|all`, `?q=`). Never returns password hashes or MFA secrets; includes `mfaEnabled` and role counts. |
+| GET/POST | `/projects/[id]/milestones` | GET public; POST project developer or admin | Construction milestones: `{title, description?, status: planned|in_progress|completed, plannedDate?, progressPercent?, sortOrder?}`. |
+| PATCH/DELETE | `/projects/[id]/milestones/[milestoneId]` | project developer or admin | Update title/description/status/plannedDate/progressPercent/sortOrder or delete. Completing a milestone sets `completedAt` and 100%. |
+| POST | `/leads` (extended) | owner/agent/developer/admin | Accepts optional `agentUserId` (must be an agent account) and `referralCode` for lead attribution. |
+| PATCH | `/leads/[id]` (extended) | lead owner or admin | Accepts `agentUserId` (`null` clears) to assign or release a lead; validated to an agent account. |
+
+`GET /api/projects` now returns rows whose `slug` is backfilled (previously `null` for seeded projects), and the public project pages read `projects`, `units`, `project_milestones` and the developer account directly on the server.

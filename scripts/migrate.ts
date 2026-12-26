@@ -388,6 +388,25 @@ const statements: string[] = [
   `CREATE INDEX IF NOT EXISTS call_sessions_caller_idx ON call_sessions (caller_id, status)`,
   `CREATE INDEX IF NOT EXISTS call_sessions_callee_idx ON call_sessions (callee_id, status)`,
   `CREATE INDEX IF NOT EXISTS call_sessions_conversation_idx ON call_sessions (conversation_id, created_at)`,
+  /* ------------------------- Offer negotiation + attribution ------------------------- */
+  `ALTER TABLE offers ADD COLUMN IF NOT EXISTS counter_amount_etb bigint`,
+  `ALTER TABLE offers ADD COLUMN IF NOT EXISTS updated_at text`,
+  `ALTER TABLE leads ADD COLUMN IF NOT EXISTS agent_user_id text`,
+  `ALTER TABLE leads ADD COLUMN IF NOT EXISTS referral_code text`,
+  /* --------------------------- Off-plan construction tracking ------------------------- */
+  `CREATE TABLE IF NOT EXISTS project_milestones (
+    id text PRIMARY KEY,
+    project_id text NOT NULL,
+    title text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'planned',
+    planned_date text,
+    completed_at text,
+    progress_percent integer NOT NULL DEFAULT 0,
+    sort_order integer NOT NULL DEFAULT 0,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS project_milestones_project_idx ON project_milestones (project_id, sort_order)`,
 ]
 
 async function main() {

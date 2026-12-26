@@ -1,21 +1,23 @@
-import type { Metadata } from "next"
-import { ProjectDeveloper } from "@/components/ee/project/project-developer"
-import { projects } from "@/lib/ee-data"
+import { notFound } from "next/navigation"
+import { LiveProjectDeveloper } from "@/components/ee/project/live-project"
+import { loadProjectPage } from "@/lib/project-pages"
 
 type Params = Promise<{ slug: string }>
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { slug } = await params
-  const project = projects.find((item) => item.slug === slug) ?? projects[0]
-  return {
-    title: `Developer — ${project.name} | EthioEstate`,
-    description: `${project.developer} verification and developer profile for ${project.name}.`,
-  }
-}
-
 export default async function ProjectDeveloperPage({ params }: { params: Params }) {
   const { slug } = await params
-  const project = projects.find((item) => item.slug === slug) ?? projects[0]
+  const data = await loadProjectPage(slug)
+  if (!data) notFound()
 
-  return <ProjectDeveloper project={project} />
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="font-display text-[26px] font-extrabold text-foreground">Developer</h1>
+        <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
+          The registered developer behind {data.project.name}.
+        </p>
+      </div>
+      <LiveProjectDeveloper data={data} />
+    </div>
+  )
 }

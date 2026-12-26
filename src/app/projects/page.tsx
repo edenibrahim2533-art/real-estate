@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { ProjectsIndex } from "@/components/ee/projects-index"
+import { listProjectCards } from "@/lib/project-pages"
 
 export const metadata: Metadata = {
   title: "Off-plan projects & new developments in Ethiopia | EthioEstate",
@@ -7,6 +8,7 @@ export const metadata: Metadata = {
     "Explore verified off-plan developments across Addis Ababa with flexible payment plans, construction tracking and registered developers.",
 }
 
-export default function ProjectsPage() {
-  return <ProjectsIndex />
+export default async function ProjectsPage() {
+  const projects = await listProjectCards()
+  return <ProjectsIndex projects={projects} />
 }

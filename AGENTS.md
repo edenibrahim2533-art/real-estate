@@ -20,10 +20,10 @@ for continuing the build. For the requirement-level status against the client do
 - Next.js 15.5 App Router, React 19, TypeScript (`strict: false`), Tailwind CSS 3.4,
   shadcn/Radix primitives in `src/components/ui`, `lucide-react` icons, `sonner` toasts,
   `react-hook-form` + `zod` for forms, `maplibre-gl`, `three`, `recharts`, `embla-carousel-react`.
-- Backend: Neon Postgres accessed through Drizzle ORM (`src/lib/db/schema.ts`, `src/lib/db/index.ts`, 40 tables).
+- Backend: Neon Postgres accessed through Drizzle ORM (`src/lib/db/schema.ts`, `src/lib/db/index.ts`, 41 tables).
   Idempotent DDL lives in `scripts/migrate.ts` (`pnpm db:migrate`); demo data in `pnpm db:seed` +
   `pnpm db:seed:modules`; `pnpm db:rechain-audit` recomputes the audit hash chain after manual edits.
-- Tests: Vitest (`pnpm test`, `tests/*.test.ts` — 9 files, 63 tests), CI in `.github/workflows/ci.yml` (typecheck + test + build). Calls API smoke: `node scripts/smoke-calls.mjs` against a running server.
+- Tests: Vitest (`pnpm test`, `tests/*.test.ts` — 10 files, 71 tests), CI in `.github/workflows/ci.yml` (typecheck + test + build). Calls API smoke: `node scripts/smoke-calls.mjs` against a running server.
 - Mobile: Capacitor 9 shells in `android/` and `ios/` load the hosted web app
   (`capacitor.config.ts`, `CAPACITOR_SERVER_URL`). See `documentation/MOBILE_APPS.md`. `/mobile` is
   a UI showcase of the phone screens.
@@ -42,7 +42,7 @@ for continuing the build. For the requirement-level status against the client do
 | `src/app/api/**` | Route handlers (72): auth (+ MFA, password reset), properties, inquiries, appointments, favorites, kyc, offers, contracts, projects, units, leads, agents (applications/assignments/directory/availability/checkins/dispatch/performance), collaborations, notifications, audit, leases (+payments), reservations, wallet, commissions, subscriptions, boosts, credits, badges, reviews, conversations, calls (+`[id]` signalling), valuation, reports, uploads, payments (+webhook, credentials), cron, mobile well-known files. |
 | `src/lib/data-store.ts` | Core Postgres store: users, sessions, properties, projects, units, inquiries, appointments, notifications, KYC, hash-chained audit, offers, leads, agents, collaborations. |
 | `src/lib/{rental,agent-ops,finance,monetisation,reviews,chat}-store.ts`, `payments.ts`, `payment-credentials.ts`, `payment-providers.ts`, `valuation.ts`, `storage.ts`, `security-store.ts` | Domain stores for the phase 2/3 modules. Pure helpers: `*-math.ts`, `rental-schedule.ts`, `agent-score.ts`, `listing-fingerprint.ts`, `mfa.ts`, `audit-chain.ts`, `rate-limit.ts`. |
-| `src/lib/db/` | Drizzle client and schema (40 tables). |
+| `src/lib/db/` | Drizzle client and schema (41 tables, incl. `project_milestones`). |
 | `src/lib/call-store.ts`, `src/lib/call-math.ts` | Masked WebRTC call signalling in `call_sessions`: start (one live call per conversation), row-locked offer/answer/ICE updates, decline/end, lazy 45 s ring expiry and stale-active cleanup, masked-alias views + notifications + audit. Pure helpers (sanitisers, expiry, duration) live in `call-math.ts`. |
 | `src/lib/catalogue.ts` | Public catalogue helpers that read published rows from the API store. |
 | `src/lib/password.ts`, `mfa.ts`, `session-cookie.ts`, `auth.ts`, `api-helpers.ts`, `rate-limit.ts` | Auth primitives, TOTP, cookie handling, layout guards, per-handler `requireApiUser`, rate limiting. |

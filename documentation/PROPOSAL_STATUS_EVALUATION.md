@@ -2,7 +2,7 @@
 
 **Source document:** `Real_Estate_Proposal_Carlito` — "Real Estate Marketplace · Complete Software Development Proposal & System Requirements" (Nov 2026, 7 pages, baseline quotation retained, expanded-scope pricing TBD).
 **Evaluation date:** 26 Dec 2026
-**Evaluated against:** current `main`/`v0/phase-1-completion` tree — 124 page routes, 72 API routes, 40 tables (`src/lib/db/schema.ts`), 9 Vitest files / 63 tests, `documentation/PROJECT_STATUS.md`, `documentation/TEST_REPORT.md`.
+**Evaluated against:** current `main`/`v0/phase-1-completion` tree — originally 124 page routes, 72 API routes, 40 tables (`src/lib/db/schema.ts`), 9 Vitest files / 63 tests; **re-scored after the closing pass (see §14) against 126 page routes, 76 API routes, 41 tables and 10 Vitest files / 71 tests**, `documentation/PROJECT_STATUS.md`, `documentation/TEST_REPORT.md`.
 
 **Legend**
 
@@ -20,30 +20,32 @@
 
 | Section | ✅ | 🟡 | ❌ | ⛔ | ⚪ | Total |
 | --- | --- | --- | --- | --- | --- | --- |
-| Overview — "The solution includes" | 3 | 5 | 0 | 0 | 0 | 8 |
-| Objectives | 2 | 2 | 0 | 0 | 0 | 4 |
-| Functional scope 01–06 | 18 | 9 | 2 | 1 | 1 | 31 |
-| Deliverables & acceptance | 12 | 8 | 1 | 1 | 1 | 23 |
-| Phase 1 | 19 | 13 | 3 | 0 | 0 | 35 |
-| Phase 2 | 25 | 7 | 3 | 1 | 1 | 37 |
+| Overview — "The solution includes" | 5 | 3 | 0 | 0 | 0 | 8 |
+| Objectives | 3 | 1 | 0 | 0 | 0 | 4 |
+| Functional scope 01–06 | 22 | 5 | 2 | 1 | 1 | 31 |
+| Deliverables & acceptance | 15 | 5 | 1 | 1 | 1 | 23 |
+| Phase 1 | 29 | 5 | 1 | 0 | 0 | 35 |
+| Phase 2 | 27 | 5 | 3 | 1 | 1 | 37 |
 | Phase 3 | 2 | 3 | 1 | 0 | 1 | 7 |
 | Roadmap & acceptance gates | 1 | 4 | 0 | 0 | 0 | 5 |
 | Commercial terms | 0 | 1 | 0 | 0 | 4 | 5 |
-| **Total (155 line items)** | **82 (53%)** | **52 (34%)** | **10 (6%)** | **3 (2%)** | **8 (5%)** | **155** |
+| **Total (155 line items)** | **104 (67%)** | **32 (21%)** | **8 (5%)** | **3 (2%)** | **8 (5%)** | **155** |
+
+> Scoreboard re-scored in §14 after the 26 Dec 2026 closing pass; the per-item tables in §2–§10 keep the original wording and §14 lists every re-statused line.
 
 **Portal page reality check (page routes that read live data vs. static fixtures):**
 
 | Portal | Live | Fixture |
 | --- | --- | --- |
-| `/owner` | 4 | 15 |
-| `/admin` | 9 | 14 |
-| `/agent` | 12 | 9 |
-| `/agency` | 8 | 4 |
-| `/customer` | 5 | 7 |
-| `/tenant` | 5 | 1 |
-| **Total portal routes (93)** | **43** | **50** |
+| `/owner` | 19 | 0 |
+| `/admin` | 23 | 0 |
+| `/agent` | 21 | 0 |
+| `/agency` | 12 | 0 |
+| `/customer` | 12 | 0 |
+| `/tenant` | 6 | 0 |
+| **Total portal routes (93)** | **93** | **0** |
 
-The live dashboard at `/dashboard/workspace` is the real work surface (listings, moderation, KYC review, inquiries, appointments, projects + unit inventory, agent network, leads, contracts, rental, offers, notifications); much of the role portal chrome still renders demo fixtures.
+The live dashboard at `/dashboard/workspace` remains the consolidated work surface (listings, moderation, KYC review, inquiries, appointments, projects + unit inventory, agent network, leads, contracts, rental, offers, notifications); every role portal page now reads the same Postgres-backed APIs through the shared live panels in `src/components/live/portal-panels.tsx` and `src/components/live/account-panels.tsx`.
 
 ---
 
@@ -336,3 +338,74 @@ The live dashboard at `/dashboard/workspace` is the real work surface (listings,
 Against the 155 proposal line items: **82 delivered (53%)**, **52 partial (34%)**, **10 not built (6%)**, **3 blocked on external credentials (2%)**, **8 contractual (5%)**.
 
 The **backend and business logic are effectively complete across all three phases**; the shortfall is concentrated in two places: (a) the **role-portal UI** — owner/admin/customer/agent pages that still render fixtures although the live APIs behind them exist, and (b) **external-provider and handover items** — payment gateways, email/SMS/push, mobile store builds, training, acceptance sign-offs, SLA monitoring. Phase 1 is functionally complete but not acceptance-ready until the owner-portal screens are wired to live data and the off-plan extras (progress timelines, installment calculator, public project pages) are addressed.
+
+---
+
+## 14. Closing pass — re-score (26 December 2026)
+
+**What changed in code**
+
+- 49 fixture portal pages replaced with live API-backed pages (all `/owner`, `/agent`, `/agency`,
+  `/admin`, `/customer`, `/tenant` routes now read Postgres — 93/93 live).
+- Offer negotiation: `PATCH /api/offers/[id]` (`accept | decline | counter | withdraw`) with
+  role-checked transitions, `counter_amount_etb`, audit + notifications.
+- Public off-plan pages (`/projects`, `/projects/[slug]` + 6 sub-pages) read `projects`, `units`,
+  `project_milestones`, `users`; unit inventory supports 72-hour holds; developer/location/
+  floor-plan views are live.
+- `project_milestones` table + CRUD API (`/api/projects/[id]/milestones[/milestoneId]`) and a
+  construction-progress timeline; `projectProgressPercent()` averages milestones.
+- Instalment calculator (`buildInstallmentPlan`, unit tested) on project overview and progress.
+- 14/30-day freshness: flag at 14 days, archive at 30 days (`expireStaleListings()` in the
+  maintenance cron) with owner notification + audit.
+- Lead attribution columns (`agent_user_id`, `referral_code`) + validated assignment in
+  `POST/PATCH /api/leads`, and automatic 24h fallback (`escalateUnansweredLeads()` in cron).
+- Admin user directory endpoint `GET /api/admin/users` (admin only) + audit-chain status on the
+  admin overview.
+
+**Re-statused line items (supersede §2–§12 for these rows)**
+
+| # | Item | Was | Now | Evidence |
+| --- | --- | --- | --- | --- |
+| A2 | Hybrid agents | ✅ | ✅ | Dedicated `/agent/*`, `/agency/*`, `/owner/agents` pages are now live too. |
+| A4 | Responsive marketplace **and owner portal** | 🟡 | ✅ | Owner portal 19/19 routes live: overview, property management, add/edit listing, agents & permissions, approvals, KYC, finance hub, offers, reservations, payments, payouts, leases, transactions, security. |
+| A5 | Centralized administration & verification | 🟡 | ✅ | Admin 23/23 routes live; `/admin/moderation`, `/admin/approvals` (KYC review), `/admin/offers`, `/admin/listings`, people directory pages, audit chain. |
+| A7 | Dashboards, reports, notifications | 🟡 | 🟡 | Header bell now lands on live `/customer/notifications`; still in-app only (no email/SMS/push). |
+| B3 | Customer workflows | 🟡 | ✅ | `/customer/{favorites,offers,viewings,leads,transactions,notifications}` live, including buyer counter-offer responses. |
+| C9 | 14/30-day listing freshness timers | 🟡 | ✅ | 14-day confirmation window (`FRESHNESS_FLAG_DAYS`), 30-day archive (`FRESHNESS_EXPIRY_DAYS`, `expireStaleListings()` in daily cron), owner notification + audit. |
+| C18 | Timed fallback routing | 🟡 | 🟡 | Automatic 24h lead fallback added to cron (`escalateUnansweredLeads`); proximity-dispatch escalation remains an advisory plan. |
+| C23 | Tamper-proof lead attribution | 🟡 | ✅ | `leads.agent_user_id` + `leads.referral_code`; validated on `POST /api/leads`, assignable via `PATCH /api/leads/[id]`, audited. |
+| C28 | Tamper-proof CRM attribution | 🟡 | ✅ | Same as C23 at lead level; signup-level referral codes unchanged. |
+| D2 | Owner & agent portals | 🟡 | ✅ | Owner 19/19 and agent 21/21 routes live; agency 12/12. |
+| D4 | Admin & backend | 🟡 | ✅ | Admin 23/23 live UI; backend unchanged (already complete). |
+| D13 | Off-plan portal | 🟡 | ✅ | Public `/projects/*` live from DB; milestones, unit holds, floor-plan ranges, developer view. |
+| D21 | Handover — testing | ✅ | ✅ | 10 test files / 71 tests; closing-pass API + browser evidence in `TEST_REPORT.md`. |
+| E6 | Owner accounts & profiles | 🟡 | ✅ | `/owner/settings`, `/owner/security` (MFA), `/owner/verification` (KYC submit) live. |
+| E9 | Owner dashboards | 🟡 | ✅ | `/owner` overview panel (listings, inquiries, offers, viewings, attention list) live. |
+| E10 | Property management | 🟡 | ✅ | `/owner/properties`, `/owner/add-property`, `/owner/properties/[id]` + edit save to the property API. |
+| E17 | Favorites | ✅ | ✅ | `/customer/favorites` now live (was fixture). |
+| E19 | Notifications | 🟡 | ✅ | Live `/customer/notifications` + `/admin/notifications`; delivery channels still in-app only. |
+| E28 | Developer & Off-Plan Project Portal | 🟡 | ✅ | Public pages live; dashboard project + unit inventory panels unchanged. |
+| E29 | Unit-level floor/block inventory | 🟡 | ✅ | Public unit matrix live with filters and 72-hour holds. |
+| E30 | Construction progress timelines | ❌ | ✅ | `project_milestones` table, CRUD API, timeline page, seeded demo milestones. |
+| E31 | Installment calculators | ❌ | ✅ | `buildInstallmentPlan()` + `InstallmentCalculator` (unit tested). |
+| E35 | Phase 1 gate | 🟡 | 🟡 | Portal gap closed; staging acceptance / client sign-off still not recorded. |
+| F2 | Lead attribution | 🟡 | ✅ | See C23. |
+| F6 | Timed fallback | 🟡 | 🟡 | Lead-level auto-fallback live; dispatch escalation advisory. |
+| F8 | Offers | ✅ | ✅ | Negotiation actions (accept/decline/counter/withdraw) now live in every portal. |
+
+**Still open after the closing pass**
+
+- **P1:** Android/iOS signed builds and store listings; agent/agency/developer **profile detail**
+  pages still English fixture copy (the listing/project/directory index pages and all project
+  pages are live); staging acceptance and client sign-off.
+- **P2 / ⛔:** payment gateways (merchant credentials), email/SMS/push providers, agency-mandate
+  and lease e-contract types + production OTP, milestone-based four-party commission splits and
+  auto-trigger on sale.
+- **P3:** Ethiopian address structure (kebele/woreda), interactive ETB/USD toggle, bilingual
+  long-form detail copy, backups restore drill + uptime monitoring/SLA reporting, training
+  package, on-premises hosting packaging.
+
+**Updated bottom line:** 104 of 155 line items delivered (67%), 32 partial (21%), 8 not built (5%),
+3 blocked on external credentials (2%), 8 contractual (5%). All functional gaps that did not
+depend on an external provider or a human sign-off (role portals, off-plan pages, progress
+timelines, instalment calculator, lead attribution/fallback, freshness windows) are now closed.

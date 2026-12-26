@@ -16,8 +16,11 @@ EthioEstate is a Next.js 15.5 (App Router, React 19, Tailwind CSS 3.4) marketpla
 Postgres** backend (Drizzle ORM), S3-compatible object storage, and **Capacitor 9** Android/iOS
 shells that load the hosted web app.
 
-- **124 pages**, **72 API route handlers**, **8 layouts**.
-- **40 database tables** (see `DATABASE_SCHEMA.md`).
+- **126 pages**, **76 API route handlers**, **8 layouts**.
+- **41 database tables** (see `DATABASE_SCHEMA.md`).
+- **All six role portals (owner, agent, agency, admin, customer, tenant) now read live Postgres
+  data** — zero fixture pages remain under `/owner`, `/agent`, `/agency`, `/admin`, `/customer`,
+  `/tenant`; the public `/projects/*` off-plan pages read the database too.
 - **Phase 1: complete** except externally blocked Carta registry access. The public marketing
   and discovery surfaces are bilingual (EN/አማ) with full dictionary parity (546 keys), listing
   media (photos, 360° panoramas, video walkthroughs) is uploaded from the dashboard form, and
@@ -98,7 +101,7 @@ shells that load the hosted web app.
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **Implemented** | `src/lib/valuation.ts`, `/api/valuation`: price/m², comparable median, ±10% range, market position, gross/net yield, sub-city summary; wired `/tenant/market-intelligence`, `/owner/intelligence`. |
 | Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at client instruction. |
-| Final testing, deployment, training and handover | **Implemented** | 63 Vitest tests across 9 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the calls flow, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
+| Final testing, deployment, training and handover | **Implemented** | 71 Vitest tests across 10 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the portal and calls flows, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
 
 ---
 
@@ -121,6 +124,53 @@ shells that load the hosted web app.
 ---
 
 ## 7. Change log
+
+### 26 December 2026 — closing pass: live portals, off-plan progress & freshness
+
+- **Portals wired to live data (49 fixture pages replaced).** Every page under `/owner`, `/agent`,
+  `/agency`, `/admin`, `/customer` and `/tenant` now reads the Postgres-backed APIs; no page in
+  these trees imports the static `*-data.ts` fixtures any more. New shared live panels live in
+  `src/components/live/portal-panels.tsx` (offers & negotiation, listings + moderation, agent
+  applications, collaborations, viewings, inquiries, property detail) and
+  `src/components/live/account-panels.tsx` (notifications, KYC submit + review, MFA/security with
+  audit chain, KYC/2FA review, admin people directory, agencies, role overviews). Existing live
+  panels (`WalletPanel`, `CommissionsPanel`, `ReservationsPanel`, `LeaseListPanel`, `LeadsPanel`,
+  `AgentNetworkPanel`, `SavedView`, `ListingForm`) are reused so behaviour matches the workspace.
+  `/owner/add-property`, `/owner/properties/[id]` and `.../edit` now load and save real listings
+  (the edit page previously mapped fixture rows to fake store IDs).
+- **Offer negotiation state machine.** New `PATCH /api/offers/[id]` (`accept | decline | counter |
+  withdraw`) with role checks: the listing side (owner, assigned agent, admin) answers submitted
+  offers and sends counters; the buyer withdraws or answers a counter; closed offers return 409.
+  `offers.counter_amount_etb` + `updated_at` columns; every transition is audited and notified.
+- **Off-plan projects go live.** Public `/projects`, `/projects/[slug]` and its six sub-pages read
+  Drizzle (`projects`, `units`, `project_milestones`, `users`) via `src/lib/project-pages.ts` and
+  render through `src/components/ee/project/live-project.tsx`: live unit inventory with 72-hour
+  holds (`POST /api/reservations`), unit-type/price ranges, developer card, location card and a
+  construction-progress timeline. Project slugs are backfilled for pre-existing rows.
+- **Construction milestones.** New `project_milestones` table (41 tables total) + store CRUD +
+  `GET/POST /api/projects/[id]/milestones` and `PATCH/DELETE .../milestones/[milestoneId]`
+  (developer of record or admin). `projectProgressPercent()` averages milestones; 18 demo
+  milestones are seeded when the table is empty.
+- **Instalment calculator.** `buildInstallmentPlan()` (`src/lib/project-math.ts`, unit tested) and
+  `InstallmentCalculator` on the project overview and progress pages (price, down payment %,
+  term, optional annual rate; shows monthly, financed, total and financing cost).
+- **14/30-day freshness.** Listings are due for confirmation every 14 days (`FRESHNESS_FLAG_DAYS`);
+  the maintenance cron archives published listings that go `FRESHNESS_EXPIRY_DAYS` (30) without a
+  confirmation (`expireStaleListings()`), notifying the owner and auditing the change. Seed data
+  now uses the 14-day window.
+- **Lead attribution + timed fallback.** `leads.agent_user_id` / `leads.referral_code` columns;
+  `POST /api/leads` accepts a validated `agentUserId` and `referralCode`; `PATCH /api/leads/[id]`
+  can assign/unassign an agent. `escalateUnansweredLeads()` returns untouched `new` leads to the
+  owner's queue after 24 hours inside `/api/cron/maintenance` (notified + audited).
+- **Admin user directory.** `GET /api/admin/users?role=&q=` (admin only, strips credentials and
+  MFA material) drives `/admin/owners|agents|developers|customers|agencies`. The admin overview also
+  surfaces the audit-chain status.
+- **Validation:** `pnpm typecheck` clean; `pnpm test` 71/71 in 10 files; `pnpm db:migrate` applied
+  (41 tables, additive); 63 portal/project page routes smoke-tested with role cookies (all 200);
+  offer negotiation, milestone CRUD/RBAC, admin-directory RBAC and lead-attribution flows verified
+  by API; browser-checked `/projects`, `/projects/[slug]/progress`, `/owner/properties` and
+  `/owner/finance/offers`. A local production build was not re-run to keep the preview dev server
+  alive; CI runs typecheck + test + build.
 
 ### 26 December 2026 — masked calls & live co-touring pass
 
