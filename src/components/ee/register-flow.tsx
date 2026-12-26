@@ -112,6 +112,7 @@ export function RegisterFlow() {
       return
     }
     const [firstName, ...rest] = values.fullName.trim().split(/\s+/)
+    const referralCode = new URLSearchParams(window.location.search).get("ref") ?? undefined
     const result = await register({
       firstName,
       lastName: rest.join(" "),
@@ -119,6 +120,7 @@ export function RegisterFlow() {
       phone: values.phone.trim() || undefined,
       password: values.password,
       role: apiRole,
+      referralCode: referralCode?.trim().toUpperCase() || undefined,
     })
     if (!result.ok) {
       setServerError(result.error ?? "Unable to create your account.")

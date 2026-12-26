@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { createUser, createSession, publicUser, findUserByEmail } from "@/lib/data-store"
 import { setSessionCookie } from "@/lib/session-cookie"
+import { clientKey, rateLimit } from "@/lib/rate-limit"
+import { recordReferralEvent } from "@/lib/agent-ops-store"
 
 const SELF_SERVE_ROLES = ["buyer", "owner", "agent", "developer"] as const
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -11,11 +13,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
   }
 
+  const limit = rateLimit(`register:${clientKey(request)}`, 20, 15 * 60 * 1000)
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many sign-up attempts. Try again later." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    )
+  }
+
   const firstName = typeof body.firstName === "string" ? body.firstName.trim() : ""
   const lastName = typeof body.lastName === "string" ? body.lastName.trim() : ""
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
   const phone = typeof body.phone === "string" && body.phone.trim() ? body.phone.trim() : undefined
   const password = typeof body.password === "string" ? body.password : ""
+  const referralCode = typeof body.referralCode === "string" ? body.referralCode.trim().toUpperCase().slice(0, 24) : ""
   const role = SELF_SERVE_ROLES.includes(body.role)
     ? (body.role as (typeof SELF_SERVE_ROLES)[number])
     : null
@@ -63,7 +74,12 @@ export async function POST(request: Request) {
     phone,
     password,
     role,
+    referredByCode: referralCode || null,
   })
+
+  if (referralCode) {
+    await recordReferralEvent(referralCode, "signup", { actorUserId: record.id }).catch(() => false)
+  }
 
   const token = await createSession(record.id)
   const response = NextResponse.json(

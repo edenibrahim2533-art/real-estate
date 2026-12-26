@@ -23,6 +23,27 @@ for (const file of [".env.development.local", ".env.local", ".env"]) {
  * same script can initialise a fresh Neon database or upgrade an existing one.
  */
 const statements: string[] = [
+  /* ----------------------------- Phase 1 extensions ----------------------------- */
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_secret text`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_recovery_codes jsonb`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by_code text`,
+  `ALTER TABLE properties ADD COLUMN IF NOT EXISTS fingerprint text`,
+  `CREATE INDEX IF NOT EXISTS properties_fingerprint_idx ON properties (fingerprint)`,
+  `ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS seq bigserial`,
+  `ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS prev_hash text`,
+  `ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS hash text`,
+  `CREATE INDEX IF NOT EXISTS audit_logs_seq_idx ON audit_logs (seq)`,
+  `CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    token_hash text PRIMARY KEY,
+    user_id text NOT NULL,
+    expires_at text NOT NULL,
+    used_at text,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS password_reset_user_idx ON password_reset_tokens (user_id)`,
+
+  /* --------------------------- Rental management (Phase 2) ---------------------- */
   `CREATE TABLE IF NOT EXISTS leases (
     id text PRIMARY KEY,
     property_id text NOT NULL,
@@ -31,14 +52,253 @@ const statements: string[] = [
     tenant_id text NOT NULL,
     tenant_name text NOT NULL,
     owner_id text NOT NULL,
+    owner_name text NOT NULL DEFAULT '',
+    agent_user_id text,
+    agent_name text,
     rent_etb bigint NOT NULL,
     deposit_etb bigint NOT NULL,
     start_date text NOT NULL,
     end_date text NOT NULL,
+    notice_days integer NOT NULL DEFAULT 60,
+    renewal_option text NOT NULL DEFAULT '',
     status text NOT NULL DEFAULT 'active',
+    created_at text NOT NULL,
+    updated_at text NOT NULL DEFAULT ''
+  )`,
+  `ALTER TABLE leases ADD COLUMN IF NOT EXISTS owner_name text NOT NULL DEFAULT ''`,
+  `ALTER TABLE leases ADD COLUMN IF NOT EXISTS agent_user_id text`,
+  `ALTER TABLE leases ADD COLUMN IF NOT EXISTS agent_name text`,
+  `ALTER TABLE leases ADD COLUMN IF NOT EXISTS notice_days integer NOT NULL DEFAULT 60`,
+  `ALTER TABLE leases ADD COLUMN IF NOT EXISTS renewal_option text NOT NULL DEFAULT ''`,
+  `ALTER TABLE leases ADD COLUMN IF NOT EXISTS updated_at text NOT NULL DEFAULT ''`,
+  `CREATE INDEX IF NOT EXISTS leases_tenant_idx ON leases (tenant_id, status)`,
+  `CREATE INDEX IF NOT EXISTS leases_owner_idx ON leases (owner_id, status)`,
+  `CREATE INDEX IF NOT EXISTS leases_agent_idx ON leases (agent_user_id, status)`,
+  `CREATE TABLE IF NOT EXISTS lease_payments (
+    id text PRIMARY KEY,
+    lease_id text NOT NULL,
+    period text NOT NULL,
+    due_date text NOT NULL,
+    amount_etb bigint NOT NULL,
+    kind text NOT NULL DEFAULT 'rent',
+    status text NOT NULL DEFAULT 'due',
+    paid_at text,
+    method text,
+    receipt text,
+    reminder_sent_at text,
     created_at text NOT NULL
   )`,
-  `CREATE INDEX IF NOT EXISTS leases_tenant_idx ON leases (tenant_id, status)`,
+  `ALTER TABLE lease_payments ADD COLUMN IF NOT EXISTS reminder_sent_at text`,
+  `CREATE INDEX IF NOT EXISTS lease_payments_lease_idx ON lease_payments (lease_id, due_date)`,
+
+  /* --------------------- Agent availability & check-ins ------------------------- */
+  `CREATE TABLE IF NOT EXISTS agent_availability (
+    user_id text PRIMARY KEY,
+    status text NOT NULL DEFAULT 'offline',
+    areas jsonb NOT NULL DEFAULT '[]'::jsonb,
+    lat double precision,
+    lng double precision,
+    last_check_in_at text,
+    updated_at text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS agent_checkins (
+    id text PRIMARY KEY,
+    agent_user_id text NOT NULL,
+    property_id text,
+    lat double precision,
+    lng double precision,
+    accuracy_m double precision,
+    kind text NOT NULL DEFAULT 'gps',
+    note text NOT NULL DEFAULT '',
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS agent_checkins_agent_idx ON agent_checkins (agent_user_id, created_at)`,
+
+  /* ------------------------------ Referrals ------------------------------------- */
+  `CREATE TABLE IF NOT EXISTS referrals (
+    id text PRIMARY KEY,
+    code text NOT NULL UNIQUE,
+    owner_user_id text NOT NULL,
+    owner_name text NOT NULL,
+    label text NOT NULL DEFAULT '',
+    clicks integer NOT NULL DEFAULT 0,
+    signups integer NOT NULL DEFAULT 0,
+    conversions integer NOT NULL DEFAULT 0,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS referrals_owner_idx ON referrals (owner_user_id)`,
+  `CREATE TABLE IF NOT EXISTS referral_events (
+    id text PRIMARY KEY,
+    referral_code text NOT NULL,
+    kind text NOT NULL,
+    actor_user_id text,
+    lead_id text,
+    value_etb bigint,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS referral_events_code_idx ON referral_events (referral_code)`,
+
+  /* -------------------- Wallets & commission ledger ----------------------------- */
+  `CREATE TABLE IF NOT EXISTS wallets (
+    user_id text PRIMARY KEY,
+    balance_etb bigint NOT NULL DEFAULT 0,
+    pending_etb bigint NOT NULL DEFAULT 0,
+    updated_at text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS wallet_transactions (
+    id text PRIMARY KEY,
+    user_id text NOT NULL,
+    kind text NOT NULL,
+    amount_etb bigint NOT NULL,
+    status text NOT NULL DEFAULT 'posted',
+    reference text,
+    memo text NOT NULL DEFAULT '',
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS wallet_tx_user_idx ON wallet_transactions (user_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS commission_splits (
+    id text PRIMARY KEY,
+    deal_id text NOT NULL,
+    property_id text,
+    property_title text NOT NULL,
+    gross_etb bigint NOT NULL,
+    status text NOT NULL DEFAULT 'pending',
+    created_at text NOT NULL,
+    settled_at text
+  )`,
+  `CREATE TABLE IF NOT EXISTS commission_entries (
+    id text PRIMARY KEY,
+    split_id text NOT NULL,
+    party_user_id text,
+    party_name text NOT NULL,
+    role text NOT NULL,
+    percent double precision NOT NULL,
+    amount_etb bigint NOT NULL,
+    status text NOT NULL DEFAULT 'pending',
+    wallet_tx_id text
+  )`,
+  `CREATE INDEX IF NOT EXISTS commission_entries_split_idx ON commission_entries (split_id)`,
+
+  /* ------------------------------ Reservations ---------------------------------- */
+  `CREATE TABLE IF NOT EXISTS reservations (
+    id text PRIMARY KEY,
+    unit_id text,
+    property_id text,
+    project_id text,
+    property_title text NOT NULL,
+    unit_label text NOT NULL DEFAULT '',
+    user_id text NOT NULL,
+    user_name text NOT NULL,
+    amount_etb bigint NOT NULL DEFAULT 0,
+    status text NOT NULL DEFAULT 'held',
+    expires_at text,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS reservations_user_idx ON reservations (user_id, status)`,
+
+  /* ----------------------------- Monetisation ----------------------------------- */
+  `CREATE TABLE IF NOT EXISTS subscriptions (
+    id text PRIMARY KEY,
+    user_id text NOT NULL,
+    plan text NOT NULL,
+    status text NOT NULL DEFAULT 'active',
+    price_etb bigint NOT NULL,
+    period text NOT NULL DEFAULT 'monthly',
+    started_at text NOT NULL,
+    renews_at text NOT NULL,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS subscriptions_user_idx ON subscriptions (user_id, status)`,
+  `CREATE TABLE IF NOT EXISTS boosts (
+    id text PRIMARY KEY,
+    property_id text NOT NULL,
+    property_title text NOT NULL,
+    user_id text NOT NULL,
+    tier text NOT NULL,
+    days integer NOT NULL,
+    amount_etb bigint NOT NULL,
+    status text NOT NULL DEFAULT 'active',
+    starts_at text NOT NULL,
+    expires_at text NOT NULL,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS boosts_user_idx ON boosts (user_id, status)`,
+  `CREATE TABLE IF NOT EXISTS credit_ledger (
+    id text PRIMARY KEY,
+    user_id text NOT NULL,
+    delta integer NOT NULL,
+    reason text NOT NULL,
+    reference text,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS credit_ledger_user_idx ON credit_ledger (user_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS user_badges (
+    id text PRIMARY KEY,
+    user_id text NOT NULL,
+    badge text NOT NULL,
+    granted_by text,
+    granted_at text NOT NULL,
+    expires_at text
+  )`,
+  `CREATE INDEX IF NOT EXISTS user_badges_user_idx ON user_badges (user_id)`,
+
+  /* -------------------------------- Reviews ------------------------------------- */
+  `CREATE TABLE IF NOT EXISTS reviews (
+    id text PRIMARY KEY,
+    target_type text NOT NULL,
+    target_id text NOT NULL,
+    author_user_id text NOT NULL,
+    author_name text NOT NULL,
+    rating integer NOT NULL,
+    title text NOT NULL DEFAULT '',
+    body text NOT NULL,
+    status text NOT NULL DEFAULT 'pending',
+    moderated_by text,
+    moderated_at text,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS reviews_target_idx ON reviews (target_type, target_id, status)`,
+
+  /* ----------------------------- Masked chat ------------------------------------ */
+  `CREATE TABLE IF NOT EXISTS conversations (
+    id text PRIMARY KEY,
+    property_id text,
+    property_title text,
+    subject text NOT NULL DEFAULT '',
+    participant_a text NOT NULL,
+    participant_b text NOT NULL,
+    aliases jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at text NOT NULL,
+    last_message_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS conversations_a_idx ON conversations (participant_a)`,
+  `CREATE INDEX IF NOT EXISTS conversations_b_idx ON conversations (participant_b)`,
+  `CREATE TABLE IF NOT EXISTS messages (
+    id text PRIMARY KEY,
+    conversation_id text NOT NULL,
+    sender_id text NOT NULL,
+    body text NOT NULL,
+    read boolean NOT NULL DEFAULT false,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages (conversation_id, created_at)`,
+
+  /* ------------------------- Payment intents (Phase 2) -------------------------- */
+  `CREATE TABLE IF NOT EXISTS payment_intents (
+    id text PRIMARY KEY,
+    provider text NOT NULL,
+    reference text NOT NULL UNIQUE,
+    idempotency_key text NOT NULL UNIQUE,
+    user_id text NOT NULL,
+    amount_etb bigint NOT NULL,
+    currency text NOT NULL DEFAULT 'ETB',
+    status text NOT NULL DEFAULT 'pending',
+    checkout_url text,
+    webhook_payload jsonb,
+    created_at text NOT NULL,
+    updated_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS payment_intents_user_idx ON payment_intents (user_id, created_at)`,
 ]
 
 async function main() {

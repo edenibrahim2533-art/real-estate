@@ -40,6 +40,8 @@ export function LoginFlow() {
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState("")
+  const [mfaRequired, setMfaRequired] = useState(false)
+  const [mfaCode, setMfaCode] = useState("")
 
   const {
     register,
@@ -62,20 +64,31 @@ export function LoginFlow() {
     clearErrors()
   }
 
-  const onSubmit = async (values: LoginValues) => {
-    setServerError("")
-    const result = await login(values.email.trim(), values.password)
-    if (!result.ok) {
-      setServerError(result.error || "Unable to sign in. Check your email and password.")
-      return
-    }
-
+  const finishSignIn = () => {
     toast.success("Signed in", { description: "Welcome back to EthioEstate." })
     const requestedPath = new URLSearchParams(window.location.search).get("next")
     const safePath = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
       ? requestedPath
       : "/dashboard/workspace"
     router.replace(safePath)
+  }
+
+  const onSubmit = async (values: LoginValues) => {
+    setServerError("")
+    if (mfaRequired && !mfaCode.trim()) {
+      setServerError("Enter the 6-digit code from your authenticator app.")
+      return
+    }
+    const result = await login(values.email.trim(), values.password, mfaRequired ? mfaCode.trim() : undefined)
+    if (result.mfaRequired && !mfaRequired) {
+      setMfaRequired(true)
+      return
+    }
+    if (!result.ok) {
+      setServerError(result.error || "Unable to sign in. Check your email and password.")
+      return
+    }
+    finishSignIn()
   }
 
   return (
@@ -148,10 +161,32 @@ export function LoginFlow() {
             />
             Keep me signed in
           </label>
-          <Link className="text-[12.5px] font-semibold text-primary hover:underline" href="/login">
+          <Link className="text-[12.5px] font-semibold text-primary hover:underline" href="/forgot-password">
             Forgot password?
           </Link>
         </div>
+
+        {mfaRequired && (
+          <div className="mt-4 rounded-xl border border-primary/25 bg-brandsoft/50 p-3">
+            <label className="mb-1.5 block text-[12px] font-semibold" htmlFor="login-mfa">
+              Authentication code
+            </label>
+            <input
+              aria-describedby="login-mfa-hint"
+              autoComplete="one-time-code"
+              className={fieldClass}
+              id="login-mfa"
+              inputMode="numeric"
+              maxLength={10}
+              onChange={(event) => setMfaCode(event.target.value)}
+              placeholder="6-digit code or recovery code"
+              value={mfaCode}
+            />
+            <p className="mt-1.5 text-[11.5px] text-muted" id="login-mfa-hint">
+              Open your authenticator app and enter the current 6-digit code. Recovery codes also work once each.
+            </p>
+          </div>
+        )}
 
         {serverError && (
           <p className="mt-4 rounded-lg bg-dangersoft px-3 py-2 text-[12.5px] font-medium text-danger" role="alert">
@@ -164,7 +199,8 @@ export function LoginFlow() {
           disabled={isSubmitting}
           type="submit"
         >
-          {isSubmitting ? "Signing in…" : "Sign In"} {!isSubmitting && <ArrowRight className="h-4 w-4" />}
+          {isSubmitting ? "Signing in…" : mfaRequired ? "Verify & Sign In" : "Sign In"}{" "}
+          {!isSubmitting && <ArrowRight className="h-4 w-4" />}
         </button>
 
         <p className="mt-4 text-center text-[12.5px] text-muted">

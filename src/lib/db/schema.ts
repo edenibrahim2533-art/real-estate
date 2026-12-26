@@ -28,6 +28,7 @@ export const users = pgTable("users", {
   mfaEnabled: boolean("mfa_enabled").notNull().default(false),
   mfaSecret: text("mfa_secret"),
   mfaRecoveryCodes: jsonb("mfa_recovery_codes").$type<string[]>(),
+  referredByCode: text("referred_by_code"),
 })
 
 export const sessions = pgTable("sessions", {
@@ -69,6 +70,7 @@ export const properties = pgTable("properties", {
   lastVerifiedAt: text("last_verified_at"),
   proofOfLifeDueAt: text("proof_of_life_due_at"),
   duplicateOfId: text("duplicate_of_id"),
+  fingerprint: text("fingerprint"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 })
@@ -167,6 +169,9 @@ export const auditLogs = pgTable("audit_logs", {
   target: text("target").notNull(),
   detail: jsonb("detail").$type<Record<string, unknown> | null>(),
   createdAt: text("created_at").notNull(),
+  seq: bigint("seq", { mode: "number" }),
+  prevHash: text("prev_hash"),
+  hash: text("hash"),
 })
 
 export const offers = pgTable("offers", {
@@ -247,4 +252,248 @@ export const collaborations = pgTable("collaborations", {
   splitPercent: doublePrecision("split_percent").notNull().default(50),
   status: text("status").notNull().default("pending"),
   createdAt: text("created_at").notNull(),
+})
+
+/* -------------------------------------------------------------------------- */
+/*                       Phase 1/2/3 extension tables                         */
+/* -------------------------------------------------------------------------- */
+
+export const leases = pgTable("leases", {
+  id: text("id").primaryKey(),
+  propertyId: text("property_id").notNull(),
+  propertyTitle: text("property_title").notNull(),
+  unitLabel: text("unit_label").notNull(),
+  tenantId: text("tenant_id").notNull(),
+  tenantName: text("tenant_name").notNull(),
+  ownerId: text("owner_id").notNull(),
+  ownerName: text("owner_name").notNull().default(""),
+  agentUserId: text("agent_user_id"),
+  agentName: text("agent_name"),
+  rentEtb: bigint("rent_etb", { mode: "number" }).notNull(),
+  depositEtb: bigint("deposit_etb", { mode: "number" }).notNull(),
+  startDate: text("start_date").notNull(),
+  endDate: text("end_date").notNull(),
+  noticeDays: integer("notice_days").notNull().default(60),
+  renewalOption: text("renewal_option").notNull().default(""),
+  status: text("status").notNull().default("active"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull().default(""),
+})
+
+export const leasePayments = pgTable("lease_payments", {
+  id: text("id").primaryKey(),
+  leaseId: text("lease_id").notNull(),
+  period: text("period").notNull(),
+  dueDate: text("due_date").notNull(),
+  amountEtb: bigint("amount_etb", { mode: "number" }).notNull(),
+  kind: text("kind").notNull().default("rent"),
+  status: text("status").notNull().default("due"),
+  paidAt: text("paid_at"),
+  method: text("method"),
+  receipt: text("receipt"),
+  reminderSentAt: text("reminder_sent_at"),
+  createdAt: text("created_at").notNull(),
+})
+
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+  createdAt: text("created_at").notNull(),
+})
+
+export const agentAvailability = pgTable("agent_availability", {
+  userId: text("user_id").primaryKey(),
+  status: text("status").notNull().default("offline"),
+  areas: jsonb("areas").$type<string[]>().notNull().default([]),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
+  lastCheckInAt: text("last_check_in_at"),
+  updatedAt: text("updated_at").notNull(),
+})
+
+export const agentCheckins = pgTable("agent_checkins", {
+  id: text("id").primaryKey(),
+  agentUserId: text("agent_user_id").notNull(),
+  propertyId: text("property_id"),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
+  accuracyM: doublePrecision("accuracy_m"),
+  kind: text("kind").notNull().default("gps"),
+  note: text("note").notNull().default(""),
+  createdAt: text("created_at").notNull(),
+})
+
+export const referrals = pgTable("referrals", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  ownerUserId: text("owner_user_id").notNull(),
+  ownerName: text("owner_name").notNull(),
+  label: text("label").notNull().default(""),
+  clicks: integer("clicks").notNull().default(0),
+  signups: integer("signups").notNull().default(0),
+  conversions: integer("conversions").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+})
+
+export const referralEvents = pgTable("referral_events", {
+  id: text("id").primaryKey(),
+  referralCode: text("referral_code").notNull(),
+  kind: text("kind").notNull(),
+  actorUserId: text("actor_user_id"),
+  leadId: text("lead_id"),
+  valueEtb: bigint("value_etb", { mode: "number" }),
+  createdAt: text("created_at").notNull(),
+})
+
+export const wallets = pgTable("wallets", {
+  userId: text("user_id").primaryKey(),
+  balanceEtb: bigint("balance_etb", { mode: "number" }).notNull().default(0),
+  pendingEtb: bigint("pending_etb", { mode: "number" }).notNull().default(0),
+  updatedAt: text("updated_at").notNull(),
+})
+
+export const walletTransactions = pgTable("wallet_transactions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  kind: text("kind").notNull(),
+  amountEtb: bigint("amount_etb", { mode: "number" }).notNull(),
+  status: text("status").notNull().default("posted"),
+  reference: text("reference"),
+  memo: text("memo").notNull().default(""),
+  createdAt: text("created_at").notNull(),
+})
+
+export const commissionSplits = pgTable("commission_splits", {
+  id: text("id").primaryKey(),
+  dealId: text("deal_id").notNull(),
+  propertyId: text("property_id"),
+  propertyTitle: text("property_title").notNull(),
+  grossEtb: bigint("gross_etb", { mode: "number" }).notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: text("created_at").notNull(),
+  settledAt: text("settled_at"),
+})
+
+export const commissionEntries = pgTable("commission_entries", {
+  id: text("id").primaryKey(),
+  splitId: text("split_id").notNull(),
+  partyUserId: text("party_user_id"),
+  partyName: text("party_name").notNull(),
+  role: text("role").notNull(),
+  percent: doublePrecision("percent").notNull(),
+  amountEtb: bigint("amount_etb", { mode: "number" }).notNull(),
+  status: text("status").notNull().default("pending"),
+  walletTxId: text("wallet_tx_id"),
+})
+
+export const reservations = pgTable("reservations", {
+  id: text("id").primaryKey(),
+  unitId: text("unit_id"),
+  propertyId: text("property_id"),
+  projectId: text("project_id"),
+  propertyTitle: text("property_title").notNull(),
+  unitLabel: text("unit_label").notNull().default(""),
+  userId: text("user_id").notNull(),
+  userName: text("user_name").notNull(),
+  amountEtb: bigint("amount_etb", { mode: "number" }).notNull().default(0),
+  status: text("status").notNull().default("held"),
+  expiresAt: text("expires_at"),
+  createdAt: text("created_at").notNull(),
+})
+
+export const subscriptions = pgTable("subscriptions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  plan: text("plan").notNull(),
+  status: text("status").notNull().default("active"),
+  priceEtb: bigint("price_etb", { mode: "number" }).notNull(),
+  period: text("period").notNull().default("monthly"),
+  startedAt: text("started_at").notNull(),
+  renewsAt: text("renews_at").notNull(),
+  createdAt: text("created_at").notNull(),
+})
+
+export const boosts = pgTable("boosts", {
+  id: text("id").primaryKey(),
+  propertyId: text("property_id").notNull(),
+  propertyTitle: text("property_title").notNull(),
+  userId: text("user_id").notNull(),
+  tier: text("tier").notNull(),
+  days: integer("days").notNull(),
+  amountEtb: bigint("amount_etb", { mode: "number" }).notNull(),
+  status: text("status").notNull().default("active"),
+  startsAt: text("starts_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  createdAt: text("created_at").notNull(),
+})
+
+export const creditLedger = pgTable("credit_ledger", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  delta: integer("delta").notNull(),
+  reason: text("reason").notNull(),
+  reference: text("reference"),
+  createdAt: text("created_at").notNull(),
+})
+
+export const userBadges = pgTable("user_badges", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  badge: text("badge").notNull(),
+  grantedBy: text("granted_by"),
+  grantedAt: text("granted_at").notNull(),
+  expiresAt: text("expires_at"),
+})
+
+export const reviews = pgTable("reviews", {
+  id: text("id").primaryKey(),
+  targetType: text("target_type").notNull(),
+  targetId: text("target_id").notNull(),
+  authorUserId: text("author_user_id").notNull(),
+  authorName: text("author_name").notNull(),
+  rating: integer("rating").notNull(),
+  title: text("title").notNull().default(""),
+  body: text("body").notNull(),
+  status: text("status").notNull().default("pending"),
+  moderatedBy: text("moderated_by"),
+  moderatedAt: text("moderated_at"),
+  createdAt: text("created_at").notNull(),
+})
+
+export const conversations = pgTable("conversations", {
+  id: text("id").primaryKey(),
+  propertyId: text("property_id"),
+  propertyTitle: text("property_title"),
+  subject: text("subject").notNull().default(""),
+  participantA: text("participant_a").notNull(),
+  participantB: text("participant_b").notNull(),
+  aliases: jsonb("aliases").$type<Record<string, string>>().notNull().default({}),
+  createdAt: text("created_at").notNull(),
+  lastMessageAt: text("last_message_at").notNull(),
+})
+
+export const messages = pgTable("messages", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversation_id").notNull(),
+  senderId: text("sender_id").notNull(),
+  body: text("body").notNull(),
+  read: boolean("read").notNull().default(false),
+  createdAt: text("created_at").notNull(),
+})
+
+export const paymentIntents = pgTable("payment_intents", {
+  id: text("id").primaryKey(),
+  provider: text("provider").notNull(),
+  reference: text("reference").notNull().unique(),
+  idempotencyKey: text("idempotency_key").notNull().unique(),
+  userId: text("user_id").notNull(),
+  amountEtb: bigint("amount_etb", { mode: "number" }).notNull(),
+  currency: text("currency").notNull().default("ETB"),
+  status: text("status").notNull().default("pending"),
+  checkoutUrl: text("checkout_url"),
+  webhookPayload: jsonb("webhook_payload").$type<Record<string, unknown> | null>(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
 })

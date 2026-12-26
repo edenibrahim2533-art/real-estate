@@ -205,6 +205,7 @@ const admin: NavGroup[] = [
     items: [
       { label: "All Listings", href: "/admin/listings", icon: Building2 },
       { label: "Property Moderation", href: "/admin/moderation", icon: BadgeCheck, badge: 24 },
+      { label: "Review Moderation", href: "/admin/reviews", icon: Flag },
       { label: "Identity & Approvals", href: "/admin/approvals", icon: UserCheck, badge: 7 },
       { label: "Developers & Projects", href: "/admin/developers", icon: Briefcase },
     ],

@@ -1,8 +1,10 @@
-import { randomBytes } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto"
 import { and, asc, desc, eq, gte, ilike, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm"
 import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
 import { hashPassword } from "@/lib/password"
+import { AUDIT_GENESIS_HASH, auditHash } from "@/lib/audit-chain"
+import { distanceMeters, imageFingerprint, listingFingerprint } from "@/lib/listing-fingerprint"
 import type { PanoramaScene, PropertyDetail, PropertyModel, PropertyVideo } from "./property-details"
 
 /* -------------------------------------------------------------------------- */
@@ -65,6 +67,7 @@ export interface Property {
   lastVerifiedAt?: string
   proofOfLifeDueAt?: string
   duplicateOfId?: string | null
+  fingerprint?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -164,14 +167,29 @@ export interface UserRecord extends User {
   mfaEnabled?: boolean
   mfaSecret?: string | null
   mfaRecoveryCodes?: string[] | null
+  referredByCode?: string | null
 }
+
+export type NotificationKind =
+  | "inquiry"
+  | "appointment"
+  | "kyc"
+  | "system"
+  | "lease"
+  | "payment"
+  | "offer"
+  | "review"
+  | "chat"
+  | "reservation"
+  | "agent"
+  | "subscription"
 
 export interface Notification {
   id: string
   userId: string
   title: string
   message: string
-  kind: "inquiry" | "appointment" | "kyc" | "system"
+  kind: NotificationKind
   read: boolean
   createdAt: string
 }
@@ -184,6 +202,9 @@ export interface AuditLog {
   target: string
   detail?: Record<string, unknown> | null
   createdAt: string
+  seq?: number | null
+  prevHash?: string | null
+  hash?: string | null
 }
 
 export const LEAD_STAGES = [
@@ -308,6 +329,7 @@ function toUserRecord(row: UserRow): UserRecord {
     mfaEnabled: row.mfaEnabled,
     mfaSecret: row.mfaSecret,
     mfaRecoveryCodes: row.mfaRecoveryCodes,
+    referredByCode: row.referredByCode ?? null,
   }
 }
 
@@ -345,6 +367,7 @@ export async function createUser(input: {
   kycStatus?: User["kycStatus"]
   agency?: string
   password: string
+  referredByCode?: string | null
 }): Promise<UserRecord> {
   const passwordHash = await hashPassword(input.password)
   const [row] = await db
@@ -358,6 +381,7 @@ export async function createUser(input: {
       isVerified: input.isVerified ?? false,
       kycStatus: input.kycStatus ?? "none",
       agency: input.agency ?? null,
+      referredByCode: input.referredByCode ?? null,
       createdAt: nowIso(),
       passwordHash,
     })
@@ -493,6 +517,7 @@ function toProperty(row: PropertyRow): Property {
     lastVerifiedAt: row.lastVerifiedAt ?? undefined,
     proofOfLifeDueAt: row.proofOfLifeDueAt ?? undefined,
     duplicateOfId: row.duplicateOfId ?? null,
+    fingerprint: row.fingerprint ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -633,6 +658,16 @@ export async function createProperty(input: NewProperty): Promise<Property> {
       lastVerifiedAt: input.lastVerifiedAt ?? timestamp,
       proofOfLifeDueAt: input.proofOfLifeDueAt ?? isoPlusDays(90),
       duplicateOfId: input.duplicateOfId ?? null,
+      fingerprint:
+        input.fingerprint ??
+        listingFingerprint({
+          title: input.title,
+          neighborhood: input.location.neighborhood,
+          subcity: input.location.subcity,
+          areaSqm: input.areaSqm,
+          priceEtb: input.priceEtb,
+          images: input.images ?? [],
+        }),
       createdAt: timestamp,
       updatedAt: timestamp,
     })
@@ -681,6 +716,26 @@ export async function updateProperty(id: string, patch: Partial<Property>): Prom
   if (patch.lastVerifiedAt !== undefined) values.lastVerifiedAt = patch.lastVerifiedAt ?? null
   if (patch.proofOfLifeDueAt !== undefined) values.proofOfLifeDueAt = patch.proofOfLifeDueAt ?? null
   if (patch.duplicateOfId !== undefined) values.duplicateOfId = patch.duplicateOfId ?? null
+  if (
+    patch.title !== undefined ||
+    patch.location !== undefined ||
+    patch.areaSqm !== undefined ||
+    patch.priceEtb !== undefined ||
+    patch.images !== undefined
+  ) {
+    const [current] = await db.select().from(tables.properties).where(eq(tables.properties.id, id)).limit(1)
+    if (current) {
+      const location = patch.location ?? current.location
+      values.fingerprint = listingFingerprint({
+        title: patch.title ?? current.title,
+        neighborhood: location.neighborhood,
+        subcity: location.subcity,
+        areaSqm: patch.areaSqm ?? current.areaSqm,
+        priceEtb: patch.priceEtb ?? Number(current.priceEtb),
+        images: patch.images ?? current.images ?? [],
+      })
+    }
+  }
   values.updatedAt = nowIso()
   const [row] = await db.update(tables.properties).set(values).where(eq(tables.properties.id, id)).returning()
   return row ? toProperty(row) : undefined
@@ -704,7 +759,8 @@ export interface DuplicateMatch {
   slug?: string | null
   priceEtb: number
   similarity: number
-  reason: "same_title" | "similar_title" | "same_price"
+  reason: "same_title" | "similar_title" | "same_price" | "same_images" | "near_coordinates" | "same_fingerprint"
+  distanceM?: number | null
 }
 
 const TITLE_NOISE = new Set([
@@ -736,15 +792,20 @@ function titleSimilarity(a: Set<string>, b: Set<string>): number {
 export async function findDuplicateProperties(input: {
   title: string
   neighborhood: string
+  subcity?: string
   priceEtb: number
+  areaSqm?: number
+  lat?: number
+  lng?: number
+  images?: string[]
   excludeId?: string
 }): Promise<DuplicateMatch[]> {
+  const conditions: SQL[] = [ne(tables.properties.status, "rejected")]
   const neighborhood = input.neighborhood.trim().toLowerCase()
-  if (!neighborhood) return []
-  const conditions: SQL[] = [
-    ne(tables.properties.status, "rejected"),
-    sql`lower(coalesce(${tables.properties.location}->>'neighborhood', '')) = ${neighborhood}`,
-  ]
+  if (neighborhood) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'neighborhood', '')) = ${neighborhood}`)
+  }
+  const inputImages = imageFingerprint(input.images ?? [])
   if (input.excludeId) conditions.push(ne(tables.properties.id, input.excludeId))
   const rows = await db
     .select({
@@ -752,24 +813,52 @@ export async function findDuplicateProperties(input: {
       slug: tables.properties.slug,
       title: tables.properties.title,
       priceEtb: tables.properties.priceEtb,
+      lat: tables.properties.lat,
+      lng: tables.properties.lng,
+      images: tables.properties.images,
+      fingerprint: tables.properties.fingerprint,
     })
     .from(tables.properties)
     .where(and(...conditions))
-    .limit(50)
+    .limit(80)
 
   const inputTokens = titleTokens(input.title)
   const inputNorm = input.title.trim().toLowerCase()
+  const inputFingerprint = listingFingerprint({
+    title: input.title,
+    neighborhood: input.neighborhood,
+    subcity: input.subcity,
+    areaSqm: input.areaSqm,
+    priceEtb: input.priceEtb,
+    images: input.images,
+  })
   const matches: DuplicateMatch[] = []
   for (const row of rows) {
     const similarity = titleSimilarity(inputTokens, titleTokens(row.title))
     const sameTitle = row.title.trim().toLowerCase() === inputNorm
     const priceGap = input.priceEtb > 0 ? Math.abs(Number(row.priceEtb) - input.priceEtb) / input.priceEtb : 1
+    const rowImages = imageFingerprint(row.images ?? [])
+    const distanceM =
+      typeof input.lat === "number" && typeof input.lng === "number" && typeof row.lat === "number" && typeof row.lng === "number"
+        ? distanceMeters({ lat: input.lat, lng: input.lng }, { lat: row.lat, lng: row.lng })
+        : null
     let reason: DuplicateMatch["reason"] | null = null
     if (sameTitle) reason = "same_title"
+    else if (inputFingerprint && row.fingerprint === inputFingerprint) reason = "same_fingerprint"
+    else if (inputImages && rowImages === inputImages && similarity >= 0.2) reason = "same_images"
+    else if (distanceM !== null && distanceM <= 75 && (sameTitle || similarity >= 0.3)) reason = "near_coordinates"
     else if (similarity >= 0.6) reason = "similar_title"
     else if (priceGap <= 0.05 && similarity >= 0.34) reason = "same_price"
     if (reason) {
-      matches.push({ id: row.id, title: row.title, slug: row.slug, priceEtb: Number(row.priceEtb), similarity, reason })
+      matches.push({
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        priceEtb: Number(row.priceEtb),
+        similarity,
+        reason,
+        distanceM: distanceM === null ? null : Math.round(distanceM),
+      })
     }
   }
   return matches.sort((a, b) => b.similarity - a.similarity).slice(0, 5)
@@ -1275,24 +1364,44 @@ export async function reviewKycSubmission(
 /*                                   audit                                    */
 /* -------------------------------------------------------------------------- */
 
+/** Serialises audit writes so the hash chain has a single, well-ordered tail. */
+const AUDIT_CHAIN_LOCK = 918_273_645
+
 export async function createAudit(
   actor: UserRecord | null,
   action: string,
   target: string,
   detail?: Record<string, unknown>,
 ): Promise<AuditLog> {
-  const [row] = await db
-    .insert(tables.auditLogs)
-    .values({
-      id: nextId("al"),
-      actorId: actor?.id ?? "system",
-      actorName: actor?.name ?? "System",
-      action,
-      target,
-      detail: detail ?? null,
-      createdAt: nowIso(),
-    })
-    .returning()
+  const id = nextId("al")
+  const createdAt = nowIso()
+  const actorId = actor?.id ?? "system"
+  const actorName = actor?.name ?? "System"
+  const row = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${AUDIT_CHAIN_LOCK})`)
+    const [previous] = await tx
+      .select({ hash: tables.auditLogs.hash })
+      .from(tables.auditLogs)
+      .orderBy(desc(tables.auditLogs.seq))
+      .limit(1)
+    const prevHash = previous?.hash ?? AUDIT_GENESIS_HASH
+    const hash = auditHash({ prevHash, id, actorId, actorName, action, target, detail, createdAt })
+    const [inserted] = await tx
+      .insert(tables.auditLogs)
+      .values({
+        id,
+        actorId,
+        actorName,
+        action,
+        target,
+        detail: detail ?? null,
+        createdAt,
+        prevHash,
+        hash,
+      })
+      .returning()
+    return inserted
+  })
   return row as unknown as AuditLog
 }
 
@@ -1300,9 +1409,41 @@ export async function listAuditLogs(limit = 100): Promise<AuditLog[]> {
   const rows = await db
     .select()
     .from(tables.auditLogs)
-    .orderBy(desc(tables.auditLogs.createdAt))
+    .orderBy(desc(tables.auditLogs.seq))
     .limit(Math.min(Math.max(limit, 1), 500))
   return rows as unknown as AuditLog[]
+}
+
+export interface AuditChainResult {
+  valid: boolean
+  checked: number
+  brokenAtId: string | null
+}
+
+/** Re-walks the full audit chain from the first hashed record and recomputes every digest. */
+export async function verifyAuditChain(): Promise<AuditChainResult> {
+  const rows = await db.select().from(tables.auditLogs).orderBy(asc(tables.auditLogs.seq))
+  let expectedPrev = AUDIT_GENESIS_HASH
+  let checked = 0
+  for (const row of rows) {
+    if (!row.hash) continue
+    const expected = auditHash({
+      prevHash: expectedPrev,
+      id: row.id,
+      actorId: row.actorId,
+      actorName: row.actorName,
+      action: row.action,
+      target: row.target,
+      detail: row.detail,
+      createdAt: row.createdAt,
+    })
+    if (row.prevHash !== expectedPrev || row.hash !== expected) {
+      return { valid: false, checked, brokenAtId: row.id }
+    }
+    expectedPrev = row.hash
+    checked += 1
+  }
+  return { valid: true, checked, brokenAtId: null }
 }
 
 /* -------------------------------------------------------------------------- */

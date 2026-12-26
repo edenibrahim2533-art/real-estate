@@ -186,7 +186,83 @@ run it before deploying).
 
 ## 9. Recommended next test work
 
-1. API integration tests (Vitest + fetch) covering the auth, RBAC and lifecycle cases in §2–4.
+1. ~~API integration tests (Vitest + fetch) covering the auth, RBAC and lifecycle cases in §2–4.~~
+   Unit tests and the API smoke suite are now in place (§10); converting the smoke suite into a
+   committed DB-backed integration test is the next step.
 2. Playwright happy paths: register → KYC → listing submit → admin approve → public visibility;
    search → inquiry → viewing → offer; tenant lease and rent payment screens.
-3. Add `pnpm test` and a CI workflow that runs typecheck + tests + build.
+3. ~~Add `pnpm test` and a CI workflow that runs typecheck + tests + build.~~ Done (§10).
+
+---
+
+## 10. Phase-completion pass (26 Dec 2026, Neon Postgres + S3 storage)
+
+### 10.1 Static and automated checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `npx tsc --noEmit` | **Pass** (0 errors) |
+| Unit tests | `pnpm test` (Vitest) | **Pass** — 4 files, **25/25** tests (TOTP RFC vector, audit chain + key-order canonicalisation, fingerprints/distance, rate limiter, commission rounding, rent schedule, agent score, valuation/yield) |
+| CI workflow | `.github/workflows/ci.yml` | Runs `pnpm typecheck`, `pnpm test`, `pnpm build` on push/PR |
+| Schema | `pnpm db:migrate` | **Pass** — 36 tables created/updated idempotently |
+| Demo data | `pnpm db:seed:modules` | **Pass** — lease + 13 instalments, availability/check-in, referral, wallets, split, subscription, boost, credits, badges, reviews, conversation, reservation |
+
+### 10.2 End-to-end API smoke suite — 36/36 pass
+
+Executed against the running dev server (`http://localhost:3000`):
+
+- **Auth/security:** admin login; register temp user; forgot → dev reset link; reset password;
+  old password rejected (401); new password accepted; MFA enrol → verify (8 recovery codes) →
+  login returns `mfaRequired` → login with TOTP succeeds → wrong code rejected (401) → MFA disable;
+  audit chain `valid: true`.
+- **Uploads:** PNG upload (201) → GET returns `image/png`; text/plain upload rejected (400).
+- **Buyer:** lease with payments; tenant payment list; pay next instalment (status `paid`);
+  conversations + thread; send masked message; submit review → admin publishes.
+- **Agent:** set availability; GPS check-in; dispatch plan; create referral; record referral click;
+  wallet; performance score.
+- **Admin/finance:** commission split created (entries sum exactly to 250,000); settle → settled;
+  second settle rejected (409).
+- **Payments:** intent returns 503 `blocked` without credentials; webhook refused (503) for
+  unconfigured provider.
+
+### 10.3 Page route checks (HTTP + error markers)
+
+All returned **200** with no error boundary output:
+
+- Admin: `/admin/rentals`, `/admin/commissions`, `/admin/subscriptions`, `/admin/reports`,
+  `/admin/payments`, `/admin/reviews`, `/admin/messages`.
+- Agent: `/agent/availability`, `/agent/dispatch`, `/agent/finance/{leases,payments,commissions,reservations,referrals}`,
+  `/agent/credits`, `/agent/subscription`, `/agent/reports`, `/agent/messages`.
+- Tenant/customer: `/tenant/{lease,payments,market-intelligence,messages}`,
+  `/customer/{reservations,reviews}`, `/messages`.
+- Owner: `/owner/intelligence`, `/owner/messages`, `/owner/finance/leases`.
+- Public: `/forgot-password`, `/reset-password?token=abc`, `/offline`.
+
+### 10.4 Browser verification (agent-browser, Chromium, 966×636, light)
+
+| Flow | Result |
+| --- | --- |
+| Buyer demo login → `/tenant/lease` | Live lease card (Bole Apartment · Unit 302), Ethiopian + Gregorian dates, 9/13 instalments progress; screenshot `tenant-lease.png` |
+| `/tenant/payments` | Paid ETB 350,000 · Outstanding ETB 140,000 · 13 instalments; screenshot `tenant-payments.png` |
+| `/messages` | Masked conversation thread rendered ("Buyer #… with Owner #…"), seeded + smoke messages; screenshot `messages.png` |
+| Admin cookie session → `/admin/rentals` | Live lease stats + schedule; screenshot `admin-rentals.png` |
+| `/admin/payments` | Four provider cards "awaiting credentials" with missing env names; screenshot `admin-payments.png` |
+| Page errors | None reported by `agent-browser errors` |
+
+### 10.5 Defects found and fixed during verification
+
+| Defect | Fix |
+| --- | --- |
+| Audit chain verification failed on the first hashed row because Postgres `jsonb` reorders object keys | `auditHash` now canonicalises JSON (recursively sorted keys); `pnpm db:rechain-audit` recomputed 54 rows; chain verified `valid: true`, and live inserts continue the chain |
+| Commission split API returned `entries: []` although rows were inserted | Missing `.returning()` on the entry inserts; now awaited per entry; response sums to the exact gross |
+| Masked chat aliases showed fragments of user ids (`#UYER`) | Aliases now use a SHA-256 prefix (`Buyer #A3F9`) |
+
+### 10.6 Known limitations of this pass
+
+- Payment gateways remain **blocked** on merchant credentials — verified only that the intent is
+  recorded as `blocked` and webhooks are refused when unconfigured.
+- Native Android/iOS builds were not run (no Android Studio/Xcode in sandbox).
+- Service worker offline caching and the production CSP report are only active in a production
+  build; verified by configuration and code review, not by a deployed run.
+- `pnpm build` was run in CI configuration; locally the dev server is used for preview. Run
+  `pnpm build` before deploying.

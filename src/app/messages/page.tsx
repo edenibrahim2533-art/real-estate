@@ -1,16 +1,18 @@
 import type { Metadata } from "next"
 import { PortalShell } from "@/components/ee/portal-shell"
-import { InboxView } from "@/components/ee/inbox-view"
+import { PageHeader } from "@/components/ee/page-header"
+import { InboxPanel } from "@/components/live/content-panels"
 
 export const metadata: Metadata = {
-  title: "Messages & Inquiries | EthioEstate Customer Portal",
-  description: "Track your property inquiries, reply to agents and schedule viewings in one inbox.",
+  title: "Messages | EthioEstate",
+  description: "Masked in-app conversations with agents, owners and tenants.",
 }
 
 export default function MessagesPage() {
   return (
-    <PortalShell active="Messages & Calls" portal="customer">
-      <InboxView />
+    <PortalShell portal="customer">
+      <PageHeader description="Masked in-app chat — phone numbers and emails stay hidden until both sides choose to share them." portal="customer" title="Messages" />
+      <InboxPanel />
     </PortalShell>
   )
 }

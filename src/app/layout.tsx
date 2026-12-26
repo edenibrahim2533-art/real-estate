@@ -4,6 +4,7 @@ import { I18nProvider } from "@/i18n-context"
 import { MarketplaceProvider } from "@/context/marketplace-context"
 import { MobileNavigation } from "@/components/ui/mobile-navigation"
 import { NativeShell } from "@/components/ee/native-shell"
+import { PwaRegister } from "@/components/ee/pwa-register"
 import { Toaster } from "@/components/ui/sonner"
 import { ReactNode } from "react"
 import type { Metadata, Viewport } from "next"
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <div className="pb-16 md:pb-0">{children}</div>
             <MobileNavigation />
             <NativeShell />
+            <PwaRegister />
             <Toaster position="top-center" />
           </MarketplaceProvider>
         </I18nProvider>

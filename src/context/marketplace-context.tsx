@@ -12,7 +12,7 @@ interface MarketplaceContextType {
   token: string | null
   authReady: boolean
   favorites: string[]
-  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
+  login: (email: string, password: string, mfaCode?: string) => Promise<{ ok: boolean; error?: string; mfaRequired?: boolean }>
   register: (data: RegisterData) => Promise<{ ok: boolean; error?: string }>
   logout: () => void
   refreshUser: () => Promise<void>
@@ -28,6 +28,7 @@ interface RegisterData {
   phone?: string
   password: string
   role: User["role"]
+  referralCode?: string
 }
 
 const MarketplaceContext = createContext<MarketplaceContextType | null>(null)
@@ -110,12 +111,12 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, mfaCode?: string) => {
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, ...(mfaCode ? { mfaCode } : {}) }),
       })
       const data = await res.json()
       if (data.success) {
@@ -123,7 +124,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         setUser(data.user)
         return { ok: true }
       }
-      return { ok: false, error: data.error || "Login failed" }
+      return { ok: false, mfaRequired: Boolean(data.mfaRequired), error: data.error || "Login failed" }
     } catch {
       return { ok: false, error: "Network error" }
     }

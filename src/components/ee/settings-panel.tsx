@@ -1,5 +1,6 @@
 import { Bell, Check, Globe, Lock, Settings, ShieldCheck, Smartphone } from "lucide-react"
 import { Panel, Pill } from "@/components/ee/ui"
+import { MfaPanel } from "@/components/ee/mfa-panel"
 import { cn } from "@/lib/utils"
 
 const notificationRows = [
@@ -74,15 +75,18 @@ export function SettingsPanel({
           </ul>
 
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-brandsoft/60 px-3 py-2.5 text-[11.5px] text-foreground/80">
-            <ShieldCheck className="h-4 w-4 text-primary" /> Two-factor authentication · <Pill tone="green">Enabled</Pill>
+            <ShieldCheck className="h-4 w-4 text-primary" /> Two-factor authentication
             <span className="inline-flex items-center gap-1 text-muted">
-              <Smartphone className="h-3.5 w-3.5" /> SMS OTP
+              <Smartphone className="h-3.5 w-3.5" /> Authenticator app
             </span>
           </div>
           <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted">
-            <Lock className="h-3.5 w-3.5" /> Sessions expire after 30 minutes of inactivity on shared devices.
+            <Lock className="h-3.5 w-3.5" /> Sessions expire after 30 days; changing your password signs out all devices.
           </p>
         </section>
+      </div>
+      <div className="mt-5">
+        <MfaPanel />
       </div>
     </Panel>
   )

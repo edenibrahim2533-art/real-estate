@@ -1,0 +1,456 @@
+import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm"
+import { db } from "@/lib/db"
+import * as tables from "@/lib/db/schema"
+import { createAudit, nextId, notify, nowIso, type UserRecord } from "@/lib/data-store"
+import { splitAmount, type CommissionParty } from "@/lib/commission-math"
+
+export { splitAmount, type CommissionParty } from "@/lib/commission-math"
+
+/* -------------------------------------------------------------------------- */
+/*                              commission splitting                          */
+/* -------------------------------------------------------------------------- */
+
+export interface CommissionEntry {
+  id: string
+  splitId: string
+  partyUserId?: string | null
+  partyName: string
+  role: string
+  percent: number
+  amountEtb: number
+  status: "pending" | "settled"
+  walletTxId?: string | null
+}
+
+export interface CommissionSplit {
+  id: string
+  dealId: string
+  propertyId?: string | null
+  propertyTitle: string
+  grossEtb: number
+  status: "pending" | "settled"
+  createdAt: string
+  settledAt?: string | null
+  entries: CommissionEntry[]
+}
+
+export const DEFAULT_COMMISSION_PARTIES: CommissionParty[] = [
+  { role: "listing_agent", name: "Listing agent", percent: 30 },
+  { role: "selling_agent", name: "Selling agent", percent: 35 },
+  { role: "agency", name: "Agency", percent: 20 },
+  { role: "platform", name: "EthioEstate platform", percent: 15 },
+]
+
+export async function createCommissionSplit(
+  input: {
+    dealId: string
+    propertyId?: string | null
+    propertyTitle: string
+    salePriceEtb: number
+    commissionPercent: number
+    parties?: CommissionParty[]
+  },
+  actor: UserRecord | null = null,
+): Promise<CommissionSplit> {
+  if (input.salePriceEtb <= 0 || input.commissionPercent <= 0 || input.commissionPercent > 25) {
+    throw new Error("Enter a valid sale price and commission rate (0–25%).")
+  }
+  const grossEtb = Math.round((input.salePriceEtb * input.commissionPercent) / 100)
+  const parties = (input.parties?.length ? input.parties : DEFAULT_COMMISSION_PARTIES).filter((party) => party.percent > 0)
+  if (parties.length === 0) throw new Error("At least one party must receive a commission share.")
+  const shares = splitAmount(grossEtb, parties)
+  const timestamp = nowIso()
+  const id = nextId("cs")
+  const [split] = await db
+    .insert(tables.commissionSplits)
+    .values({
+      id,
+      dealId: input.dealId,
+      propertyId: input.propertyId ?? null,
+      propertyTitle: input.propertyTitle,
+      grossEtb,
+      status: "pending",
+      createdAt: timestamp,
+      settledAt: null,
+    })
+    .returning()
+  const entryRows = await Promise.all(
+    shares.map(async (share) => {
+      const inserted = await db
+        .insert(tables.commissionEntries)
+        .values({
+          id: nextId("ce"),
+          splitId: id,
+          partyUserId: share.userId ?? null,
+          partyName: share.name,
+          role: share.role,
+          percent: share.percent,
+          amountEtb: share.amountEtb,
+          status: "pending",
+          walletTxId: null,
+        })
+        .returning()
+      return inserted[0]
+    }),
+  )
+  await createAudit(actor, "commission.split_created", input.propertyTitle, { splitId: id, grossEtb })
+  return {
+    id: split.id,
+    dealId: split.dealId,
+    propertyId: split.propertyId,
+    propertyTitle: split.propertyTitle,
+    grossEtb: Number(split.grossEtb),
+    status: split.status as CommissionSplit["status"],
+    createdAt: split.createdAt,
+    settledAt: split.settledAt,
+    entries: entryRows.map((row) => ({
+      id: row.id,
+      splitId: row.splitId,
+      partyUserId: row.partyUserId,
+      partyName: row.partyName,
+      role: row.role,
+      percent: row.percent,
+      amountEtb: Number(row.amountEtb),
+      status: row.status as CommissionEntry["status"],
+      walletTxId: row.walletTxId,
+    })),
+  }
+}
+
+export async function listCommissionSplits(filters: { status?: string; partyUserId?: string } = {}): Promise<CommissionSplit[]> {
+  let splitIds: string[] | null = null
+  if (filters.partyUserId) {
+    const entryRows = await db
+      .select({ splitId: tables.commissionEntries.splitId })
+      .from(tables.commissionEntries)
+      .where(eq(tables.commissionEntries.partyUserId, filters.partyUserId))
+    if (entryRows.length === 0) return []
+    splitIds = [...new Set(entryRows.map((row) => row.splitId))]
+  }
+  const conditions = []
+  if (filters.status) conditions.push(eq(tables.commissionSplits.status, filters.status))
+  if (splitIds) conditions.push(inArray(tables.commissionSplits.id, splitIds))
+  const splitRows = await db
+    .select()
+    .from(tables.commissionSplits)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.commissionSplits.createdAt))
+    .limit(100)
+  if (splitRows.length === 0) return []
+  const entryRows = await db
+    .select()
+    .from(tables.commissionEntries)
+    .where(inArray(tables.commissionEntries.splitId, splitRows.map((row) => row.id)))
+  return splitRows.map((split) => ({
+    id: split.id,
+    dealId: split.dealId,
+    propertyId: split.propertyId,
+    propertyTitle: split.propertyTitle,
+    grossEtb: Number(split.grossEtb),
+    status: split.status as CommissionSplit["status"],
+    createdAt: split.createdAt,
+    settledAt: split.settledAt,
+    entries: entryRows
+      .filter((entry) => entry.splitId === split.id)
+      .map((entry) => ({
+        id: entry.id,
+        splitId: entry.splitId,
+        partyUserId: entry.partyUserId,
+        partyName: entry.partyName,
+        role: entry.role,
+        percent: entry.percent,
+        amountEtb: Number(entry.amountEtb),
+        status: entry.status as CommissionEntry["status"],
+        walletTxId: entry.walletTxId,
+      })),
+  }))
+}
+
+/** Credits every linked party wallet once and marks the split settled. */
+export async function settleCommissionSplit(splitId: string, actor: UserRecord | null = null): Promise<CommissionSplit | undefined> {
+  const [split] = await db.select().from(tables.commissionSplits).where(eq(tables.commissionSplits.id, splitId)).limit(1)
+  if (!split || split.status === "settled") return undefined
+  const entries = await db.select().from(tables.commissionEntries).where(eq(tables.commissionEntries.splitId, splitId))
+  const timestamp = nowIso()
+  for (const entry of entries) {
+    if (entry.status === "settled" || !entry.partyUserId) continue
+    const tx = await creditWallet(entry.partyUserId, Number(entry.amountEtb), {
+      reference: `split:${splitId}`,
+      memo: `${entry.role} share · ${split.propertyTitle}`,
+      kind: "commission",
+    })
+    await db
+      .update(tables.commissionEntries)
+      .set({ status: "settled", walletTxId: tx.id })
+      .where(eq(tables.commissionEntries.id, entry.id))
+    await notify(entry.partyUserId, "Commission settled", `ETB ${Number(entry.amountEtb).toLocaleString()} was credited to your wallet for ${split.propertyTitle}.`, "payment")
+  }
+  await db
+    .update(tables.commissionSplits)
+    .set({ status: "settled", settledAt: timestamp })
+    .where(eq(tables.commissionSplits.id, splitId))
+  await createAudit(actor, "commission.split_settled", split.propertyTitle, { splitId, grossEtb: Number(split.grossEtb) })
+  const all = await listCommissionSplits()
+  return all.find((item) => item.id === splitId)
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                   wallets                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface Wallet {
+  userId: string
+  balanceEtb: number
+  pendingEtb: number
+  updatedAt: string
+}
+
+export interface WalletTransaction {
+  id: string
+  userId: string
+  kind: string
+  amountEtb: number
+  status: string
+  reference?: string | null
+  memo: string
+  createdAt: string
+}
+
+export async function getWallet(userId: string): Promise<Wallet> {
+  const [row] = await db.select().from(tables.wallets).where(eq(tables.wallets.userId, userId)).limit(1)
+  if (row) {
+    return { userId: row.userId, balanceEtb: Number(row.balanceEtb), pendingEtb: Number(row.pendingEtb), updatedAt: row.updatedAt }
+  }
+  const timestamp = nowIso()
+  await db.insert(tables.wallets).values({ userId, balanceEtb: 0, pendingEtb: 0, updatedAt: timestamp }).onConflictDoNothing()
+  return { userId, balanceEtb: 0, pendingEtb: 0, updatedAt: timestamp }
+}
+
+export async function listWalletTransactions(userId: string, limit = 50): Promise<WalletTransaction[]> {
+  const rows = await db
+    .select()
+    .from(tables.walletTransactions)
+    .where(eq(tables.walletTransactions.userId, userId))
+    .orderBy(desc(tables.walletTransactions.createdAt))
+    .limit(Math.min(Math.max(limit, 1), 200))
+  return rows.map((row) => ({
+    id: row.id,
+    userId: row.userId,
+    kind: row.kind,
+    amountEtb: Number(row.amountEtb),
+    status: row.status,
+    reference: row.reference,
+    memo: row.memo,
+    createdAt: row.createdAt,
+  }))
+}
+
+/** Applies a wallet movement atomically; debits fail when the balance is insufficient. */
+export async function applyWalletMovement(
+  userId: string,
+  amountEtb: number,
+  input: { kind: string; reference?: string | null; memo?: string; allowNegative?: boolean },
+): Promise<WalletTransaction> {
+  const amount = Math.round(amountEtb)
+  if (!Number.isFinite(amount) || amount === 0) throw new Error("Enter an amount greater than zero.")
+  const timestamp = nowIso()
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`wallet:${userId}`}))`)
+    const [wallet] = await tx.select().from(tables.wallets).where(eq(tables.wallets.userId, userId)).limit(1)
+    const balance = wallet ? Number(wallet.balanceEtb) : 0
+    const pending = wallet ? Number(wallet.pendingEtb) : 0
+    const nextBalance = balance + amount
+    if (nextBalance < 0 && !input.allowNegative) throw new Error("Insufficient wallet balance.")
+    if (wallet) {
+      await tx.update(tables.wallets).set({ balanceEtb: nextBalance, updatedAt: timestamp }).where(eq(tables.wallets.userId, userId))
+    } else {
+      await tx.insert(tables.wallets).values({ userId, balanceEtb: nextBalance, pendingEtb: pending, updatedAt: timestamp })
+    }
+    const [row] = await tx
+      .insert(tables.walletTransactions)
+      .values({
+        id: nextId("wt"),
+        userId,
+        kind: input.kind,
+        amountEtb: amount,
+        status: "posted",
+        reference: input.reference ?? null,
+        memo: input.memo?.slice(0, 200) ?? "",
+        createdAt: timestamp,
+      })
+      .returning()
+    return {
+      id: row.id,
+      userId: row.userId,
+      kind: row.kind,
+      amountEtb: Number(row.amountEtb),
+      status: row.status,
+      reference: row.reference,
+      memo: row.memo,
+      createdAt: row.createdAt,
+    }
+  })
+}
+
+export function creditWallet(
+  userId: string,
+  amountEtb: number,
+  input: { reference?: string | null; memo?: string; kind?: string } = {},
+): Promise<WalletTransaction> {
+  return applyWalletMovement(userId, Math.abs(amountEtb), {
+    kind: input.kind ?? "credit",
+    reference: input.reference,
+    memo: input.memo,
+  })
+}
+
+export function withdrawFromWallet(userId: string, amountEtb: number, reference?: string): Promise<WalletTransaction> {
+  return applyWalletMovement(userId, -Math.abs(amountEtb), { kind: "payout", reference, memo: "Wallet payout" })
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                 reservations                               */
+/* -------------------------------------------------------------------------- */
+
+export type ReservationStatus = "held" | "reserved" | "converted" | "expired" | "cancelled"
+
+export interface Reservation {
+  id: string
+  unitId?: string | null
+  propertyId?: string | null
+  projectId?: string | null
+  propertyTitle: string
+  unitLabel: string
+  userId: string
+  userName: string
+  amountEtb: number
+  status: ReservationStatus
+  expiresAt?: string | null
+  createdAt: string
+}
+
+function toReservation(row: typeof tables.reservations.$inferSelect): Reservation {
+  return {
+    id: row.id,
+    unitId: row.unitId,
+    propertyId: row.propertyId,
+    projectId: row.projectId,
+    propertyTitle: row.propertyTitle,
+    unitLabel: row.unitLabel,
+    userId: row.userId,
+    userName: row.userName,
+    amountEtb: Number(row.amountEtb),
+    status: row.status as ReservationStatus,
+    expiresAt: row.expiresAt,
+    createdAt: row.createdAt,
+  }
+}
+
+export async function listReservations(filters: { userId?: string; status?: ReservationStatus } = {}): Promise<Reservation[]> {
+  const conditions = []
+  if (filters.userId) conditions.push(eq(tables.reservations.userId, filters.userId))
+  if (filters.status) conditions.push(eq(tables.reservations.status, filters.status))
+  const rows = await db
+    .select()
+    .from(tables.reservations)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(tables.reservations.createdAt))
+    .limit(200)
+  return rows.map(toReservation)
+}
+
+export async function createReservation(
+  input: {
+    unitId?: string
+    propertyId?: string
+    userId: string
+    userName: string
+    amountEtb?: number
+    holdHours?: number
+  },
+  actor: UserRecord | null = null,
+): Promise<Reservation> {
+  const holdHours = Math.min(Math.max(input.holdHours ?? 72, 1), 168)
+  const expiresAt = new Date(Date.now() + holdHours * 3_600_000).toISOString()
+  let title = ""
+  let unitLabel = ""
+  let projectId: string | null = null
+  if (input.unitId) {
+    const [unit] = await db.select().from(tables.units).where(eq(tables.units.id, input.unitId)).limit(1)
+    if (!unit) throw new Error("Unit not found.")
+    if (unit.status !== "available") throw new Error("That unit is no longer available.")
+    const [project] = await db.select().from(tables.projects).where(eq(tables.projects.id, unit.projectId)).limit(1)
+    title = project?.name ?? "Off-plan unit"
+    unitLabel = `${unit.block}-${unit.unitNumber} · Floor ${unit.floor}`
+    projectId = unit.projectId
+    await db
+      .update(tables.units)
+      .set({ status: "held", heldBy: input.userId, holdExpiresAt: expiresAt })
+      .where(eq(tables.units.id, unit.id))
+  } else if (input.propertyId) {
+    const [property] = await db.select().from(tables.properties).where(eq(tables.properties.id, input.propertyId)).limit(1)
+    if (!property) throw new Error("Property not found.")
+    if (property.status !== "published") throw new Error("This property is not open for reservations.")
+    title = property.title
+    unitLabel = property.location?.neighborhood ?? ""
+  } else {
+    throw new Error("Choose a property or unit to reserve.")
+  }
+  const [row] = await db
+    .insert(tables.reservations)
+    .values({
+      id: nextId("res"),
+      unitId: input.unitId ?? null,
+      propertyId: input.propertyId ?? null,
+      projectId,
+      propertyTitle: title,
+      unitLabel,
+      userId: input.userId,
+      userName: input.userName,
+      amountEtb: Math.max(0, Math.round(input.amountEtb ?? 0)),
+      status: "held",
+      expiresAt,
+      createdAt: nowIso(),
+    })
+    .returning()
+  await notify(input.userId, "Reservation held", `${title}${unitLabel ? ` (${unitLabel})` : ""} is held until ${expiresAt.slice(0, 16).replace("T", " ")} UTC.`, "reservation")
+  await createAudit(actor, "reservation.created", title, { reservationId: row.id, unitId: input.unitId ?? null })
+  return toReservation(row)
+}
+
+export async function updateReservationStatus(
+  id: string,
+  status: ReservationStatus,
+  actor: UserRecord | null = null,
+): Promise<Reservation | undefined> {
+  const [row] = await db
+    .update(tables.reservations)
+    .set({ status })
+    .where(eq(tables.reservations.id, id))
+    .returning()
+  if (!row) return undefined
+  if (row.unitId && (status === "cancelled" || status === "expired")) {
+    await db
+      .update(tables.units)
+      .set({ status: "available", heldBy: null, holdExpiresAt: null })
+      .where(and(eq(tables.units.id, row.unitId), eq(tables.units.heldBy, row.userId)))
+  }
+  if (row.unitId && status === "converted") {
+    await db.update(tables.units).set({ status: "reserved", holdExpiresAt: null }).where(eq(tables.units.id, row.unitId))
+  }
+  await createAudit(actor, `reservation.${status}`, row.propertyTitle, { reservationId: id })
+  return toReservation(row)
+}
+
+export async function expireReservations(): Promise<number> {
+  const now = nowIso()
+  const stale = await db
+    .select()
+    .from(tables.reservations)
+    .where(and(eq(tables.reservations.status, "held"), lte(tables.reservations.expiresAt, now)))
+    .limit(100)
+  for (const reservation of stale) {
+    await updateReservationStatus(reservation.id, "expired")
+  }
+  return stale.length
+}

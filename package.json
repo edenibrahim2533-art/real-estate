@@ -7,14 +7,20 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:seed:modules": "tsx scripts/seed-modules.ts",
+    "db:rechain-audit": "tsx scripts/rechain-audit.ts",
     "mobile:sync": "cap sync",
     "mobile:open:android": "cap open android",
     "mobile:open:ios": "cap open ios",
     "mobile:assets": "capacitor-assets generate --android --ios"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@capacitor/android": "^9.2.1",
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
@@ -87,6 +93,7 @@
     "sharp": "^0.34.5",
     "tailwindcss": "^3.4.1",
     "tsx": "^4.23.16",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

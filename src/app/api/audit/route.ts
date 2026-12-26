@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { listAuditLogs, userFromRequest } from "@/lib/data-store"
+import { listAuditLogs, userFromRequest, verifyAuditChain } from "@/lib/data-store"
 
 export async function GET(request: Request) {
   const user = await userFromRequest(request)
@@ -8,5 +8,6 @@ export async function GET(request: Request) {
   }
 
   const logs = await listAuditLogs(200)
-  return NextResponse.json({ logs })
+  const chain = await verifyAuditChain()
+  return NextResponse.json({ logs, chain })
 }

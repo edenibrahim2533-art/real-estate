@@ -1,0 +1,110 @@
+# EthioEstate — API Documentation
+
+Base URL: `/api`. All endpoints accept and return JSON unless noted. Authentication uses the
+HttpOnly `ee_session` cookie (set by login) or `Authorization: Bearer <session-token>`.
+Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `403` forbidden,
+`404` not found, `409` conflict, `429` rate-limited (with `Retry-After`), `503` provider blocked.
+
+## Auth & security
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | – | Rate-limited. Body `{firstName,lastName,email,phone?,password,role,referralCode?}`. Roles: buyer/owner/agent/developer. Records referral sign-up. |
+| POST | `/auth/login` | – | Rate-limited (10/15 min per IP+email). Returns `{success, token, user}` or `{success:false, mfaRequired:true}` when MFA is on. With MFA send `mfaCode` (TOTP or recovery code). |
+| POST | `/auth/logout` | session | Revokes the current session. |
+| GET | `/auth/me` | session | Current public user. |
+| GET/POST | `/auth/mfa` | session | `GET` status; `POST` start enrolment → `{secret, otpauthUrl}`. |
+| PUT | `/auth/mfa` | session | Body `{code}` confirms enrolment → `{recoveryCodes[]}`. |
+| DELETE | `/auth/mfa` | session | Body `{code}` (TOTP or recovery) disables MFA. |
+| POST | `/auth/password/forgot` | – | Rate-limited (5/15 min). Always generic message; returns `devResetUrl` outside production. |
+| GET | `/auth/password/reset?token=` | – | `{valid:boolean}`. |
+| POST | `/auth/password/reset` | – | Body `{token, password}` (min 8 chars). Revokes sessions. |
+| GET | `/audit` | admin | `{logs, chain:{valid,checked,brokenAtId}}`. |
+| POST | `/uploads` | session | Multipart `file` (+ optional `category`). JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB. Returns `{upload:{key,url,size,contentType}}`. |
+| GET | `/uploads/<key>` | – | Streams the stored object inline. |
+
+## Catalogue, listings, projects
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET/POST | `/properties` | public / session | Public lists published rows; `mine=1`, `status=all` gated to owner/agent/admin. Filters: `q, location, minPrice, maxPrice, minBedrooms, propertyType, purpose, featured, cartaVerified, sortBy, sortDir, limit`. |
+| GET/PATCH/DELETE | `/properties/[id]` | scoped | Field allowlist; status/featured/carta changes are moderator-only. Content edits return listing to `pending_review`. |
+| POST | `/properties/[id]/proof-of-life` | owner/agent | Refreshes `lastVerifiedAt`, sets `proofOfLifeDueAt` +90 days. |
+| GET/POST | `/projects` | public / developer | Off-plan projects. |
+| GET/PATCH/DELETE | `/projects/[id]` | scoped | Owning developer or admin. |
+| GET/POST | `/projects/[id]/units` | public / developer | Unit inventory. |
+| PATCH | `/units/[id]` | scoped | `action: hold | reserve | release | sell` or field patch. |
+| GET | `/valuation` | – | `?propertyId=` valuation analysis; otherwise `{summary, yield?}` (optional `annualRent`, `price`). |
+
+## Interactions
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET/POST/PATCH/DELETE | `/favorites` | session | Save/unsave listings. |
+| GET/POST | `/inquiries`, `/inquiries/[id]` (PATCH) | scoped | Status changes restricted to agent-of-record/admin; buyer can close own. |
+| GET/POST | `/appointments`, `/appointments/[id]` (PATCH) | scoped | Duplicate slots rejected. |
+| GET/POST | `/offers` (+ PATCH status) | session/scoped | One submitted offer per user+property. |
+| GET/POST/PATCH | `/notifications` | session | List, mark read. |
+| GET/POST | `/kyc`, PATCH `/kyc/[id]` | session / admin | One pending submission per user; moderator review only. |
+| GET/POST | `/contracts`, `/contracts/[id]`, `/contracts/[id]/document` | session | In-memory contract state machine + PDF. |
+| GET/POST/PATCH | `/leads`, `/leads/[id]` | scoped | CRM pipeline; owners see own leads, admin all. |
+
+## Rentals
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/leases?status=&include=payments` | session | Admin all; owner own; agent assigned; buyer (tenant) own. |
+| POST | `/leases` | owner/agent/admin | Body `{propertyId, propertyTitle, unitLabel, tenantEmail|tenantId, rentEtb, depositEtb, startDate, endDate, noticeDays?, renewalOption?, ownerName?}`. Generates deposit + monthly schedule. |
+| GET | `/leases/[id]` | participant/admin | Lease + payments. |
+| PATCH | `/leases/[id]` | scoped | `action`: `pay` (tenant/admin) `{method}`; `request_renewal` (tenant); `renew` (owner/agent/admin) `{months?, rentEtb?}`; `status` `{status}` (owner/admin). |
+| GET | `/leases/payments` | session | All instalments for the signed-in tenant with property labels. |
+
+## Agent operations & referrals
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/agents/availability` | session | Own availability; `?available=1&area=&lat=&lng=` lists available agents. |
+| PUT | `/agents/availability` | agent/admin | `{status: available|busy|offline, areas?, lat?, lng?}`. |
+| GET/POST | `/agents/checkins` | agent | GPS check-ins `{lat, lng, accuracyM?, propertyId?, kind?, note?}`; updates last check-in and revives offline status. |
+| GET | `/agents/dispatch?propertyId=&fallbackMinutes=` | agent/owner/admin | Ranked candidates + timed fallback note. |
+| GET | `/agents/performance` | session | Own score; admin `?all=1` for the league table. |
+| GET/POST | `/agents/applications`, PATCH `/agents/applications/[id]` | agent / owner/admin | Hybrid-agent applications. |
+| GET/POST | `/agents/assignments`, PATCH `/agents/assignments/[id]` | owner/admin | Explicit owner-approved assignments. |
+| GET/POST/PATCH | `/collaborations`, `/collaborations/[id]` | agent | Cross-company collaboration with split percent. |
+| GET/POST | `/referrals` | session (create: agent/owner/admin) | List + create referral codes. |
+| POST | `/referrals/event` | public | `{code}` click tracking (rate-limited 60/min per IP). |
+| GET | `/agents/directory`, `/agents` | session/public | Directory listings. |
+
+## Finance
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET/POST | `/wallet` | session | `{wallet, transactions}`; `POST {amountEtb}` payout (rejects insufficient balance). |
+| GET/POST | `/commissions` | session / admin | Admin sees all splits; others see own entries. `POST` `{dealId, propertyTitle, salePriceEtb, commissionPercent (≤25), parties?[{role,name,userId?,percent}]}` (default 30/35/20/15; custom must total 100%). |
+| PATCH | `/commissions/[id]` | admin | `{action:"settle"}` credits linked wallets once; repeat returns 409. |
+| GET/POST | `/reservations` | session | List (admin all). `POST {unitId|propertyId, amountEtb?, holdHours? (1–168)}` — holds the unit and notifies. |
+| PATCH | `/reservations/[id]` | owner/admin | `{action:"convert"|"cancel"|"expire"}`; cancel/expire release the unit. |
+| GET/POST | `/payments` | session | Providers status + intents; `POST {provider, reference, amountEtb}` idempotent by reference. Returns 503 `blocked` when credentials are missing. |
+| POST | `/payments/webhook/[provider]` | HMAC | Verifies `x-ee-signature` (or `x-chapa-signature`) HMAC-SHA256; idempotent state change; 503 unconfigured, 401 bad signature. |
+
+## Monetisation, reviews, chat
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET/POST/PATCH | `/subscriptions` | session | Plans + subscriptions; `POST {plan}`, `PATCH {id}` cancels. Admin sees all. |
+| GET/POST | `/boosts` | session / owner+ | Tiers + boosts; `POST {propertyId, tier: basic|premium|spotlight, days 1–60}` sets listing featured. |
+| GET/POST | `/credits` | session | Balance/ledger/packs; `POST {packId}` buys pack, admin `{userId, delta, reason}` adjusts. |
+| GET/POST/DELETE | `/badges` | session / admin | `POST {userId, badge}`, `DELETE ?id=`. |
+| GET/POST | `/reviews` | public/session | `?targetType=&targetId=` published + summary; `?mine=1`; admin `?status=pending`. `POST {targetType, targetId, rating 1–5, title?, body 10–2000}`. One review per author+target. |
+| PATCH | `/reviews/[id]` | admin | `{decision:"published"|"rejected"}`. |
+| GET/POST | `/conversations` | session | List threads; `POST {participantId?|propertyId?, subject?}` creates/reuses a masked thread. |
+| GET/POST | `/conversations/[id]` | participant | Messages (marks received as read); `POST {body}` sends + notifies. |
+
+## Reporting, cron, mobile
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/reports` | admin/agent/owner/developer | JSON summary + pipeline by stage. `?format=csv&dataset=listings|leads|leases` for exports. |
+| GET/POST | `/cron/proof-of-life` | CRON_SECRET/admin | Flag stale listings, release expired unit holds, prune sessions. |
+| GET | `/cron/maintenance` | CRON_SECRET | Proof-of-life flags, lease reminders/overdue, reservation expiry, boost expiry, session pruning. |
+| GET | `/mobile/apple-app-site-association`, `/mobile/assetlinks` | – | Deep-link well-known files (also rewritten under `/.well-known/`). |
