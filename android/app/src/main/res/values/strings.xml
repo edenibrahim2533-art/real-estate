@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EthioEstate</string>
+    <string name="title_activity_main">EthioEstate</string>
+    <string name="package_name">et.ethioestate.app</string>
+    <string name="custom_url_scheme">et.ethioestate.app</string>
+    <string name="deep_link_host">ethioestate.vercel.app</string>
+</resources>
