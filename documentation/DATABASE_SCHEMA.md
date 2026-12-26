@@ -1,7 +1,7 @@
 # EthioEstate — Database Schema
 
 **Engine:** Neon Postgres, accessed through Drizzle ORM (`src/lib/db/schema.ts`).
-**Tables:** 39. **Migrations:** idempotent DDL in `scripts/migrate.ts` (`pnpm db:migrate`).
+**Tables:** 40. **Migrations:** idempotent DDL in `scripts/migrate.ts` (`pnpm db:migrate`).
 Timestamps are ISO-8601 UTC text so lexical comparison works in SQL and values pass straight to
 the client. Money is stored in integer birr (`bigint`).
 
@@ -66,6 +66,12 @@ the client. Money is stored in integer birr (`bigint`).
 | --- | --- | --- |
 | `contracts` | `id` PK, `reservation_id` (unique, nullable), `property_id`, `property_slug`, `title`, `location`, `image`, `beds`, `baths`, `area_sqm`, `seller`, `owner_id`, `listing_agent_id`, `buyer_id`, `buyer_name`, `buyer_phone`, `buyer_email`, `buyer_id_type`, `buyer_identity_verified`, `price_etb`, `reservation_etb`, `amount_due_etb`, `payment_type`, `contract_date`, `completion_date`, `commission` jsonb, `status`, signature/payment columns, `otp_hash`/`otp_expires_at`/`otp_attempts`, `created_at`, `updated_at` | Status `review` → `signature` → `payment` → `completed`. `commission` jsonb `{ownerPct, listingAgentPct, buyerAgentPct, platformPct}` (95/2/1/2 with a listing agent, 97/0/1/2 without). OTP is stored as a SHA-256 hash of `contractId:userId:code`, never plaintext. Indexed on buyer, owner and listing agent. |
 | `contract_events` | `id` PK, `contract_id`, `at`, `actor`, `label` | Per-contract timeline: drafted, reviewed, signed (drawn/OTP), payment received. Indexed on `(contract_id, at)`. |
+
+## Masked calls
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `call_sessions` | `id` PK, `conversation_id`, `caller_id`, `callee_id`, `kind` (`voice`/`video`), `status` (`ringing`/`active`/`declined`/`ended`/`missed`), `offer` jsonb, `answer` jsonb, `caller_candidates` jsonb, `callee_candidates` jsonb, `created_at`, `accepted_at`, `ended_at`, `end_reason` | WebRTC signalling only — media never touches the server and nothing is recorded. Rows are read by participants only, updated under `SELECT … FOR UPDATE`, and expired lazily (ring > 45 s → `missed`, active > 6 h → `ended`). Indexed on `(caller_id, status)`, `(callee_id, status)`, `(conversation_id, created_at)`. |
 
 ## Maintenance commands
 

@@ -110,6 +110,7 @@ export function Btn({
   className,
   ariaExpanded,
   ariaControls,
+  ariaLabel,
 }: {
   children: ReactNode
   onClick?: () => void
@@ -119,11 +120,13 @@ export function Btn({
   className?: string
   ariaExpanded?: boolean
   ariaControls?: string
+  ariaLabel?: string
 }) {
   return (
     <button
       aria-controls={ariaControls}
       aria-expanded={ariaExpanded}
+      aria-label={ariaLabel}
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition disabled:cursor-not-allowed disabled:opacity-60",
         tone === "primary" && "bg-primary text-cream hover:bg-deep",

@@ -431,3 +431,62 @@ listing-agent assignment).
 - Demo data now holds `REA-SALE-2026-5069` (completed, from the seeded unit reservation) and
   `REA-SALE-2026-4396` (awaiting review, from a property reservation created during this pass) for
   `buyer@demo.com`.
+
+## 13. Masked calls & live co-touring pass (26 Dec 2026, Neon Postgres)
+
+Scope: completing the "Masked in-app chat/calls, live video co-touring" requirement with
+browser-to-browser WebRTC calls inside masked conversations (server-relayed signalling only).
+
+### 13.1 Static and automated checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Migration | `pnpm db:migrate` | **Pass** — "migrate complete — 40 tables" (adds `call_sessions` + 3 indexes). |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors). |
+| Unit tests | `pnpm test` | **Pass** — 9 files, 63 tests (new `tests/calls.test.ts`: 13 tests for kinds/statuses, ring + stale-active expiry, SDP/candidate sanitisers incl. CRLF re-termination, duration helpers). |
+
+### 13.2 Calls API smoke (`node scripts/smoke-calls.mjs`, dev server on Neon)
+
+30/30 checks pass: conversation created → invalid kind 400 → start call 201 ringing → caller sees
+masked peer alias (no email) → second call in the same conversation 409 → callee sees incoming
+ringing call without contact details → third user (admin) gets 404 → callee cannot offer (403) →
+caller offer accepted and sanitised to `type`+`sdp` (unknown fields dropped, trailing CRLF
+restored) → mismatched offer type 400 → caller cannot answer/decline (403) → empty candidate 400
+→ callee answer activates the call with `acceptedAt` → both sides post candidates → caller sees
+callee candidate + answer, callee sees caller candidate + offer → ended call: `end` 200 "Ended",
+idempotent repeat, candidate on ended call 409 → fresh call: caller cannot decline (403), callee
+decline 200 → history lists calls with masked aliases only.
+
+### 13.3 Browser verification (two isolated Chromium sessions, 1280×800, dev server)
+
+Camera/microphone were stubbed with a canvas `captureStream` + WebAudio destination (the sandbox
+has no real media devices); signalling, peer connections and media flow are the real
+implementations.
+
+| Step | Observed |
+| --- | --- |
+| Buyer `/messages` → **Video co-tour** | Overlay opens on the `Call API smoke` thread: "Ringing — waiting for an answer…", masked peer `Member #69DA`, local preview track published, offer PATCHed. |
+| Agent `/agent/messages` (within one poll) | Incoming banner: "Buyer #9691 is inviting you to a live video co-tour · Contact details stay hidden" with Decline/Accept. |
+| Agent **Accept** | Both overlays flip to **Live** (`Live · 0:05`, timer advancing); each side renders two `<video>` elements playing (480×360, `currentTime` advancing, `paused: false`) — remote stream + local PiP. Mute button `aria-pressed` flips to `true` and disables the audio track. |
+| Buyer **End call** | Buyer overlay closes immediately; agent's overlay shows "Ended" within one poll and offers **Close**; `call_sessions` row is `ended`/`Ended`. |
+| Caller cancel / reload | Cancelling while ringing sets `ended`/"Cancelled"; an unanswered ring expires to `missed`/"No answer" after 45 s; unmounting the overlay (route change) or closing the tab sends `end` so no orphaned active call remains. |
+| `/customer/cotour` and `/agency/cotour` | Live panels: conversation list with **Co-tour** / **Voice**, recent calls as Outgoing/Incoming with duration (`0:07`, `0:41`) and status (Ended/Missed/Declined), how-it-works notes; no console errors. |
+| Phase 3 re-check | `/tenant/market-intelligence` (buyer) and `/owner/intelligence` (owner) render the live sub-city price/m² + gross-yield table and valuation panel from `/api/valuation`. |
+
+### 13.4 Defect found and fixed during this pass
+
+- Requesting a video call initially failed with `OperationError … Invalid SDP line` on the callee:
+  the SDP sanitiser trimmed the description, removing the terminating CRLF that Chromium's SDP
+  parser requires. `sanitizeSessionDescription` now re-terminates the description, the unit test
+  and smoke assertion cover it, and the live call completed on the next run.
+
+### 13.5 Notes and limitations of this pass
+
+- The sandbox has no camera/microphone hardware, so media was supplied by a synthetic stream;
+  device-permission denial (`NotAllowedError`) was verified by code path review only (the overlay
+  shows "Camera and microphone access was blocked…" and a caller ends the call it could not set
+  up).
+- The in-memory rate limits (20 call starts / 5 min, 600 signals / 10 min) are per instance, like
+  the existing limiters.
+- Public STUN is used for NAT traversal; add a TURN service to `ICE_SERVERS` in
+  `src/components/live/call-panel.tsx` for restrictive networks (tracked in PROJECT_STATUS §6).

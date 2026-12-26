@@ -101,6 +101,8 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | PATCH | `/reviews/[id]` | admin | `{decision:"published"|"rejected"}`. |
 | GET/POST | `/conversations` | session | List threads; `POST {participantId?|propertyId?, subject?}` creates/reuses a masked thread. |
 | GET/POST | `/conversations/[id]` | participant | Messages (marks received as read); `POST {body}` sends + notifies. |
+| GET/POST | `/calls` | session | `GET ?active=1` returns live calls, otherwise history with masked aliases. `POST {conversationId, kind:"voice"\|"video"}` rings the other participant (201) and notifies them; 409 if a call is already live in the conversation or the caller is on another call. Rate limit 20 starts / 5 min. |
+| GET/PATCH | `/calls/[id]` | caller or callee | Poll the call state. `PATCH {action}`: `offer` (caller only, `{offer:{type:"offer",sdp}}`), `answer` (callee only, activates the call with `acceptedAt`), `candidate` (`{candidate}` from either side, capped at 80 per side), `decline` (callee while ringing), `end` (either side, idempotent). SDP and ICE candidates are sanitised to allowlisted fields; non-participants get 404. Rate limit 600 signals / 10 min. |
 
 ## Reporting, cron, mobile
 

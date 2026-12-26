@@ -369,6 +369,25 @@ const statements: string[] = [
     label text NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS contract_events_contract_idx ON contract_events (contract_id, at)`,
+  `CREATE TABLE IF NOT EXISTS call_sessions (
+    id text PRIMARY KEY,
+    conversation_id text NOT NULL,
+    caller_id text NOT NULL,
+    callee_id text NOT NULL,
+    kind text NOT NULL DEFAULT 'video',
+    status text NOT NULL DEFAULT 'ringing',
+    offer jsonb,
+    answer jsonb,
+    caller_candidates jsonb NOT NULL DEFAULT '[]'::jsonb,
+    callee_candidates jsonb NOT NULL DEFAULT '[]'::jsonb,
+    created_at text NOT NULL,
+    accepted_at text,
+    ended_at text,
+    end_reason text
+  )`,
+  `CREATE INDEX IF NOT EXISTS call_sessions_caller_idx ON call_sessions (caller_id, status)`,
+  `CREATE INDEX IF NOT EXISTS call_sessions_callee_idx ON call_sessions (callee_id, status)`,
+  `CREATE INDEX IF NOT EXISTS call_sessions_conversation_idx ON call_sessions (conversation_id, created_at)`,
 ]
 
 async function main() {

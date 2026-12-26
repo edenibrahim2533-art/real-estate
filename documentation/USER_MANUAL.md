@@ -26,7 +26,8 @@ The website and the Android/iOS apps share one account and one backend.
 | Reservations | `/customer/reservations` — holds show an expiry time; **Convert** turns a hold into a sale reservation, **Cancel** releases it. |
 | Contracts | `/customer/contracts` — review, OTP, draw your signature, pay within the window. |
 | Reviews | `/customer/reviews` — rate a listing 1–5★; reviews appear after moderation. |
-| Messages | `/messages` or any portal **Messages** — masked chat; your phone and email stay hidden. |
+| Messages | `/messages` or any portal **Messages** — masked chat; your phone and email stay hidden. Use **Voice** or **Video co-tour** at the top of a conversation to call the other side; accept or decline an incoming call from the banner above the inbox. |
+| Live video co-touring | `/customer/cotour` — pick a conversation and press **Co-tour** to watch a live walk-through from the agent's camera (or **Voice** to talk only). Allow camera and microphone access when your browser asks; mute/camera buttons sit under the video and **End call** closes it. Past calls show duration and status under Recent calls. Calls are browser-to-browser and are not recorded. |
 | Tenant portal | `/tenant` — lease terms and schedule (`/tenant/lease`), rent instalments and receipts (`/tenant/payments`), market intelligence (`/tenant/market-intelligence`). Use **Pay next instalment** to record a rent payment (Telebirr/CBE Birr). |
 
 ## 3. Property owners
@@ -66,6 +67,10 @@ The website and the Android/iOS apps share one account and one backend.
 - **Boosts** (agency): `/agency/boosts` — choose a listing, tier (Basic/Premium/Spotlight) and
   duration; the listing becomes featured until expiry.
 - **Agency reviews**: `/agency/reviews` shows published customer feedback.
+- **Live co-touring**: `/agency/cotour` (or the **Video co-tour** button in any message thread)
+  starts a masked video/voice call with the client; walk the property with your phone camera while
+  they watch live. Incoming calls ring for 45 seconds and appear as a banner in Messages and on
+  the co-tour page.
 
 ## 5. Administrators
 

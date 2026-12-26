@@ -16,8 +16,8 @@ EthioEstate is a Next.js 15.5 (App Router, React 19, Tailwind CSS 3.4) marketpla
 Postgres** backend (Drizzle ORM), S3-compatible object storage, and **Capacitor 9** Android/iOS
 shells that load the hosted web app.
 
-- **124 pages**, **69 API route handlers**, **8 layouts**.
-- **39 database tables** (see `DATABASE_SCHEMA.md`).
+- **124 pages**, **72 API route handlers**, **8 layouts**.
+- **40 database tables** (see `DATABASE_SCHEMA.md`).
 - **Phase 1: complete** except externally blocked Carta registry access. The public marketing
   and discovery surfaces are bilingual (EN/አማ) with full dictionary parity (546 keys), listing
   media (photos, 360° panoramas, video walkthroughs) is uploaded from the dashboard form, and
@@ -25,6 +25,8 @@ shells that load the hosted web app.
 - **Phase 2: complete** except payment gateway live checkout (blocked on merchant credentials)
   and real SMS/email delivery of e-signature one-time codes (blocked on provider). E-contracts are
   persisted in Postgres (`contracts`, `contract_events`) and drafted from converted reservations.
+  Masked voice/video calls and live video co-touring run browser-to-browser over WebRTC with
+  server-relayed signalling (`call_sessions`) — no external video provider is required.
 - **Phase 3: complete** for analytics, testing and handover; tenant/maintenance portal remains
   out of scope by client instruction.
 
@@ -85,7 +87,7 @@ shells that load the hosted web app.
 | CRM analytics, reports, exports | **Implemented** | `/api/reports` role-scoped summary + pipeline; CSV exports (listings, leads, leases); wired `/admin/reports`, `/agency/reports`, `/agent/reports`. |
 | Monetisation: subscriptions, boosts, badges, lead credits | **Implemented** | `/api/subscriptions`, `/api/boosts`, `/api/credits`, `/api/badges`; wired agent/agency/admin pages. |
 | Moderated reviews & ratings | **Implemented** | `/api/reviews` (+ PATCH moderation), `/api/reviews/summary` via query; wired `/customer/reviews`, `/agency/reviews`, `/admin/reviews`. |
-| Masked in-app chat/calls, live video co-touring | **Partial** | Masked in-app chat **Implemented** (`/api/conversations*`, wired all message pages). Live video co-touring requires a video provider — **Blocked** externally. |
+| Masked in-app chat/calls, live video co-touring | **Implemented** | Masked chat: `/api/conversations*`, wired to every portal message page. Voice/video calls and live co-touring: `src/lib/call-store.ts` + `call-math.ts`, `/api/calls` and `/api/calls/[id]` (locked SDP/ICE signalling, masked aliases, notifications, audit), `src/components/live/call-panel.tsx` (WebRTC overlay: mute, camera toggle, timer, rejoin) on all message pages and `cotour-panel.tsx` on `/customer/cotour` + `/agency/cotour`. Media is peer-to-peer and never recorded; only signalling rows are stored (`call_sessions`). Public STUN is used — add a TURN relay for restrictive networks (§6). |
 | Telebirr, CBE Birr, Chapa / SantimPay with verified callbacks | **Blocked** | Provider registry, idempotent intents, HMAC webhook verification, fail-closed (`src/lib/payments.ts`, `/api/payments`, webhook route). Admin setup UI at `/admin/payments` stores credentials in an AES-256-GCM vault (`/api/payments/credentials`, needs `PAYMENT_CREDENTIALS_ENCRYPTION_KEY`); env vars still work. Live checkout redirect needs merchant credentials. |
 
 ---
@@ -96,7 +98,7 @@ shells that load the hosted web app.
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **Implemented** | `src/lib/valuation.ts`, `/api/valuation`: price/m², comparable median, ±10% range, market position, gross/net yield, sub-city summary; wired `/tenant/market-intelligence`, `/owner/intelligence`. |
 | Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at client instruction. |
-| Final testing, deployment, training and handover | **Implemented** | 50 Vitest tests across 8 files, 36-check smoke suite, CI workflow, documentation pack (8 new docs), updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
+| Final testing, deployment, training and handover | **Implemented** | 63 Vitest tests across 9 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the calls flow, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
 
 ---
 
@@ -110,13 +112,49 @@ shells that load the hosted web app.
 3. **SMS OTP provider** for e-signature contract verification codes.
 4. **Carta / registry verification** — external authority access; moderator approval remains manual.
 5. **Mobile store builds** — Android Studio/JDK and macOS/Xcode (or CI signing) not available in sandbox.
-6. **Live video co-touring** — needs a WebRTC/video provider.
+6. **TURN relay for calls (optional)** — calls use public STUN servers for NAT traversal. Networks
+   with symmetric NAT / restrictive firewalls may need a TURN service (external, e.g. Metered or
+   Twilio); add its credentials to the `ICE_SERVERS` list in `src/components/live/call-panel.tsx`.
 7. **Hosting and third-party fees** — domain, SMS, map tiles, gateway fees, cloud costs excluded.
 8. **First-year support terms** — commercial item pending client agreement.
 
 ---
 
 ## 7. Change log
+
+### 26 December 2026 — masked calls & live co-touring pass
+
+- **Schema:** +1 table (`call_sessions`, 40 total): conversation, caller/callee ids, kind
+  (`voice`/`video`), status (`ringing`/`active`/`declined`/`ended`/`missed`), SDP offer/answer,
+  per-side ICE candidate arrays, timestamps and end reason. Indexes on caller, callee and
+  conversation.
+- **Call store (`src/lib/call-store.ts`) + pure helpers (`src/lib/call-math.ts`):** start call in a
+  masked conversation (one live call per conversation, one outgoing call per caller), 45-second
+  ring timeout and 6-hour stale-active expiry resolved lazily on read, row-locked (`FOR UPDATE`)
+  signalling updates so concurrent ICE candidates cannot overwrite each other; only the caller can
+  send the offer, only the recipient can answer/decline, and SDP/candidates are sanitised to an
+  allowlisted shape (trailing CRLF preserved so Chromium accepts the SDP). Masked aliases are used
+  in views, notifications and audits — never real names/emails/phones.
+- **API:** `GET/POST /api/calls` (list active/all, start a call, 20 starts / 5 min limit) and
+  `GET/PATCH /api/calls/[id]` (`offer | answer | candidate | decline | end`, 600 signals / 10 min
+  limit). Non-participants get 404.
+- **UI:** `src/components/live/call-panel.tsx` — `useCallCenter` (2.5 s poll of live calls),
+  incoming banner with Accept/Decline, ongoing-call banner with rejoin, and a full-screen WebRTC
+  overlay (local preview, remote video, mute + camera toggles, live timer, end/close). Unmounting
+  the overlay or closing/reloading the tab ends the call so the other side is never left waiting.
+  Mounted in `InboxPanel` (all message pages: buyer `/messages`, `/agent`, `/agency`, `/owner`,
+  `/tenant`, `/admin`), where each conversation header now has **Voice** and **Video co-tour**
+  buttons. `/customer/cotour` and `/agency/cotour` were replaced with `CotourPanel`: conversation
+  list with call buttons, recent-call history (outgoing/incoming, duration, status), how-it-works
+  notes — the previous fixture sessions/recordings copy is gone.
+- **Fix found while verifying:** sanitising SDP with `.trim()` stripped the terminating CRLF and
+  Chromium rejected it (`Invalid SDP line`); the sanitiser now re-terminates the description and
+  `tests/calls.test.ts` covers it.
+- **Tests/docs:** `tests/calls.test.ts` (13 tests: kinds/statuses, ring + stale expiry outcomes,
+  SDP/candidate sanitizers, duration formatting) → **63 tests across 9 files**;
+  `scripts/smoke-calls.mjs` (30 API checks) passes against the dev server; two-session browser
+  verification (buyer + agent with stubbed camera) confirmed ringing → accept → live two-way
+  video, mute toggle, end-call propagation and history on both co-tour pages.
 
 ### 26 December 2026 — contract persistence pass
 
@@ -194,10 +232,10 @@ shells that load the hosted web app.
 
 ## 8. How this status was produced
 
-- `pnpm typecheck` (pass), `pnpm test` (43/43 across 7 files), `pnpm build` (pass), end-to-end
-  smoke suite (36/36, earlier pass), HTTP header checks against a production build (nonce matches
-  the CSP header on `/`, `/projects`, `/agents/[id]`, `/agencies/[slug]`, `/developers/[slug]`),
-  live upload/media API checks (201 upload, 400 rejections, 401 unauthenticated, 206 range
-  streaming, listing create/update with media, delete cleanup), browser verification of the
-  production build under the enforcing CSP and of the dashboard upload form with screenshots.
-  Evidence is in `documentation/TEST_REPORT.md` §10–§11.
+- `pnpm typecheck` (pass), `pnpm test` (63/63 across 9 files), `pnpm build` (pass), calls API
+  smoke `node scripts/smoke-calls.mjs` (30/30, dev server on Neon), end-to-end smoke suite
+  (36/36, earlier pass), HTTP header checks against a production build (nonce matches the CSP
+  header on `/`, `/projects`, `/agents/[id]`, `/agencies/[slug]`, `/developers/[slug]`), live
+  upload/media API checks, two-session browser verification of a live video co-tour (masked
+  aliases, live two-way video, mute, end-call, history) plus the co-tour and market-intelligence
+  pages. Evidence is in `documentation/TEST_REPORT.md` §10–§13.

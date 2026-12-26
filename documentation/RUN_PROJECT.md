@@ -35,7 +35,7 @@ S3_UPLOAD_BUCKET=ethioestate-uploads
 ## 3. Database
 
 ```bash
-pnpm db:migrate        # idempotent schema (39 tables)
+pnpm db:migrate        # idempotent schema (40 tables)
 pnpm db:seed           # base demo users + catalogue
 pnpm db:seed:modules   # phase 2/3 demo data (leases, availability, wallet, reviews, chat…)
 ```
@@ -62,9 +62,13 @@ Demo accounts (password `demo123` for all):
 
 ```bash
 pnpm typecheck         # tsc --noEmit
-pnpm test              # Vitest unit tests (25)
+pnpm test              # Vitest unit tests (9 files, 63 tests)
 pnpm build             # production build
+node scripts/smoke-calls.mjs   # API smoke for masked calls (server must be running; 30 checks)
 ```
+
+> Calls need HTTPS (or localhost) plus camera/microphone permission; media is peer-to-peer
+> (WebRTC) so the tunnel/proxy must allow UDP or TCP/STUN traffic.
 
 > Running `pnpm build` while `pnpm dev` is running replaces `.next`; restart the dev server
 > afterwards if pages return 500 in dev.
@@ -96,3 +100,5 @@ curl -b admin-cookie.txt http://localhost:3000/api/cron/maintenance
 | `/api/uploads` returns 500 "not configured" | Add the S3 `AWS_*` variables. |
 | `/api/payments` returns 503 `blocked` | Expected until merchant credentials are added. |
 | Audit verification fails after manual DB edits | `pnpm db:rechain-audit` (recomputes the chain). |
+| Call shows "Camera and microphone access was blocked" | Allow camera/mic for the site in the browser (calls need a secure context: HTTPS or localhost). |
+| Call rings but never connects | Both browsers need to reach the STUN servers; with strict/symmetric NAT add a TURN relay to `ICE_SERVERS` in `src/components/live/call-panel.tsx`. |

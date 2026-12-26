@@ -568,3 +568,24 @@ export const contractEvents = pgTable("contract_events", {
   actor: text("actor").notNull(),
   label: text("label").notNull(),
 })
+
+/**
+ * Masked voice/video calls. Signalling (SDP + ICE candidates) is exchanged through
+ * polling; the media itself flows directly between the two browsers over WebRTC.
+ */
+export const callSessions = pgTable("call_sessions", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversation_id").notNull(),
+  callerId: text("caller_id").notNull(),
+  calleeId: text("callee_id").notNull(),
+  kind: text("kind").notNull().default("video"),
+  status: text("status").notNull().default("ringing"),
+  offer: jsonb("offer").$type<Record<string, unknown> | null>(),
+  answer: jsonb("answer").$type<Record<string, unknown> | null>(),
+  callerCandidates: jsonb("caller_candidates").$type<Array<Record<string, unknown>>>().notNull().default([]),
+  calleeCandidates: jsonb("callee_candidates").$type<Array<Record<string, unknown>>>().notNull().default([]),
+  createdAt: text("created_at").notNull(),
+  acceptedAt: text("accepted_at"),
+  endedAt: text("ended_at"),
+  endReason: text("end_reason"),
+})
