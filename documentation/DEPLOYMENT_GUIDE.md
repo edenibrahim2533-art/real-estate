@@ -8,7 +8,7 @@ Target platform: **Vercel** (Next.js 15) + **Neon Postgres** + optional S3-compa
 | --- | --- |
 | Vercel project | Linked to the GitHub repository, Production Branch `main`. |
 | Neon database | Provisioned (Development/Preview/Production branches as needed). `DATABASE_URL` injected by the integration. |
-| Environment variables | `DATABASE_URL`, optional `CRON_SECRET`, optional S3 upload variables, optional payment gateway variables. |
+| Environment variables | `DATABASE_URL`, optional `CRON_SECRET`, optional S3 upload variables, optional `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` for the admin gateway credential vault. |
 | Custom domain | Add in Vercel → Domains; update `NEXT_PUBLIC_SITE_URL` if used by metadata. |
 
 ## 2. Pre-deploy checklist
@@ -52,14 +52,23 @@ Target platform: **Vercel** (Next.js 15) + **Neon Postgres** + optional S3-compa
 | `/api/cron/maintenance` | `0 1 * * *` | Proof-of-life flags, lease reminders/overdue, reservation expiry, boost expiry, session pruning. |
 | `/api/cron/proof-of-life` | `0 2 * * *` | Legacy sweep (stale listings, expired unit holds, sessions). |
 
-## 6. Payments go-live (currently blocked externally)
+## 6. Payments go-live (merchant credentials still required)
 
 1. Obtain merchant credentials and webhook secrets from Telebirr / CBE Birr / Chapa / SantimPay.
-2. Add each provider's variables in Vercel → Settings → Environment Variables.
-3. Implement/verify the provider-specific checkout redirect inside `createPaymentIntent`
+2. Set `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` in Vercel → Settings → Environment Variables (32+
+   characters, e.g. `openssl rand -base64 32`). This unlocks the credential vault; without it the
+   vault stays locked and gateways remain blocked.
+3. Run `pnpm db:migrate` to create `payment_gateway_credentials`.
+4. Sign in as an administrator and open **Admin → Payments → Payment gateway credentials**. Enter
+   each gateway's fields (or keep using provider env vars such as `CHAPA_SECRET_KEY`; a stored
+   vault value takes precedence). Values are sealed with AES-256-GCM, only a masked hint is
+   returned to the browser, and every save/removal is written to the audit log.
+5. Implement/verify the provider-specific checkout redirect inside `createPaymentIntent`
    (`src/lib/payments.ts`) — the intent ledger, idempotency and HMAC webhook verification are
-   already in place; adapters currently fail closed until credentials exist.
-4. Point the provider webhook at `https://<domain>/api/payments/webhook/<provider>`.
+   already in place and resolve credentials from the vault or environment; adapters fail closed
+   until every field exists.
+6. Point the provider webhook at `https://<domain>/api/payments/webhook/<provider>` (shown with a
+   copy button in the setup form).
 
 ## 7. Mobile builds
 

@@ -23,7 +23,9 @@ DATABASE_URL=postgres://…neon.tech/neondb?sslmode=require
 CRON_SECRET=change-me
 # Optional — uploads
 S3_UPLOAD_BUCKET=ethioestate-uploads
-# Optional — payment gateways (all absent = adapters report blocked)
+# Optional — unlocks the admin payment credential vault (32+ chars, e.g. `openssl rand -base64 32`)
+# PAYMENT_CREDENTIALS_ENCRYPTION_KEY=
+# Optional — payment gateways set as env vars instead of through Admin → Payments (all absent = adapters report blocked)
 # TELEBIRR_MERCHANT_ID= TELEBIRR_APP_KEY= TELEBIRR_API_URL= TELEBIRR_WEBHOOK_SECRET=
 # CBE_BIRR_MERCHANT_ID= CBE_BIRR_API_KEY= CBE_BIRR_API_URL= CBE_BIRR_WEBHOOK_SECRET=
 # CHAPA_SECRET_KEY= CHAPA_WEBHOOK_SECRET=

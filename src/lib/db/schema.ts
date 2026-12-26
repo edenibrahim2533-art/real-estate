@@ -497,3 +497,19 @@ export const paymentIntents = pgTable("payment_intents", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 })
+
+/** Admin-entered gateway credentials, sealed with AES-256-GCM by src/lib/payment-credentials.ts. */
+export const paymentGatewayCredentials = pgTable(
+  "payment_gateway_credentials",
+  {
+    provider: text("provider").notNull(),
+    envName: text("env_name").notNull(),
+    ciphertext: text("ciphertext").notNull(),
+    iv: text("iv").notNull(),
+    authTag: text("auth_tag").notNull(),
+    hint: text("hint").notNull(),
+    updatedBy: text("updated_by"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.provider, table.envName] })],
+)

@@ -3,41 +3,72 @@ import { desc, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
 import { createAudit, nextId, notify, nowIso } from "@/lib/data-store"
+import { loadCredentialValues, type CredentialSource, type ResolvedCredential } from "@/lib/payment-credentials"
+import {
+  PAYMENT_PROVIDERS,
+  getProvider,
+  providerEnvNames,
+  type CredentialFieldKind,
+  type PaymentProviderDefinition,
+  type PaymentProviderId,
+} from "@/lib/payment-providers"
 
-export type PaymentProviderId = "telebirr" | "cbe_birr" | "chapa" | "santimpay"
+export { PAYMENT_PROVIDERS, getProvider }
+export type { CredentialFieldKind, PaymentProviderDefinition, PaymentProviderId }
 
-export interface PaymentProviderDefinition {
-  id: PaymentProviderId
-  name: string
-  requiredEnv: string[]
-  webhookSecretEnv: string
-  docs: string
+export interface ProviderFieldStatus {
+  env: string
+  label: string
+  kind: CredentialFieldKind
+  help: string
+  configured: boolean
+  source: CredentialSource
+  hint: string | null
+  updatedAt: string | null
+  updatedBy: string | null
+  unreadable: boolean
 }
 
-export const PAYMENT_PROVIDERS: PaymentProviderDefinition[] = [
-  { id: "telebirr", name: "Telebirr", requiredEnv: ["TELEBIRR_MERCHANT_ID", "TELEBIRR_APP_KEY", "TELEBIRR_API_URL"], webhookSecretEnv: "TELEBIRR_WEBHOOK_SECRET", docs: "Ethio Telecom Telebirr merchant API" },
-  { id: "cbe_birr", name: "CBE Birr", requiredEnv: ["CBE_BIRR_MERCHANT_ID", "CBE_BIRR_API_KEY", "CBE_BIRR_API_URL"], webhookSecretEnv: "CBE_BIRR_WEBHOOK_SECRET", docs: "Commercial Bank of Ethiopia CBE Birr merchant API" },
-  { id: "chapa", name: "Chapa", requiredEnv: ["CHAPA_SECRET_KEY"], webhookSecretEnv: "CHAPA_WEBHOOK_SECRET", docs: "Chapa payment gateway (https://docs.chapa.co)" },
-  { id: "santimpay", name: "SantimPay", requiredEnv: ["SANTIMPAY_MERCHANT_ID", "SANTIMPAY_PRIVATE_KEY"], webhookSecretEnv: "SANTIMPAY_WEBHOOK_SECRET", docs: "SantimPay merchant API" },
-]
-
-export function getProvider(id: string): PaymentProviderDefinition | undefined {
-  return PAYMENT_PROVIDERS.find((provider) => provider.id === id)
-}
-
-export function providerStatus(provider: PaymentProviderDefinition): {
+export interface ProviderStatus {
   id: PaymentProviderId
   name: string
   configured: boolean
   missingEnv: string[]
   docs: string
-} {
-  const missingEnv = [...provider.requiredEnv, provider.webhookSecretEnv].filter((name) => !process.env[name])
-  return { id: provider.id, name: provider.name, configured: missingEnv.length === 0, missingEnv, docs: provider.docs }
+  fields: ProviderFieldStatus[]
 }
 
-export function listProviderStatuses() {
-  return PAYMENT_PROVIDERS.map(providerStatus)
+function buildProviderStatus(
+  provider: PaymentProviderDefinition,
+  resolved: Map<string, ResolvedCredential>,
+): ProviderStatus {
+  const fields: ProviderFieldStatus[] = provider.fields.map((field) => {
+    const entry = resolved.get(field.env)
+    const configured = Boolean(entry?.value)
+    return {
+      env: field.env,
+      label: field.label,
+      kind: field.kind,
+      help: field.help,
+      configured,
+      source: configured ? entry!.source : "missing",
+      hint: entry?.hint ?? null,
+      updatedAt: entry?.updatedAt ?? null,
+      updatedBy: entry?.updatedBy ?? null,
+      unreadable: entry?.unreadable ?? false,
+    }
+  })
+  const missingEnv = fields.filter((field) => !field.configured).map((field) => field.env)
+  return { id: provider.id, name: provider.name, configured: missingEnv.length === 0, missingEnv, docs: provider.docs, fields }
+}
+
+export async function providerStatus(provider: PaymentProviderDefinition): Promise<ProviderStatus> {
+  return buildProviderStatus(provider, await loadCredentialValues(providerEnvNames(provider)))
+}
+
+export async function listProviderStatuses(): Promise<ProviderStatus[]> {
+  const resolved = await loadCredentialValues(PAYMENT_PROVIDERS.flatMap(providerEnvNames))
+  return PAYMENT_PROVIDERS.map((provider) => buildProviderStatus(provider, resolved))
 }
 
 export type PaymentIntentStatus = "pending" | "paid" | "failed" | "cancelled" | "blocked"
@@ -108,7 +139,7 @@ export async function createPaymentIntent(input: {
     .limit(1)
   if (existing) return toIntent(existing)
 
-  const status = providerStatus(provider)
+  const status = await providerStatus(provider)
   const timestamp = nowIso()
   const [row] = await db
     .insert(tables.paymentIntents)
@@ -144,11 +175,12 @@ export async function listPaymentIntents(userId?: string): Promise<PaymentIntent
 }
 
 /** HMAC-SHA256 webhook signature check; always false when no secret is configured. */
-export function verifyWebhookSignature(providerId: string, rawBody: string, signature: string | null): boolean {
+export async function verifyWebhookSignature(providerId: string, rawBody: string, signature: string | null): Promise<boolean> {
   const provider = getProvider(providerId)
-  if (!provider) return false
-  const secret = process.env[provider.webhookSecretEnv]
-  if (!secret || !signature) return false
+  if (!provider || !signature) return false
+  const resolved = await loadCredentialValues([provider.webhookSecretEnv])
+  const secret = resolved.get(provider.webhookSecretEnv)?.value
+  if (!secret) return false
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex")
   const provided = signature.replace(/^sha256=/, "")
   if (expected.length !== provided.length) return false

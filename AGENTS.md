@@ -20,7 +20,7 @@ for continuing the build. For the requirement-level status against the client do
 - Next.js 15.5 App Router, React 19, TypeScript (`strict: false`), Tailwind CSS 3.4,
   shadcn/Radix primitives in `src/components/ui`, `lucide-react` icons, `sonner` toasts,
   `react-hook-form` + `zod` for forms, `maplibre-gl`, `three`, `recharts`, `embla-carousel-react`.
-- Backend: Neon Postgres accessed through Drizzle ORM (`src/lib/db/schema.ts`, `src/lib/db/index.ts`, 36 tables).
+- Backend: Neon Postgres accessed through Drizzle ORM (`src/lib/db/schema.ts`, `src/lib/db/index.ts`, 37 tables).
   Idempotent DDL lives in `scripts/migrate.ts` (`pnpm db:migrate`); demo data in `pnpm db:seed` +
   `pnpm db:seed:modules`; `pnpm db:rechain-audit` recomputes the audit hash chain after manual edits.
 - Tests: Vitest (`pnpm test`, `tests/*.test.ts`), CI in `.github/workflows/ci.yml` (typecheck + test + build).
@@ -39,10 +39,10 @@ for continuing the build. For the requirement-level status against the client do
 | `src/app/{owner,agent,agency,customer,tenant,admin}/**` | Role portals. Each has a **guard layout** (see Auth). Rental, finance, dispatch, monetisation, reviews, chat, reports and intelligence screens are live API panels (`src/components/live/*`); remaining catalogue/marketing pages still use `src/lib/*-data.ts` fixtures. |
 | `src/app/dashboard/page.tsx` | Workspace chooser (links to portals and the live dashboard). |
 | `src/app/dashboard/workspace/page.tsx` | **Live API-backed dashboard** (`src/components/dashboard/dashboard-client.tsx`): listings, moderation, KYC review, inquiries, appointments, projects, audit, notifications. Post-login landing. |
-| `src/app/api/**` | Route handlers (69): auth (+ MFA, password reset), properties, inquiries, appointments, favorites, kyc, offers, contracts, projects, units, leads, agents (applications/assignments/directory/availability/checkins/dispatch/performance), collaborations, notifications, audit, leases (+payments), reservations, wallet, commissions, subscriptions, boosts, credits, badges, reviews, conversations, valuation, reports, uploads, payments (+webhook), cron, mobile well-known files. |
+| `src/app/api/**` | Route handlers (70): auth (+ MFA, password reset), properties, inquiries, appointments, favorites, kyc, offers, contracts, projects, units, leads, agents (applications/assignments/directory/availability/checkins/dispatch/performance), collaborations, notifications, audit, leases (+payments), reservations, wallet, commissions, subscriptions, boosts, credits, badges, reviews, conversations, valuation, reports, uploads, payments (+webhook, credentials), cron, mobile well-known files. |
 | `src/lib/data-store.ts` | Core Postgres store: users, sessions, properties, projects, units, inquiries, appointments, notifications, KYC, hash-chained audit, offers, leads, agents, collaborations. |
-| `src/lib/{rental,agent-ops,finance,monetisation,reviews,chat}-store.ts`, `payments.ts`, `valuation.ts`, `storage.ts`, `security-store.ts` | Domain stores for the phase 2/3 modules. Pure helpers: `*-math.ts`, `rental-schedule.ts`, `agent-score.ts`, `listing-fingerprint.ts`, `mfa.ts`, `audit-chain.ts`, `rate-limit.ts`. |
-| `src/lib/db/` | Drizzle client and schema (36 tables). |
+| `src/lib/{rental,agent-ops,finance,monetisation,reviews,chat}-store.ts`, `payments.ts`, `payment-credentials.ts`, `payment-providers.ts`, `valuation.ts`, `storage.ts`, `security-store.ts` | Domain stores for the phase 2/3 modules. Pure helpers: `*-math.ts`, `rental-schedule.ts`, `agent-score.ts`, `listing-fingerprint.ts`, `mfa.ts`, `audit-chain.ts`, `rate-limit.ts`. |
+| `src/lib/db/` | Drizzle client and schema (37 tables). |
 | `src/lib/catalogue.ts` | Public catalogue helpers that read published rows from the API store. |
 | `src/lib/password.ts`, `mfa.ts`, `session-cookie.ts`, `auth.ts`, `api-helpers.ts`, `rate-limit.ts` | Auth primitives, TOTP, cookie handling, layout guards, per-handler `requireApiUser`, rate limiting. |
 | `src/lib/contract-store.ts` | In-memory e-contract state machine (review → OTP (demo) → signature → payment window → completed), document hashes, PDF generator. Uses `globalThis`. |
@@ -85,8 +85,9 @@ for continuing the build. For the requirement-level status against the client do
 ## Known gaps / blocked items (see PROJECT_STATUS.md §6)
 
 1. **Payment gateways** — adapter registry, idempotent intents and HMAC webhook verification are
-   built (`src/lib/payments.ts`), but live checkout needs merchant credentials. Keep them
-   fail-closed; never fake a paid state.
+   built (`src/lib/payments.ts`), and admins can store gateway credentials in the AES-256-GCM
+   vault at `/admin/payments` (requires `PAYMENT_CREDENTIALS_ENCRYPTION_KEY`); live checkout still
+   needs real merchant credentials. Keep gateways fail-closed; never fake a paid state.
 2. **Email + SMS providers** — password-reset delivery in production and e-signature OTP delivery
    need configured providers (dev returns the reset link; contracts use a demo OTP).
 3. **Mobile builds** — run `pnpm mobile:sync`, build/sign APK and IPA in CI, verify deep links.

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Ban, CheckCircle2, CreditCard, Rocket, Wallet } from "lucide-react"
+import { CheckCircle2, CreditCard, Rocket, Wallet } from "lucide-react"
 import { Badge, Btn, PanelFrame, StateRow, StatCard, Td, Th, apiAction, dateLabel, etb, inputCls, useApi } from "./core"
 
 /* -------------------------------- wallet ---------------------------------- */
@@ -583,75 +583,6 @@ export function CreditsPanel() {
               </li>
             ))}
           </ul>
-        )}
-      </PanelFrame>
-    </div>
-  )
-}
-
-/* --------------------------- payment providers ----------------------------- */
-
-export function PaymentProvidersPanel() {
-  const { data, loading, error, reload } = useApi<{
-    providers: Array<{ id: string; name: string; configured: boolean; missingEnv: string[]; docs: string }>
-    intents: Array<{ id: string; provider: string; reference: string; amountEtb: number; status: string; createdAt: string }>
-  }>("/api/payments")
-  const providers = data?.providers ?? []
-  const intents = data?.intents ?? []
-
-  return (
-    <div className="space-y-4">
-      <PanelFrame title="Payment gateway adapters">
-        <StateRow loading={loading && !data} error={error} onRetry={reload} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          {providers.map((provider) => (
-            <div className="rounded-2xl border border-line bg-surface/40 p-4" key={provider.id}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] font-bold">{provider.name}</p>
-                <Badge tone={provider.configured ? "green" : "gold"}>{provider.configured ? "configured" : "awaiting credentials"}</Badge>
-              </div>
-              <p className="mt-1 text-[11.5px] leading-5 text-muted">{provider.docs}</p>
-              {!provider.configured && (
-                <p className="mt-2 flex items-start gap-1.5 text-[11px] text-muted">
-                  <Ban className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Missing: {provider.missingEnv.join(", ")}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-[11.5px] leading-5 text-muted">
-          Payment intents are idempotent by reference and webhook callbacks verify an HMAC-SHA256 signature before changing state. Gateways stay blocked until merchant credentials and webhook secrets are added in project settings.
-        </p>
-      </PanelFrame>
-      <PanelFrame title="Payment intents">
-        <StateRow loading={loading && !data} error={error} empty={!loading && intents.length === 0} onRetry={reload} />
-        {intents.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
-            <table className="w-full min-w-[520px] border-collapse">
-              <thead className="bg-surface/60">
-                <tr>
-                  <Th>Reference</Th>
-                  <Th>Provider</Th>
-                  <Th>Amount</Th>
-                  <Th>Status</Th>
-                  <Th>Created</Th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {intents.map((intent) => (
-                  <tr key={intent.id}>
-                    <Td className="font-mono text-[11.5px]">{intent.reference}</Td>
-                    <Td className="capitalize">{intent.provider.replace("_", " ")}</Td>
-                    <Td>{etb(intent.amountEtb)}</Td>
-                    <Td>
-                      <Badge tone={intent.status === "paid" ? "green" : intent.status === "blocked" || intent.status === "failed" ? "red" : "gold"}>{intent.status}</Badge>
-                    </Td>
-                    <Td>{dateLabel(intent.createdAt)}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         )}
       </PanelFrame>
     </div>

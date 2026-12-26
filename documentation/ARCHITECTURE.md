@@ -18,7 +18,7 @@ Capacitor Android and iOS shells consume.
                               ▼
                  ┌──────────────────────────┐        ┌──────────────────────────────┐
                  │ Next.js route handlers   │──────▶│ Neon Postgres (Drizzle ORM)  │
-                 │  /api/** (69 handlers)   │        │ 36 tables                    │
+                 │  /api/** (70 handlers)   │        │ 37 tables                    │
                  └──────────┬───────────────┘        └──────────────────────────────┘
                             │                          
              ┌──────────────┼────────────────┐
@@ -35,7 +35,7 @@ Capacitor Android and iOS shells consume.
 | Presentation (RSC + client) | `src/app/**/page.tsx`, `src/components/ee`, `src/components/live` | Public catalogue, portal dashboards. Live screens use `src/components/live/*` panels backed by `/api/*`. |
 | Domain stores | `src/lib/*-store.ts`, `data-store.ts` | All business rules and database access through Drizzle. Pure math is isolated in `*-math.ts`, `rental-schedule.ts`, `agent-score.ts`, `listing-fingerprint.ts`, `mfa.ts`, `audit-chain.ts`. |
 | API | `src/app/api/**/route.ts` | JSON handlers with per-request authentication, role checks and ownership checks. |
-| Data | `src/lib/db/schema.ts`, `scripts/migrate.ts`, `scripts/seed*.ts` | 36 tables, idempotent DDL, demo data. |
+| Data | `src/lib/db/schema.ts`, `scripts/migrate.ts`, `scripts/seed*.ts` | 37 tables, idempotent DDL, demo data. |
 | Platform | `next.config.ts`, `vercel.json`, `public/sw.js`, `capacitor.config.ts` | Security headers + CSP (report-only), cron schedules, offline service worker, native shells. |
 
 ## 3. Authentication and authorization
@@ -67,7 +67,7 @@ Capacitor Android and iOS shells consume.
 | Finance | `finance-store.ts`, `commission-math.ts` | Reservation holds with expiry, wallets with atomic movements (advisory lock), largest-remainder commission splitting, one-time settlement crediting linked wallets. |
 | Monetisation | `monetisation-store.ts` | Plans, subscriptions, boosts (featured placement + expiry), lead-credit ledger, badges. |
 | Reviews & chat | `reviews-store.ts`, `chat-store.ts` | Moderated 1–5★ reviews; masked in-app conversations with hashed aliases, polling UI. |
-| Payments | `payments.ts` | Provider registry (Telebirr, CBE Birr, Chapa, SantimPay), idempotent payment intents, HMAC-SHA256 webhook verification, fail-closed when credentials are absent. |
+| Payments | `payments.ts`, `payment-credentials.ts`, `payment-providers.ts` | Provider registry (Telebirr, CBE Birr, Chapa, SantimPay) with field definitions, idempotent payment intents, HMAC-SHA256 webhook verification, AES-256-GCM credential vault (admin UI at `/admin/payments`), fail-closed when credentials are absent. |
 | Valuation | `valuation.ts`, `valuation-math.ts` | Price/m², comparable median, ±10% estimate range, gross/net rental yield, sub-city market summary. |
 | Uploads | `storage.ts` | S3-compatible object store; types (JPEG/PNG/WebP/PDF), size caps, per-user keys, streaming GET. |
 | Contracts | `contract-store.ts`, `contract-pdf.ts` | Review → OTP → signature → payment window → completed, document hash + PDF. |
@@ -90,7 +90,8 @@ Capacitor Android and iOS shells consume.
 | `CRON_SECRET` | Optional bearer secret for `/api/cron/*` (Vercel Cron sends it automatically). |
 | `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3-compatible uploads. |
 | `S3_UPLOAD_BUCKET` | Bucket name (default `ethioestate-uploads`). |
-| `TELEBIRR_*`, `CBE_BIRR_*`, `CHAPA_*`, `SANTIMPAY_*` | Payment gateway credentials and webhook secrets (all absent ⇒ adapters report blocked). |
+| `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` | Unlocks the admin payment credential vault (32+ chars). Without it the vault is locked and credentials cannot be saved. |
+| `TELEBIRR_*`, `CBE_BIRR_*`, `CHAPA_*`, `SANTIMPAY_*` | Optional payment gateway credentials and webhook secrets. Vault values entered at `/admin/payments` take precedence over these env vars; all absent ⇒ adapters report blocked. |
 
 ## 7. Quality gates
 

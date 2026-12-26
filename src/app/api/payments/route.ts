@@ -1,12 +1,21 @@
 import { NextResponse } from "next/server"
 import { apiError, requireApiUser } from "@/lib/api-helpers"
+import { CREDENTIALS_KEY_ENV, vaultAvailable } from "@/lib/payment-credentials"
 import { createPaymentIntent, listPaymentIntents, listProviderStatuses, PaymentBlockedError } from "@/lib/payments"
 
 export async function GET(request: Request) {
   const auth = await requireApiUser(request)
   if (auth.response) return auth.response
-  const intents = auth.user.role === "admin" ? await listPaymentIntents() : await listPaymentIntents(auth.user.id)
-  return NextResponse.json({ providers: listProviderStatuses(), intents })
+  const isAdmin = auth.user.role === "admin"
+  const intents = isAdmin ? await listPaymentIntents() : await listPaymentIntents(auth.user.id)
+  const providers = await listProviderStatuses()
+  return NextResponse.json({
+    providers: isAdmin
+      ? providers
+      : providers.map(({ id, name, configured }) => ({ id, name, configured })),
+    vault: isAdmin ? { available: vaultAvailable(), keyEnv: CREDENTIALS_KEY_ENV } : undefined,
+    intents,
+  })
 }
 
 export async function POST(request: Request) {

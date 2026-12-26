@@ -5,12 +5,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
   const { provider: providerId } = await params
   const provider = getProvider(providerId)
   if (!provider) return NextResponse.json({ error: "Unknown provider" }, { status: 404 })
-  if (!providerStatus(provider).configured) {
+  if (!(await providerStatus(provider)).configured) {
     return NextResponse.json({ error: "Provider credentials are not configured." }, { status: 503 })
   }
   const rawBody = await request.text()
   const signature = request.headers.get("x-ee-signature") ?? request.headers.get("x-chapa-signature")
-  if (!verifyWebhookSignature(providerId, rawBody, signature)) {
+  if (!(await verifyWebhookSignature(providerId, rawBody, signature))) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
   }
   let payload: Record<string, unknown>

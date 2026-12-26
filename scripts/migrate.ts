@@ -299,6 +299,19 @@ const statements: string[] = [
     updated_at text NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS payment_intents_user_idx ON payment_intents (user_id, created_at)`,
+
+  /* --------------------- Payment gateway credential vault ---------------------- */
+  `CREATE TABLE IF NOT EXISTS payment_gateway_credentials (
+    provider text NOT NULL,
+    env_name text NOT NULL,
+    ciphertext text NOT NULL,
+    iv text NOT NULL,
+    auth_tag text NOT NULL,
+    hint text NOT NULL,
+    updated_by text,
+    updated_at text NOT NULL,
+    PRIMARY KEY (provider, env_name)
+  )`,
 ]
 
 async function main() {

@@ -108,6 +108,8 @@ export function Btn({
   tone = "primary",
   disabled,
   className,
+  ariaExpanded,
+  ariaControls,
 }: {
   children: ReactNode
   onClick?: () => void
@@ -115,9 +117,13 @@ export function Btn({
   tone?: "primary" | "outline" | "danger"
   disabled?: boolean
   className?: string
+  ariaExpanded?: boolean
+  ariaControls?: string
 }) {
   return (
     <button
+      aria-controls={ariaControls}
+      aria-expanded={ariaExpanded}
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition disabled:cursor-not-allowed disabled:opacity-60",
         tone === "primary" && "bg-primary text-cream hover:bg-deep",
@@ -171,7 +177,7 @@ export function StatCard({ label, value, hint }: { label: string; value: string 
   )
 }
 
-export function Badge({ children, tone = "grey" }: { children: ReactNode; tone?: "green" | "gold" | "red" | "grey" | "blue" }) {
+export function Badge({ children, tone = "grey", className }: { children: ReactNode; tone?: "green" | "gold" | "red" | "grey" | "blue"; className?: string }) {
   return (
     <span
       className={cn(
@@ -181,6 +187,7 @@ export function Badge({ children, tone = "grey" }: { children: ReactNode; tone?:
         tone === "red" && "bg-dangersoft text-danger",
         tone === "blue" && "bg-brandsoft text-primary",
         tone === "grey" && "bg-surface text-muted",
+        className,
       )}
     >
       {children}
