@@ -9,7 +9,7 @@ import { agentLeases } from "@/lib/agent-data"
 
 export const metadata: Metadata = {
   title: "Leases & Rentals | EthioEstate Agent Workspace",
-  description: "Create and manage tenant leases, renewals and maintenance for rental properties.",
+  description: "Create and manage tenant leases and renewals for rental properties.",
 }
 
 const tabs = [
@@ -30,7 +30,7 @@ export default function AgentLeasesPage() {
             <Plus className="h-4 w-4" /> Create lease
           </button>
         }
-        description="Leases you manage on behalf of owners: tenants, rent terms, renewal dates and the way to maintenance."
+        description="Leases you manage on behalf of owners: tenants, rent terms, deposits and renewal dates."
         portal="agent"
         title="Lease & Rental Management"
       />

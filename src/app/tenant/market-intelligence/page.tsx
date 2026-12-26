@@ -76,7 +76,7 @@ export default function TenantMarketIntelligencePage() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-[15px] font-bold">Take the tenant tools on the go</p>
-          <p className="text-[12.5px] text-muted">The mobile tenant experience bundles rent reminders, maintenance tracking and market alerts.</p>
+          <p className="text-[12.5px] text-muted">The mobile tenant experience bundles rent reminders, payment receipts and market alerts.</p>
         </div>
         <Link className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream" href="/mobile/tenant">
           Open mobile experience

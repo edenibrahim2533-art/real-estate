@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { KeyRound, Wrench } from "lucide-react"
+import { KeyRound } from "lucide-react"
 import { PortalShell } from "@/components/ee/portal-shell"
 import { PageHeader } from "@/components/ee/page-header"
 import { Metric, Panel, Pill } from "@/components/ee/ui"
@@ -16,11 +15,6 @@ export default function AdminRentalsPage() {
   return (
     <PortalShell portal="admin">
       <PageHeader
-        actions={
-          <Link className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-[13px] font-semibold" href="/admin/maintenance">
-            <Wrench className="h-4 w-4" /> Maintenance desk
-          </Link>
-        }
         description="Platform-wide view of lease agreements between owners and tenants: rent amount, deposit, end date and renewal status."
         portal="admin"
         title="Rentals & Leases"

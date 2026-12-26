@@ -57,7 +57,7 @@ const workspaces = [
   },
   {
     title: "Tenant",
-    desc: "Lease details, rent payments, maintenance requests and landlord chat.",
+    desc: "Lease details, rent payments, receipts and landlord chat.",
     href: "/tenant",
     icon: Wallet,
     tone: "bg-brandsoft text-primary",

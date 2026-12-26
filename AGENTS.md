@@ -17,13 +17,17 @@ for continuing the build. For the requirement-level status against the client do
 
 ## Stack
 
-- Next.js 15.5 App Router, React 19, TypeScript (`strict: false`), Tailwind CSS 3, shadcn/Radix
-  primitives in `src/components/ui`, `lucide-react` icons, `sonner` toasts, `react-hook-form` +
- `zod` for forms, `maplibre-gl`, `three`, `recharts`, `embla-carousel-react`.
-- Capacitor packages are installed but **not configured** (no `capacitor.config.ts`, no
-  `android/` or `ios/` projects). `/mobile` is a UI showcase only.
+- Next.js 15.5 App Router, React 19, TypeScript (`strict: false`), Tailwind CSS 3.4,
+  shadcn/Radix primitives in `src/components/ui`, `lucide-react` icons, `sonner` toasts,
+  `react-hook-form` + `zod` for forms, `maplibre-gl`, `three`, `recharts`, `embla-carousel-react`.
+- Backend: Neon Postgres accessed through Drizzle ORM (`src/lib/db/schema.ts`, `src/lib/db/index.ts`).
+  Demo data is loaded with `pnpm db:seed`; `Leases` DDL lives in `scripts/migrate.ts` (`pnpm db:migrate`).
+- Mobile: Capacitor 9 shells in `android/` and `ios/` load the hosted web app
+  (`capacitor.config.ts`, `CAPACITOR_SERVER_URL`). See `documentation/MOBILE_APPS.md`. `/mobile` is
+  a UI showcase of the phone screens.
 - Package manager: pnpm (lockfile present). Scripts: `dev`, `build`, `start`, `lint` (no `lint`
-  config is installed — `next lint` may prompt).
+  config is installed — `next lint` may prompt), `db:seed`, `db:migrate`, `mobile:sync`,
+  `mobile:assets`, `mobile:open:android`, `mobile:open:ios`.
 
 ## Directory map
 
@@ -33,8 +37,10 @@ for continuing the build. For the requirement-level status against the client do
 | `src/app/{owner,agent,agency,customer,tenant,admin}/**` | Role portals. Each has a **guard layout** (see Auth). Most pages are still static UI backed by `src/lib/*-data.ts`. |
 | `src/app/dashboard/page.tsx` | Workspace chooser (links to portals and the live dashboard). |
 | `src/app/dashboard/workspace/page.tsx` | **Live API-backed dashboard** (`src/components/dashboard/dashboard-client.tsx`): listings, moderation, KYC review, inquiries, appointments, projects, audit, notifications. Post-login landing. |
-| `src/app/api/**` | Route handlers (22). Auth: `auth/login`, `auth/register`, `auth/logout`, `auth/me`. Domain: properties, inquiries, appointments, favorites, kyc, offers, contracts, projects, notifications, audit, agents. |
-| `src/lib/data-store.ts` | In-memory domain store (users, sessions, properties, projects, inquiries, appointments, notifications, KYC, audit, offers, favorites) + helpers (`userFromRequest`, `createAudit`, `notify`, …). Collections live on `globalThis.__ethioEstateData`. |
+| `src/app/api/**` | Route handlers (37). Auth: `auth/login`, `auth/register`, `auth/logout`, `auth/me`. Domain: properties, inquiries, appointments, favorites, kyc, offers, contracts, projects, units, leads, agents (applications/assignments/directory), collaborations, notifications, audit, proof-of-life + cron, `mobile/*` well-known files. |
+| `src/lib/data-store.ts` | Postgres-backed domain store via Drizzle: users, sessions, properties, projects, units, inquiries, appointments, notifications, KYC, audit, offers, leads, agent applications/assignments, collaborations + helpers (`userFromRequest`, `createAudit`, `notify`, …). |
+| `src/lib/db/` | Drizzle client and schema (15 tables). |
+| `src/lib/catalogue.ts` | Public catalogue helpers that read published rows from the API store. |
 | `src/lib/password.ts` | scrypt hash/verify. |
 | `src/lib/session-cookie.ts` | Sets/clears the `ee_session` HttpOnly cookie. |
 | `src/lib/auth.ts` | Server guards for layouts: `getSessionUser`, `requireUser(next)`, `requireRole(roles, next)`. |
@@ -48,7 +54,7 @@ for continuing the build. For the requirement-level status against the client do
 
 - Passwords: scrypt (`passwordHash`), never plaintext. Demo accounts use `demo123` (documented in
   `src/lib/constants.ts` and the login UI).
-- Sessions: 32-byte random token stored in the `sessions` Map (globalThis) with 30-day expiry.
+- Sessions: 32-byte random token stored in the `sessions` table with 30-day expiry.
   Delivered as `ee_session` cookie (HttpOnly, SameSite=Lax, Secure in production) and also returned
   in the login/register JSON for API clients (Bearer accepted).
 - `userFromRequest(request)` reads `Authorization: Bearer …` first, then the cookie.
@@ -68,20 +74,21 @@ for continuing the build. For the requirement-level status against the client do
   are the privileged paths.
 - New listings/projects/KYC submissions are validated server-side (types, ranges, URL prefixes).
 - Audit log every meaningful mutation with `createAudit`.
-- **In-memory only.** Data resets on restart and is not shared across server instances. Do not
-  present it as production persistence.
+- **Postgres-backed.** Domain data lives in Neon (`DATABASE_URL`); `scripts/seed.ts` holds demo
+  fixtures. Never reintroduce in-memory or `localStorage` persistence for app data.
+- **Scope boundary:** the tenant maintenance portal is out of scope for this delivery and has
+  been removed — do not reintroduce maintenance screens, routes, tables or fixtures.
 
 ## Known architectural gaps (fix in this order)
 
-1. **Persistence** — move the store to Postgres (Neon via the v0 integration, Drizzle). Requires
-   the integration to be connected. Keep the API contracts stable while migrating.
-2. **One catalogue** — public home/search/map/detail read static `listings`; API properties are a
-   separate set. Unify them and migrate `property-details.ts` media into records.
-3. **Wire static portals** — admin moderation/approval, owner verification, customer
-   viewings/offers/contracts, tenant maintenance. Delete duplicated mock data as pages move over.
+1. **Rental management API** — wire the tenant/agent lease screens to the `leases` table (CRUD,
+   rent schedule, deposits, renewals, reminders).
+2. **Wire remaining static portals** — admin finance/reports, agency subscriptions, reviews,
+   chat, and owner/agent finance pages. Delete duplicated mock data as pages move over.
+3. **Mobile builds** — run `pnpm mobile:sync`, build/sign APK and IPA in CI, verify deep links.
 4. **From `PROJECT_STATUS.md`:** MFA, password reset, rate limiting, CSP, immutable audit,
-   payments (server-side verification + ledger), mobile builds, automated tests & CI, remaining
-   documentation registers.
+   payments (server-side verification + ledger), automated tests & CI, remaining documentation
+   registers.
 
 ## Conventions & guardrails
 

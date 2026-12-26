@@ -26,7 +26,6 @@ const toggles = [
   { label: "New listing auto-checks", body: "Run duplicate and Carta screening before manual moderation.", on: true },
   { label: "Agent applications open", body: "Allow new independent agents to apply.", on: true },
   { label: "Off-plan pre-construction listings", body: "Require a permit on file before publishing.", on: true },
-  { label: "Maintenance mode", body: "Show a maintenance page to the public marketplace.", on: false },
 ]
 
 export default function AdminSettingsPage() {

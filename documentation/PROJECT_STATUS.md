@@ -1,102 +1,80 @@
-# EthioEstate — Project Status Evaluation
+# EthioEstate — Project Status
 
-**Evaluated:** 26 December 2026
-**Branch:** `v0/split-project-tabs` (commit `86a5a71` + this session's changes)
-**Documents used as the baseline:** `EBROKER_DESIGN_COMPARISON_MATRIX.md`,
-`MASTER_DEVELOPMENT_GUIDE.md`, `EthioEstate_Master_AI_Development_Guide*.pdf`,
-`SOURCE_ACQUISITION_REPORT.md`.
+**Last updated:** 26 December 2026
+**Proposal baseline:** *Real Estate Marketplace — Complete Software Development Proposal & System Requirements* (Website + Android + iOS, three phases)
+**Related documents:** `documentation/TEST_REPORT.md`, `documentation/MOBILE_APPS.md`, `AGENTS.md`
 
-Status vocabulary used below:
+Status vocabulary:
 
-- **Implemented** — working code path exercised against the running app in this evaluation.
-- **Partial** — some real functionality exists, but a material part of the requirement is missing.
-- **UI-only** — screens exist but render hard-coded/demo data and buttons do not persist anything.
+- **Implemented** — working code path, exercised against the running app.
+- **Partial** — real functionality exists, but a material part of the requirement is missing.
+- **UI-only** — screens exist but render demo data and do not persist anything.
 - **Not started** — no implementation found.
 - **Blocked** — depends on an external decision, credential, authority or legal approval.
+- **Out of scope** — deliberately excluded from this delivery (see §2).
 
 ---
 
 ## 1. Executive summary
 
-The repository is a **Next.js 15 App Router implementation of the EthioEstate product**
-(124 pages, 22 API route handlers, 8 layouts), not an integration of the 29 reused open-source
-candidates described in the guide. That is a **governance mismatch with the client's
-"100% existing-functionality reuse / 0% new functionality" target** and needs an explicit client
-decision (see §7).
+EthioEstate is a Next.js 15.5 (App Router, React 19, Tailwind CSS 3.4) marketplace with a
+**Neon Postgres** backend (Drizzle ORM) and **Capacitor 9** Android and iOS shells that load the
+hosted web app.
 
-Functionally, the project is best described as **a complete UI prototype with a thin, working
-core API**:
+- **120 pages**, **37 API route handlers**, **8 layouts**.
+- **15 database tables**: `users`, `sessions`, `properties`, `projects`, `units`, `inquiries`,
+  `appointments`, `notifications`, `kyc_submissions`, `audit_logs`, `offers`, `leads`,
+  `agent_applications`, `agent_assignments`, `collaborations` (+ `leases`, created by
+  `scripts/migrate.ts` for the rental-management phase).
+- The public catalogue (home, search, map, property detail, saved) now reads **published rows
+  from the API/Postgres** through `src/lib/catalogue.ts`, so an approved listing appears on the
+  public site without a second data source.
+- Portal dashboards for owners, agents, agencies, developers and admins are a mix of API-backed
+  panels (listings, leads, unit inventory, hybrid-agent network, KYC review) and remaining
+  static screens (finance, subscriptions, reports, reviews, chat).
 
-- The visual product is broad — public marketplace, owner, agent, agency, customer, developer,
-  tenant and admin portals, off-plan project pages, 3D/360/video viewers, e-contract flow and a
-  Capacitor scaffold (/mobile showcase).
-- A real server API exists for **accounts, properties, inquiries, appointments, favorites, KYC,
-  offers, contracts, projects, notifications and audit logs**. It is backed by an **in-memory
-  store** (`src/lib/data-store.ts`, `src/lib/contract-store.ts`) — there is no database yet.
-- **106 of 124 pages** still render data from static modules under `src/lib/*-data.ts`. The
-  public catalogue (`src/lib/ee-data.ts`, `src/lib/property-details.ts`) is a **separate
-  catalogue** from the API's properties, so a listing created through the API does not appear on
-  the public site.
-- The API-backed operational dashboard component (`src/components/dashboard/dashboard-client.tsx`)
-  had become **unreachable** after the Figma redesign replaced `/dashboard` with a workspace
-  chooser. This session restored it at `/dashboard/workspace` and made it the post-login landing.
-
-Overall: **not release-ready**. Phase 1 is the closest to complete; Phase 2 and 3 are mostly
-presentation. Details below.
+Overall: **Phase 1 is substantially implemented; Phase 2 is partially implemented; Phase 3 is
+presentation only, with the tenant portal removed from scope at the client's instruction.**
 
 ---
 
-## 2. What this session changed (26 Dec 2026)
+## 2. Scope boundary
 
-| Area | Change |
+Agreed delivery scope, per the proposal and client direction:
+
+| Area | Decision |
 | --- | --- |
-| Password storage | Demo and new accounts now use **scrypt hashes** (`src/lib/password.ts`); plaintext passwords removed from `data-store.ts`. |
-| Sessions | Opaque 256-bit session tokens with 30-day expiry (`createSession`/`destroySession`); session cookie is **`ee_session`, HttpOnly, SameSite=Lax, Secure in production**; logout endpoint revokes the session; `/api/auth/me` restores identity. Bearer tokens still accepted for API clients. |
-| Client session | `MarketplaceContext` no longer stores tokens/users in `localStorage`; it rehydrates from the cookie. Components gate on `user` instead of `token`. |
-| RBAC (routes) | Server layouts guard `/admin` (admin), `/owner` (owner/developer/admin), `/agent` and `/agency` (agent/admin), `/customer` (any signed-in user), `/tenant` (buyer/admin). Guarded pages redirect to `/login?next=…` or `/dashboard`. |
-| RBAC (APIs) | Registration restricted to buyer/owner/agent/developer (admin self-registration rejected). KYC review admin-only. Inquiry/appointment status updates scoped to the responsible owner/agent/requester. Property mutations use a field allowlist; owners cannot set status/featured/Carta; edits to a published listing return it to `pending_review`. Project create/update/delete restricted to the owning developer/admin. |
-| Data exposure | Public `GET /api/properties` and `GET /api/properties/[id]` return published listings only; unpublished records are visible only to the owner/agent/admin. |
-| Store reliability | Mutable collections now live on `globalThis`, so one in-process store is shared across API route bundles in development (and across hot reloads). |
-| Missing API | Added `/api/projects/[id]` (GET/PATCH/DELETE) — previously the developer dashboard's edit/delete calls returned 404. Added `/api/auth/logout`, `/api/auth/me`. |
-| Validation | Numeric/string/URL validation added to property, project and KYC inputs; duplicate listings are flagged to the audit log for moderator review (not auto-rejected, per the guide). |
-| Config | Security headers added in `next.config.ts` (`X-Content-Type-Options`, `Referrer-Policy`, HSTS, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy`). |
-| UX | `/dashboard/workspace` hosts the operational dashboard; `/dashboard` links to it; sign-in and registration land on it. Listing form's Featured/Carta checkboxes are locked for non-admin users. |
-| Docs | Added `AGENTS.md`, `documentation/PROJECT_STATUS.md`, `documentation/TEST_REPORT.md`. |
-
-Validation evidence is in `documentation/TEST_REPORT.md` (TypeScript check, production build,
-curl API tests and browser tests).
+| Platforms | Responsive website + Android + iOS shells (Capacitor, hosted web app). |
+| Hybrid agents | Owner/company agents plus verified independent agents with explicit owner approval, assignments, cross-company collaboration. |
+| Payments | Telebirr, CBE Birr, Chapa / SantimPay adapters — blocked on merchant credentials (§7). |
+| **Tenant & maintenance portal** | **Out of scope.** The proposal listed it under Phase 3; the client has instructed that there is no maintenance module in this delivery. All tenant-maintenance screens, API routes, DB tables, seed rows, navigation entries, copy and fixtures have been removed (see §8). |
+| Legal ownership transfer, third-party charges, mortgage processing, optional AI features | Excluded unless separately agreed. |
+| Hosting | Cloud/SaaS (Vercel + Neon); provider fees quoted separately. |
 
 ---
 
-## 3. Phase 1 — Core marketplace
+## 3. Phase 1 — Marketplace foundation
 
-| Requirement (guide §2) | Status | Evidence / remaining gap |
+| Requirement | Status | Evidence / remaining gap |
 | --- | --- | --- |
-| Responsive website connected to one backend | **Partial** | 124 routes, mobile-first Tailwind; portal/API flows are real, but 106 pages read static modules and the public catalogue is not the API catalogue. |
-| Android and iOS connected to the same backend | **Not started / Blocked** | Capacitor packages in `package.json`; **no `capacitor.config.*`, no `android/` or `ios/` projects, no build**. `/mobile` is a phone-frame UI showcase. iOS needs authorized macOS/Xcode or CI. |
-| Property search, filters, map discovery, listing pages | **Partial** | `/search`, `/map` (MapLibre), `/properties/[id]` exist and work on static data (`ee-data.ts`, 17 listings; `property-details.ts`). Filters/sorting are client-side; API property search exists (`GET /api/properties` with filters) but is not used by these pages. |
-| Favorites | **Partial** | Signed-in favorites are API-backed (`/api/favorites`, merged with device list in `MarketplaceContext`); saved carousel/pages read the static catalogue. |
-| Inquiries | **Implemented** | `POST/GET /api/inquiries`, scoped `PATCH /api/inquiries/[id]`; property detail inquiry modal and dashboard inbox use it. |
-| Appointments / viewings | **Implemented (core)** | `POST/GET /api/appointments`, scoped `PATCH` (host confirms/completes/cancels; requester may cancel; duplicate-slot rejection); requests from property detail; dashboard tab updates status. |
-| Notifications | **Partial** | Per-user API (`GET/PATCH /api/notifications`) and dashboard inbox; older screens use static notifications. |
-| Basic CRM | **UI-only** | Admin lead/pipeline/report pages read `src/lib/admin-data.ts`. Dashboard lists inquiries only. |
-| Owner onboarding | **Partial** | Owner registration + login; `/dashboard/workspace` lets owners create/edit/delete listings and submit KYC. Owner portal pages (`/owner/*`) are static layouts. |
-| KYC / Carta verification | **Partial** | KYC submit → admin review → user status updates are real. **Carta** is a moderator checkbox only — no registry/authority integration (**Blocked** externally). |
-| Freshness / proof-of-life timers | **UI-only / Not started** | Labels exist in the UI; no scheduler, expiry job or persisted proof-of-life record. |
-| Duplicate listing detection | **Partial** | Exact normalised title + sub-city + neighbourhood matches are written to the audit log as `listing.duplicate_suspected` for moderator review. No image fingerprint, coordinates or blocking. |
-| Moderation | **Implemented (API listings)** | New listings start `pending_review`; admin approve/reject/publish/feature/Carta in the dashboard; edits to published listings re-enter moderation. Static admin pages are separate/duplicative. |
-| Hybrid agents: owner/company approval, assignments, cross-company collaboration | **UI-only** | Screens exist (`/owner/agents`, `/agent/applications|approvals|collaborations`, `/admin/agents`); no data model, consent record or API. |
-| Developer / off-plan project inventory (blocks/floors/units) | **Partial** | Developer/admin project CRUD is API-backed (including new `/api/projects/[id]`); unit inventory, holds/reservations and the public project pages are static demo data. |
-| Installment calculations | **UI-only** | Payment-plan screens show illustrative numbers only. |
-| 360° tours & video walkthroughs | **Partial** | Real viewers (3D dollhouse, panorama, video) work on bundled media for the static listings (`public/properties`). No upload/manage pipeline via API. |
-| English / Amharic UX | **Partial** | `I18nProvider` with 291 EN / 183 AM keys; used by 6 client components (auth, dashboard). Most marketplace/portal pages are English-only. |
-| Ethiopian calendar & address compatibility | **Partial** | `formatEthiopianDate` used in the dashboard and contracts; ETB/USD and Addis Ababa sub-city vocabularies exist; not applied site-wide. |
-| ETB / USD display | **Implemented (UI)** | `priceEtb` + `priceUsd` on API records; both shown across listings. |
-| RBAC | **Implemented (route + mutation level)** | Layout guards and API checks added this session. Residual: static portal pages render any content to an authorised role regardless of ownership. |
-| MFA | **Not started** | Login is password-only. The registration "OTP" step is UI-only (any 6 digits). |
-| Audit trails | **Partial** | In-memory audit log with admin-only read and entries on key mutations. Not immutable/tamper-evident and lost on restart. |
-| Backups | **Not started** | No database; nothing to back up or restore. |
-| Low-bandwidth resilience | **Partial** | Web manifest/icons present; no service worker or offline cache; API seed images are remote Unsplash URLs. |
+| Responsive website on one unified backend | **Implemented** | Public catalogue, auth, dashboards and APIs share the Neon Postgres store via Drizzle (`src/lib/db`, `src/lib/data-store.ts`). |
+| Android and iOS applications on the same backend | **Implemented (scaffold)** | `capacitor.config.ts`, `android/`, `ios/`, app icons/splash, deep links, `/.well-known` endpoints. Store builds need Android Studio / Xcode or CI — see `documentation/MOBILE_APPS.md`. |
+| Property search, filters, map-first discovery, listing pages | **Implemented** | `/search`, `/map` (MapLibre), `/properties/[id]` read published API rows; filters/sorting server-side via `GET /api/properties`. |
+| Owner registration, KYC and Carta verification, dashboards | **Partial** | Registration, KYC submission and admin review are API-backed (`/api/kyc`, `/api/kyc/[id]`). Carta is a moderator approval flag — no registry integration (**Blocked** externally). |
+| Property management (create/edit/delete, moderation) | **Implemented** | Owner/agent/dashboard listing CRUD with field allowlists; new listings start `pending_review`; admin approve/reject/publish/feature. |
+| Duplicate-listing detection | **Partial** | Normalised title/sub-city/neighbourhood match is flagged to the audit log for moderator review. No image fingerprint or coordinates. |
+| 14/30-day listing freshness & proof-of-life timers | **Partial** | `POST /api/properties/[id]/proof-of-life` refreshes the timer; `GET /api/cron/proof-of-life` expires stale listings. Requires a scheduler in deployment (Vercel Cron). |
+| Bilingual UX (Amharic / English) | **Partial** | `I18nProvider` with EN/AM dictionaries used by auth, dashboard and shell components; most marketing/static pages remain English-only. |
+| Ethiopian calendar & address compatibility | **Partial** | `formatEthiopianDate`, ETB/USD formatting and Addis Ababa sub-city vocabularies exist; not applied site-wide. |
+| ETB / USD display | **Implemented (UI)** | `priceEtb` / `priceUsd` on API records, shown across listings. |
+| Favorites, inquiries, viewing requests | **Implemented** | `/api/favorites`, `/api/inquiries`, `/api/appointments` with scoped mutations and duplicate-slot rejection. |
+| Notifications | **Implemented** | Per-user `/api/notifications` (list + read) written on key events. |
+| Basic CRM (leads, attribution) | **Implemented (core)** | `/api/leads`, `/api/leads/[id]` plus the dashboard `LeadsPanel`; tamper-proof attribution fields stored server-side. |
+| Hybrid agents: owner approval, assignments, collaboration | **Implemented (core)** | `/api/agents/applications`, `/api/agents/assignments`, `/api/collaborations` and the dashboard agent-network panel. Multi-agent commission sharing remains Phase 2. |
+| Developer & off-plan portal: unit inventory | **Implemented (inventory)** | `/api/projects/[id]/units`, `/api/units/[id]` and the dashboard `UnitInventory` panel handle block/floor/unit records, status and holds. Construction-progress timelines and installment calculators remain UI-only. |
+| 360° tours & video walkthroughs | **Partial** | Real viewers work on bundled media for public properties; no upload/manage pipeline. |
+| Administration, RBAC, MFA, immutable audit logs | **Partial** | Route and mutation-level RBAC on server layouts and API handlers; audit log is DB-backed with admin-only read (not yet hash-chained). **MFA not started**; login is password-only. |
+| Low-bandwidth / offline resilience | **Partial** | Web manifest, native shells, network status toast; no service worker cache for the web app. |
 
 ---
 
@@ -104,16 +82,17 @@ curl API tests and browser tests).
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Referral IDs, attribution, assignment history | **UI-only** | Pages (`/agent/finance/referrals`, `/agency/leads`) use `agent-data.ts` / `admin-data.ts`. |
-| Agent availability, proximity dispatch, timed fallback, GPS check-in | **UI-only** | `/agent/dispatch`, `/agent/availability` are static; no dispatch or geolocation service. |
-| Offers and reservations | **Partial** | Offers: `POST/GET /api/offers` + offer modal on property detail; dashboard buyer view. Reservations: UI-only; no transactional unit hold. |
-| Rental deposits, schedules, renewals, reminders | **UI-only** | Tenant/owner finance and lease pages are static. |
-| Telebirr, CBE Birr, Chapa, SantimPay integration with verified callbacks | **Blocked** | No gateway credentials, merchant approval or callback verification. Contract payment step is simulated. |
-| Reservation payment state, milestone four-party commission split | **UI-only** | Commission screens show demo percentages; no ledger, rounding or settlement engine. |
-| Bilingual OTP / e-signature mandates, offers, leases | **Partial (contract flow)** | `contract-store` + `/api/contracts` implement review → OTP (demo code returned to the client) → drawn signature → payment window → completed, with document hash and PDF endpoints. Not legally valid e-signature; no real OTP delivery; not generalised to mandates/leases. |
-| CRM pipelines, reporting, subscriptions, boosts, badges, lead credits | **UI-only** | Extensive static screens (`/agency/*`, `/agent/*`, `/admin/*`); no persistence. |
-| Moderated reviews | **UI-only** | `/customer/reviews`, `/agency/reviews` read static data. |
-| Masked communication, live co-touring | **UI-only** | Chat/call UI and `/customer/cotour`, `/agency/cotour` exist; no relay provider or video service. |
+| Agent referrals, assignment history, performance | **Partial** | Assignment history and agent directory are API-backed (`/api/agents/*`); referral links and performance scoring are UI-only. |
+| Agent availability, proximity dispatch, timed fallback, GPS check-in | **UI-only** | `/agent/dispatch`, `/agent/availability` are static screens. |
+| Offers and reservations | **Partial** | Offers: `/api/offers` + offer modal on property detail. Reservations/unit holds: inventory status exists, no transactional hold with expiry. |
+| Rental management: leases, deposits, schedules, renewals, reminders | **Partial** | `leases` table and migration exist; tenant and agent lease screens show static data, no lease API. |
+| Telebirr, CBE Birr, Chapa / SantimPay with verified callbacks | **Blocked** | No merchant credentials or callback verification; contract payment step is simulated. |
+| Reservation holding wallet, milestone four-party commission split | **UI-only** | Commission screens show demo percentages; no ledger, rounding or settlement engine. |
+| Bilingual OTP / e-signature contracts | **Partial** | Reviews → OTP (demo code) → drawn signature → payment window → completed, with document hash and PDF endpoints (`/api/contracts`). Not a legally valid e-signature; no real OTP delivery; not generalised to mandates/leases. |
+| CRM analytics, reports, exports | **Partial** | Leads pipeline is persisted; reports and exports read static modules. |
+| Monetisation: agency subscriptions, featured boosts, SuperAgent badges, lead credits | **UI-only** | Admin/agency subscription screens use `admin-data.ts`. |
+| Moderated reviews & ratings | **UI-only** | `/customer/reviews`, `/agency/reviews` read static data. |
+| Masked in-app chat/calls, live video co-touring | **UI-only** | Chat/call UI and co-tour pages exist; no relay or video provider. |
 
 ---
 
@@ -122,8 +101,8 @@ curl API tests and browser tests).
 | Requirement | Status | Notes |
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **UI-only** | Charts use static series in `ee-data.ts`; no calculation endpoint. |
-| Post-lease tenant and maintenance portal | **UI-only** | Tenant maintenance list/new/detail pages use `tenant-data.ts`; no API. |
-| Final testing, deployment, training, handover | **Partial / Not started** | No automated tests, CI, deployment guide, user manual or handover pack. This session adds status and test documentation. |
+| Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at the client's instruction — screens, API, tables, fixtures and navigation deleted; database tables dropped. |
+| Final testing, deployment, training and handover | **Partial** | `documentation/TEST_REPORT.md`, `documentation/MOBILE_APPS.md` and this register are maintained; no automated test suite, CI workflow, user manual or formal handover pack yet. |
 
 ---
 
@@ -131,61 +110,87 @@ curl API tests and browser tests).
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| One authoritative backend / API | **Partial** | One Next.js API and one shared in-memory store; the public catalogue is a second static source of truth. |
-| Persistent database | **Not started** | In-memory `globalThis` collections; data resets on server restart and is per-process (unsafe for serverless/multi-instance deployment). **Next recommended step: connect Neon Postgres (Drizzle) and migrate the store.** |
-| Authentication | **Implemented (hardened)** | scrypt password hashes, opaque expiring sessions, HttpOnly cookie + Bearer support, logout revocation. No rate limiting or password reset yet. |
-| Password reset | **Not started** | "Forgot password?" is a link to `/login`. |
-| Security headers | **Implemented** | Added this session. CSP is not configured yet (start with report-only before enforcing). |
-| Input validation | **Partial** | Core API endpoints validate types, allowlists and ranges; older screens post nothing. |
-| File uploads | **Not started** | Listing images are URLs; KYC document is a URL. No storage integration. |
-| i18n | **Partial** | See Phase 1. |
-| Automated tests / CI | **Not started** | No test files, runner or CI workflow. The curl/browser checks in `TEST_REPORT.md` are manual evidence, not a suite. |
-| Documentation registers (guide §4) | **Partial** | `AGENTS.md`, `PROJECT_STATUS.md`, `TEST_REPORT.md` exist. Missing: `SOURCE_CODE_REGISTER.csv`, `SOURCE_REUSE_MATRIX.csv`, `PROPOSAL_COMPLIANCE_MATRIX.csv`, `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `DATABASE_SCHEMA.md`, `RUN_PROJECT.md`, `MOBILE_BUILD_GUIDE.md`, `TEST_CASES.csv`, `SECURITY_REPORT.md`, `ISSUE_TRACKER.csv`, `DEPLOYMENT_GUIDE.md`, `USER_MANUAL.md`, `HANDOVER_REPORT.md`. |
-| Source-reuse targets (29 candidates) | **Not applicable to this repo** | The candidate checkouts and registers from the acquisition report are not in this workspace; no candidate code is reused here. |
+| One authoritative backend | **Implemented** | Single Next.js API + Neon Postgres; public pages read published rows through `src/lib/catalogue.ts`. |
+| Persistent database | **Implemented** | Neon Postgres via Drizzle ORM (`src/lib/db`); schema in `src/lib/db/schema.ts`; `npm run db:seed` seeds demo data; `npm run db:migrate` applies lease DDL. |
+| Authentication | **Implemented** | scrypt password hashes, opaque 256-bit expiring sessions, HttpOnly `ee_session` cookie + Bearer support, logout revocation, `/api/auth/me`. No rate limiting or password reset yet. |
+| Authorization | **Implemented (route + API)** | Role guards on `/admin`, `/owner`, `/agent`, `/agency`, `/customer`, `/tenant` layouts; API handlers check ownership/role per resource. |
+| Password reset | **Not started** | "Forgot password?" links to `/login`. |
+| MFA | **Not started** | Required by the proposal; not implemented. |
+| Security headers | **Implemented** | `X-Content-Type-Options`, `Referrer-Policy`, HSTS, `X-Frame-Options`, `Permissions-Policy` in `next.config.ts`. CSP not configured. |
+| Input validation | **Partial** | Core API endpoints validate types, allowlists, ranges and cross-field rules; older static screens post nothing. |
+| File uploads | **Not started** | Listing images and KYC documents are URLs; no blob storage integration. |
+| Backups | **Partial** | Neon provides point-in-time restore; no documented backup/restore drill. |
+| Automated tests / CI | **Not started** | `documentation/TEST_REPORT.md` records manual verification; no test runner or workflow. |
+| Documentation registers | **Partial** | `AGENTS.md`, `PROJECT_STATUS.md`, `TEST_REPORT.md`, `MOBILE_APPS.md` exist. Missing: `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `DATABASE_SCHEMA.md`, `RUN_PROJECT.md`, `DEPLOYMENT_GUIDE.md`, `SECURITY_REPORT.md`, `USER_MANUAL.md`, `HANDOVER_REPORT.md`. |
 
 ---
 
 ## 7. Blockers and decisions required
 
-1. **Zero-new-development target vs. this codebase.** The app is a new Next.js implementation, not a Laravel/Flutter reuse integration. Client must approve continuing this stack or redirect the work to the reuse plan. *No amount of feature work resolves this without a decision.*
-2. **Brand/design direction.** The guide specifies white / teal `#0F766E` / navy `#0F172A` / amber `#F59E0B` with Inter + Noto Sans Ethiopic; the current app uses the forest/gold/green Figma system. The provided eBroker comparison screenshot shows the current EthioEstate hero/search as visually more complete than the eBroker capture, but the 95% consistency score cannot be claimed until reference screens for all surfaces are available and the palette decision is recorded.
-3. **Database integration.** Needs a Postgres integration connected (Neon is the default) before persistence, backups and multi-user reliability can be delivered.
-4. **External services:** Carta/registry access, payment merchant approval, lawful fund custody/escrow, SMS/OTP provider, masked telephony, map tiles budget, iOS signing environment.
-5. **Mobile toolchain:** Android SDK/Java and macOS/Xcode (or CI) are required for APK/IPA builds; neither is present here.
+1. **Payment gateways** — Telebirr, CBE Birr, Chapa/SantimPay merchant approval and credentials are
+   required before any payment or wallet work can be verified end to end.
+2. **MFA** — needs a decision on channel (SMS OTP vs authenticator app) and provider.
+3. **Carta / registry verification** — external authority access, otherwise moderator approval
+   stays manual.
+4. **Mobile store builds** — Android Studio/JDK and macOS/Xcode (or CI) are required for APK/IPA
+   builds and signing; not available in this sandbox.
+5. **Hosting and third-party fees** — domain, SMS, map tiles, gateway fees, cloud provider costs
+   are excluded from the quotation.
+6. **First-year support terms** — the commercial section's annual maintenance & support line is a
+   contract item, not a product module, and is pending client agreement.
 
 ---
 
-## 8. Prioritised next increments
+## 8. Change log
 
-1. **Persistence:** add Neon Postgres + Drizzle; schema for users, sessions, properties, inquiries,
-   appointments, favorites, kyc_submissions, offers, projects, notifications, audit_logs;
-   replace the `globalThis` store; add migrations and a seeding script.
-2. **One catalogue:** make home featured, search, map, property detail and saved pages read from
-   `/api/properties`; migrate static listing details (photos, 3D/360 media, agents) into the API
-   or a linked detail table; verify "owner submits → moderator approves → visible publicly".
-3. **Wire the static portals to the API, highest value first:** admin listing/approval queues,
-   owner verification, customer viewings/offers/contracts, tenant maintenance. Delete duplicate
-   mock datasets as pages are wired.
-4. **Contract & payment hardening:** server-side gateway signature verification, idempotency keys,
-   ledger with deterministic minor-unit splits; only after legal/merchant sign-off.
-5. **Security:** password reset, login/KYC rate limiting, CSP (report-only first), immutable audit
-   (hash chain or append-only store), backup/restore drill.
-6. **Mobile:** add `capacitor.config.ts`, generate `android/` and `ios/` with client-owned IDs,
-   build and install a test APK; set up CI for iOS.
-7. **Automated tests & CI:** convert the checks in `TEST_REPORT.md` into API integration tests and
-   Playwright happy-path tests; add `pnpm test` and a CI workflow.
-8. **Documentation pack:** the remaining registers and handover documents listed in §6.
+### 26 December 2026 — scope alignment with the three-phase proposal
+
+- **Removed the tenant maintenance module** (client instruction: no maintenance in this delivery):
+  - Deleted `/tenant/maintenance`, `/tenant/maintenance/new`, `/tenant/maintenance/[id]`,
+    `/admin/maintenance`, `/api/maintenance`, `/api/maintenance/[id]`.
+  - Deleted components `admin-maintenance-table`, `maintenance-new-form`,
+    `maintenance-tenant-actions` and helper `src/lib/maintenance-display.ts`.
+  - Reverted `data-store.ts`, `db/schema.ts` and `scripts/seed.ts` maintenance additions;
+    removed maintenance DDL from `scripts/migrate.ts`; dropped `maintenance_requests` and
+    `maintenance_events` from the database.
+  - Removed maintenance entries from admin/tenant navigation, dashboards, mobile screens,
+    owner intelligence, admin settings, data fixtures, locale dictionaries and the unused image
+    `public/images/maintenance.png`.
+- **Android and iOS shells** added with Capacitor 9 (`capacitor.config.ts`, `android/`, `ios/`,
+  `src/components/ee/native-shell.tsx`, `src/app/api/mobile/*`, `documentation/MOBILE_APPS.md`).
+- **Documentation** rewritten against the current codebase and the three-phase proposal.
+
+### Earlier in the project
+
+- Backend moved from an in-memory store to **Neon Postgres + Drizzle ORM**; added leads, unit
+  inventory and hybrid-agent APIs, proof-of-life routes and API-backed public catalogue.
+- Hardened authentication/authorization, added security headers, restored the operational
+  dashboard at `/dashboard/workspace`.
 
 ---
 
-## 9. How this evaluation was produced
+## 9. Prioritised next increments
 
-- Read the three guide PDFs/Markdown, the source-acquisition report and the eBroker matrix.
-- Audited `src/app` (pages, layouts, API routes), `src/components`, `src/lib`, `src/context`,
-  `next.config.ts`, `package.json`.
-- Exercised the running app: unauthenticated redirects, role redirects, login/register/logout,
-  KYC submit + admin approval, listing lifecycle (submit → approve → public → edit → re-moderation
-  → delete), project CRUD, inquiry/appointment scoping, negative authorization attempts.
-- Ran `npx tsc --noEmit` (pass) and `npx next build` (pass).
-- Browser-checked login redirect, guarded `/admin`, live `/dashboard/workspace` data load and
-  moderation approval.
+1. **Rental management API** — lease CRUD on the existing `leases` table, rent schedule and
+   deposit records, renewal reminders; wire the tenant and agent lease screens to it.
+2. **MFA + password reset** — proposal requirement; needs a channel/provider decision.
+3. **Payments** — gateway adapters with server-side signature verification and idempotency once
+   merchant credentials are available.
+4. **Immutable audit** — hash-chain the `audit_logs` table.
+5. **Remaining static portals** — wire admin finance/report screens and agency dashboards to the
+   API and delete the duplicate fixtures as each page is connected.
+6. **Offline resilience** — service worker cache for public catalogue pages.
+7. **Mobile builds** — run `npm run mobile:sync`, build and sign APK/IPA in CI, verify deep links.
+8. **Automated tests & CI** — convert `TEST_REPORT.md` checks into API integration tests and
+   Playwright happy paths.
+9. **Handover pack** — architecture, API, schema, run, deployment, user manual and handover report.
+
+---
+
+## 10. How this status was produced
+
+- Audited `src/app` (pages, layouts, API routes), `src/components`, `src/lib`, `src/lib/db`,
+  `scripts`, `capacitor.config.ts`, `android/`, `ios/`, `next.config.ts`, `package.json`.
+- Queried the live database table list and exercised API routes and pages in the browser.
+- Ran `npx tsc --noEmit` (pass) after the scope cleanup.
+- Evidence for individual checks is in `documentation/TEST_REPORT.md`.

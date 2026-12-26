@@ -371,7 +371,7 @@ export default function CustomerMobilePage() {
           <div className="min-w-0 flex-1">
             <p className="font-display text-[15px] font-bold">Also included in the mobile app</p>
             <p className="text-[12.5px] text-muted">
-              Tenant lease payments, maintenance requests, landlord chat and rental intelligence tools.
+              Tenant lease payments, rent receipts, landlord chat and rental intelligence tools.
             </p>
           </div>
           <Link className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream" href="/mobile/tenant">

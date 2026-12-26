@@ -1,10 +1,16 @@
 # EthioEstate — Test & Validation Report (26 December 2026)
 
 **Scope:** authentication, session handling, RBAC on pages and APIs, property listing lifecycle,
-project CRUD, KYC review, inquiry/appointment authorization, register validation.
-**Environment:** local dev server (`pnpm run dev`, port 3000), Node 24, no database (in-memory
-store). State resets when the server restarts.
+project CRUD, KYC review, inquiry/appointment authorization, register validation, mobile shells,
+and removal of the out-of-scope tenant maintenance module.
+**Environment:** local dev server (`pnpm run dev`, port 3000), Node 24, Neon Postgres
+(`DATABASE_URL` from the project environment).
 **Type:** manual evidence (curl + agent-browser). No automated test suite exists yet.
+
+> Sections 2–6 were run during the session that hardened auth/RBAC (before the move to Neon).
+> After the move to Neon Postgres the API contracts were kept stable; the authorization cases
+> should be re-captured as automated tests (see §9). Section 7 records the verification done
+> against the current Neon-backed build.
 
 ---
 
@@ -138,10 +144,49 @@ Screenshot: `/tmp/v0-workspace/browser/screenshots/dashboard-moderation.png` (se
 
 ---
 
-## 6. Known limitations of this verification
+## 6. Known limitations of the earlier verification (pre-Neon)
 
 - No automated assertions; the same cases should be captured as API integration tests.
-- In-memory store: all results reset on server restart; not suitable for production.
-- Not exercised this session: contracts API flow, offers API, favorites API, inquiry/appointment
+- That session ran on the in-memory store, which reset on server restart.
+- Not exercised in that session: contracts API flow, offers API, favorites API, inquiry/appointment
   creation via the UI (creation paths were reviewed statically), static portal pages, mobile.
 - The static marketing/portal pages were not re-verified page by page.
+
+---
+
+## 7. Current build — scope cleanup and mobile shells (26 Dec 2026, Neon Postgres)
+
+| Check | Command / action | Result |
+| --- | --- | --- |
+| TypeScript | `npx tsc --noEmit` | **Pass** (0 errors) |
+| Database tables | `information_schema.tables` query | 17 tables remain: users, sessions, properties, projects, units, inquiries, appointments, notifications, kyc_submissions, audit_logs, offers, leads, agent_applications, agent_assignments, collaborations, leases, favorites* — `maintenance_requests` and `maintenance_events` **dropped** |
+| Removed pages | `GET /tenant/maintenance`, `/tenant/maintenance/new`, `/admin/maintenance` | **404** |
+| Removed API | `GET /api/maintenance` | **404** |
+| Public pages | `GET /`, `/mobile`, `/mobile/tenant` | **200**, no "maintenance" text rendered |
+| Guards | `GET /tenant`, `/admin` without cookie | **307** redirect to `/login?next=…` |
+| Admin login + portals | login `admin@demo.com`, then `/admin`, `/tenant`, `/owner/intelligence`, `/admin/rentals`, `/admin/settings` | **200** each, **0** "maintenance" mentions in the HTML |
+| Mobile tenant showcase | `GET /mobile/tenant` | Renders "Rent Payments" frame; maintenance frames removed |
+| Repo scan | `grep -rni maintenance` across `src`, `scripts`, `*.md` | No matches outside this report and the scope note in `PROJECT_STATUS.md` |
+
+*Table list read from the live database after the drop; `favorites` is created by the store on first use.
+
+Not re-run in this pass: production `next build` (no build/config changes beyond page deletions;
+run it before deploying).
+
+---
+
+## 8. Known limitations of the current verification
+
+- No automated assertions or CI; every table above is manual evidence.
+- Native Android/iOS builds (Gradle / Xcode) cannot run in the sandbox; only the web app and the
+  Capacitor project configuration were verified — see `documentation/MOBILE_APPS.md`.
+- Remaining static portal pages and the contracts/offers/favorites APIs were not re-exercised.
+
+---
+
+## 9. Recommended next test work
+
+1. API integration tests (Vitest + fetch) covering the auth, RBAC and lifecycle cases in §2–4.
+2. Playwright happy paths: register → KYC → listing submit → admin approve → public visibility;
+   search → inquiry → viewing → offer; tenant lease and rent payment screens.
+3. Add `pnpm test` and a CI workflow that runs typecheck + tests + build.

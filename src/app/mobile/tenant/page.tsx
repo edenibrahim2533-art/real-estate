@@ -5,7 +5,6 @@ import {
   Bell,
   Building2,
   CalendarDays,
-  Check,
   ChevronRight,
   Clock,
   FileText,
@@ -20,17 +19,16 @@ import {
   TrendingUp,
   Video,
   Wallet,
-  Wrench,
 } from "lucide-react"
 import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { PhoneFrame, PhoneHeader, PhoneNav, PhoneStatus, PhoneTabs } from "@/components/ee/phone"
 import { Avatar, Pill } from "@/components/ee/ui"
-import { IMG, etb, maintenanceRequests, tenants } from "@/lib/ee-data"
+import { IMG, etb, tenants } from "@/lib/ee-data"
 
 export const metadata: Metadata = {
   title: "EthioEstate mobile app — tenant & rental intelligence screens",
-  description: "Valuation, price per m², comparables, rental yield calculator, tenant management, maintenance and landlord chat screens.",
+  description: "Valuation, price per m², comparables, rental yield calculator, tenant management, rent payments and landlord chat screens.",
 }
 
 const priceBars = [
@@ -50,14 +48,14 @@ const comparables = [
 
 const quickActions = [
   { label: "Make Payment", icon: Wallet },
-  { label: "Request Maintenance", icon: Wrench },
+  { label: "View Receipts", icon: FileText },
   { label: "Contact Landlord", icon: MessageSquare },
   { label: "Lease Details", icon: FileText },
 ]
 
 const chat = [
-  { me: true, text: "Hello Ato Daniel, The kitchen sink is leaking again. Can you please send a technician today?", time: "10:24 AM ✓✓" },
-  { me: false, text: "Hello Selam, Thank you for informing me. I have already created a maintenance request and assigned our technician. He will visit this afternoon.", time: "10:32 AM" },
+  { me: true, text: "Hello Ato Daniel, could we confirm the lease renewal terms this week?", time: "10:24 AM ✓✓" },
+  { me: false, text: "Hello Selam, thank you for reaching out. I have reviewed the renewal terms and can meet on Thursday afternoon to sign.", time: "10:32 AM" },
   { me: true, text: "Great, thank you!", time: "10:33 AM ✓✓" },
 ]
 
@@ -74,7 +72,7 @@ export default function TenantMobilePage() {
             </h1>
             <p className="mt-2 text-[14px] leading-7 text-muted">
               Market valuation, price per m², comparable sales and rental yield tools alongside the tenant portal —
-              lease, payments, maintenance and landlord chat.
+              lease, payments, receipts and landlord chat.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -250,7 +248,7 @@ export default function TenantMobilePage() {
               {[
                 ["Property Price", "ETB 23,600,000"],
                 ["Expected Monthly Rent", "ETB 150,000"],
-                ["Annual Expenses (Maintenance, Mgmt, etc.)", "ETB 240,000"],
+                ["Annual Expenses (Mgmt, Service Charges)", "ETB 240,000"],
               ].map(([label, value]) => (
                 <label className="block" key={label}>
                   <span className="mb-1 block text-[9.5px] font-semibold text-muted">{label}</span>
@@ -293,7 +291,7 @@ export default function TenantMobilePage() {
                 <Bell className="h-4 w-4" />
               </div>
               <div className="mx-3 flex gap-1 rounded-xl bg-cream/10 p-1 text-[9px] font-bold">
-                {["My Lease", "Payments", "Requests", "Messages"].map((tab, index) => (
+                {["My Lease", "Payments", "Receipts", "Messages"].map((tab, index) => (
                   <span className={`flex-1 rounded-lg px-1 py-1.5 text-center ${index === 0 ? "bg-cream text-deep" : "text-cream/75"}`} key={tab}>
                     {tab}
                   </span>
@@ -372,82 +370,42 @@ export default function TenantMobilePage() {
             <PhoneNav active="Account" />
           </PhoneFrame>
 
-          {/* 7. Maintenance requests */}
-          <PhoneFrame label="Maintenance Requests">
-            <PhoneHeader title="Maintenance Requests" />
-            <PhoneTabs tabs={["My Requests", "Property Requests"]} />
-            <ul className="mt-3 space-y-2.5 px-3">
-              {maintenanceRequests.map((request) => (
-                <li className="flex items-center gap-2.5 rounded-2xl border border-line bg-white p-2.5 shadow-card" key={request.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img alt="" className="h-12 w-12 rounded-xl object-cover" src={request.image} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11.5px] font-bold">{request.title}</p>
-                    <p className="text-[9px] text-muted">{request.unit}</p>
-                    <p className="text-[9px] text-muted">{request.id}</p>
-                  </div>
-                  <Pill tone={request.status === "In Progress" ? "gold" : request.status === "Resolved" ? "green" : "grey"}>
-                    {request.status}
-                  </Pill>
-                </li>
-              ))}
-            </ul>
-            <div className="px-3 pt-4">
-              <button className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-primary text-[11px] font-bold text-cream" type="button">
-                <Plus className="h-3.5 w-3.5" /> New Maintenance Request
-              </button>
-            </div>
-            <PhoneNav active="Messages" />
-          </PhoneFrame>
-
-          {/* 8. Request details */}
-          <PhoneFrame label="Request Details">
-            <PhoneHeader right={<Pill tone="gold">In Progress</Pill>} title="Request Details" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt="Water leakage under the kitchen sink" className="h-32 w-full object-cover" src={IMG.maintenance} />
+          {/* 7. Rent payments */}
+          <PhoneFrame label="Rent Payments">
+            <PhoneHeader title="Rent Payments" />
+            <PhoneTabs tabs={["Upcoming", "History"]} />
             <div className="px-3 pt-3">
-              <p className="font-display text-[15px] font-extrabold">Water Leakage</p>
-              <p className="text-[9.5px] text-muted">#MR-2045 · Dec 23, 2026, 10:24 AM</p>
-              <p className="mt-1 flex items-center gap-1 text-[9.5px] font-semibold">
-                <MapPin className="h-3 w-3 text-muted" /> Bole Apartment – Unit 302
-              </p>
-              <p className="mt-3 text-[10px] font-bold">Description</p>
-              <p className="text-[9.5px] leading-4 text-foreground/80">
-                Water is leaking from the kitchen sink and needs urgent repair.
-              </p>
-
-              <p className="mt-3 text-[10px] font-bold">Tracking</p>
-              <ol className="mt-2 space-y-2.5">
+              <div className="rounded-2xl border border-line bg-white p-3 shadow-card">
+                <p className="text-[9.5px] text-muted">Next rent payment</p>
+                <p className="font-display text-[22px] font-extrabold">ETB 35,000</p>
+                <p className="text-[9.5px] text-muted">Due Jan 5, 2027 · Lease #L-1043</p>
+                <button className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-[10.5px] font-bold text-cream" type="button">
+                  <Wallet className="h-3.5 w-3.5" /> Pay with Telebirr
+                </button>
+              </div>
+              <ul className="mt-3 space-y-2.5">
                 {[
-                  ["Request Submitted", "Dec 23, 2026, 10:24 AM", "done"],
-                  ["Assigned to Technician", "Dec 23, 2026, 11:10 AM", "done"],
-                  ["In Progress", "Technician is working on the issue", "active"],
-                  ["Resolved", "Awaiting confirmation", "todo"],
-                ].map(([label, time, state]) => (
-                  <li className="flex gap-2" key={label}>
-                    <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-[8px] ${state === "done" ? "bg-ok text-white" : state === "active" ? "bg-gold text-deep" : "bg-surface text-muted ring-1 ring-line"}`}>
-                      {state === "done" ? <Check className="h-2.5 w-2.5" /> : ""}
+                  ["Dec 2026 rent", "ETB 35,000", "Paid", "green"],
+                  ["Nov 2026 rent", "ETB 35,000", "Paid", "green"],
+                  ["Oct 2026 rent", "ETB 35,000", "Paid", "green"],
+                ].map(([label, amount, status, tone]) => (
+                  <li className="flex items-center gap-2.5 rounded-2xl border border-line bg-white p-2.5 shadow-card" key={label}>
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-brandsoft text-primary">
+                      <FileText className="h-3.5 w-3.5" />
                     </span>
-                    <span>
-                      <span className="block text-[10px] font-bold">{label}</span>
-                      <span className="block text-[9px] text-muted">{time}</span>
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-bold">{label}</p>
+                      <p className="text-[9.5px] text-muted">{amount}</p>
+                    </div>
+                    <Pill tone={tone as "green"}>{status}</Pill>
                   </li>
                 ))}
-              </ol>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line text-[10px] font-bold">
-                  <MessageSquare className="h-3.5 w-3.5" /> Message
-                </span>
-                <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary text-[10px] font-bold text-cream">
-                  <Wrench className="h-3.5 w-3.5" /> Update Status
-                </span>
-              </div>
+              </ul>
             </div>
-            <PhoneNav active="Messages" />
+            <PhoneNav active="Home" />
           </PhoneFrame>
 
-          {/* 9. Landlord chat */}
+          {/* 8. Landlord chat */}
           <PhoneFrame label="Landlord – Tenant Chat">
             <PhoneHeader title="Landlord – Tenant Chat" />
             <div className="flex items-center gap-2 border-b border-line bg-white px-3 py-2">
@@ -492,7 +450,7 @@ export default function TenantMobilePage() {
           <div className="min-w-0 flex-1">
             <p className="font-display text-[15px] font-bold">Everything is tracked and protected</p>
             <p className="text-[12.5px] text-muted">
-              Maintenance requests, lease milestones and landlord conversations are logged for dispute protection.
+              Rent payments, lease milestones and landlord conversations are logged for dispute protection.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted">

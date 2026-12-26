@@ -58,7 +58,7 @@ export default function AdminNotificationsPage() {
               </select>
             </Field>
             <Field label="Title" required>
-              <input className={inputClass} placeholder="e.g. Scheduled maintenance window" type="text" />
+              <input className={inputClass} placeholder="e.g. Scheduled platform update" type="text" />
             </Field>
             <Field label="Message" required>
               <textarea className="min-h-24 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" placeholder="Write the announcement…" />

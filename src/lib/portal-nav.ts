@@ -38,7 +38,6 @@ import {
   UserRound,
   Users,
   Wallet,
-  Wrench,
   type LucideIcon,
 } from "lucide-react"
 
@@ -229,7 +228,6 @@ const admin: NavGroup[] = [
       { label: "Payments & Wallet", href: "/admin/payments", icon: Wallet },
       { label: "Commissions & Referrals", href: "/admin/commissions", icon: CreditCard },
       { label: "Rentals & Leases", href: "/admin/rentals", icon: KeyRound },
-      { label: "Maintenance Requests", href: "/admin/maintenance", icon: Wrench, badge: 4 },
       { label: "Subscriptions & Plans", href: "/admin/subscriptions", icon: Crown },
     ],
   },
@@ -336,13 +334,6 @@ const tenant: NavGroup[] = [
     items: [
       { label: "My Lease", href: "/tenant/lease", icon: FileText },
       { label: "Rent Payments", href: "/tenant/payments", icon: Wallet, badge: 1 },
-    ],
-  },
-  {
-    label: "Property Care",
-    items: [
-      { label: "Maintenance Requests", href: "/tenant/maintenance", icon: Wrench, badge: 2 },
-      { label: "New Request", href: "/tenant/maintenance/new", icon: PlusSquare },
     ],
   },
   {

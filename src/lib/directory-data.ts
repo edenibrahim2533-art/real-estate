@@ -473,7 +473,7 @@ export const directoryOwners: DirectoryOwner[] = [
     properties: 4,
     areas: ["Old Airport", "Ayat"],
     about:
-      "Verified owner focused on long-term residential rentals. Properties are Carta-verified with maintenance handled through the platform.",
+      "Verified owner focused on long-term residential rentals. Properties are Carta-verified and tenants are managed through the platform.",
   },
   {
     id: "ethio-homes",

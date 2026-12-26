@@ -9,7 +9,6 @@ export const IMG = {
   townhouse: "/images/townhouse.png",
   land: "/images/land.png",
   office: "/images/office.png",
-  maintenance: "/images/maintenance.png",
   avatarOwner: "/images/avatar-owner.png",
   avatarAgent: "/images/avatar-agent.png",
   avatarCustomer: "/images/avatar-customer.png",
@@ -495,12 +494,6 @@ export const tenants = [
   { name: "Abebe Kebede", unit: "Bole Apartment – Unit 201", rent: "ETB 35,000 / month", status: "Active", avatar: IMG.avatarOwner },
   { name: "Selam Tesfaye", unit: "Bole Apartment – Unit 302", rent: "ETB 40,000 / month", status: "Active", avatar: IMG.avatarAgent },
   { name: "Meki Alemu", unit: "CMC Apartment – Unit 105", rent: "ETB 28,000 / month", status: "Active", avatar: IMG.avatarCustomer },
-]
-
-export const maintenanceRequests = [
-  { title: "Water Leakage", unit: "Bole Apartment – Unit 302", id: "#MR-2045 · Dec 23, 2026", status: "In Progress", image: IMG.maintenance },
-  { title: "Electrical Issue", unit: "Bole Apartment – Unit 302", id: "#MR-2042 · Dec 20, 2026", status: "Resolved", image: IMG.interior },
-  { title: "AC Not Working", unit: "Bole Apartment – Unit 302", id: "#MR-2038 · Dec 15, 2026", status: "Closed", image: IMG.apartment },
 ]
 
 export const moderationQueue = [

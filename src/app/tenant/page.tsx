@@ -8,30 +8,27 @@ import {
   MapPin,
   MessageSquare,
   TrendingUp,
-  Wrench,
 } from "lucide-react"
 import { PortalShell } from "@/components/ee/portal-shell"
 import { PageBreadcrumbs } from "@/components/ee/page-header"
-import { Card, IconBox, Metric, Panel, Pill, Progress } from "@/components/ee/ui"
+import { IconBox, Metric, Panel, Pill, Progress } from "@/components/ee/ui"
 import { etb } from "@/lib/ee-data"
-import { tenantLease, tenantPayments, tenantRequests } from "@/lib/tenant-data"
+import { tenantLease, tenantPayments } from "@/lib/tenant-data"
 
 export const metadata: Metadata = {
   title: "Tenant Dashboard | EthioEstate Tenant Portal",
-  description: "Overview of your lease, rent payments, maintenance requests and landlord messages.",
+  description: "Overview of your lease, rent payments, receipts and landlord messages.",
 }
 
 const modules = [
   { label: "My Lease", desc: "Property, terms, documents and renewal options.", href: "/tenant/lease", icon: FileText, meta: `Lease #${tenantLease.id}` },
   { label: "Rent Payments", desc: "Pay rent, view due dates and download receipts.", href: "/tenant/payments", icon: CreditCard, meta: `Next due ${tenantLease.nextPayment}` },
-  { label: "Maintenance Requests", desc: "Track open repairs and past requests.", href: "/tenant/maintenance", icon: Wrench, meta: `${tenantRequests.length} requests` },
   { label: "Messages & Landlord", desc: "Message your landlord and property manager.", href: "/tenant/messages", icon: MessageSquare, meta: `Landlord ${tenantLease.landlordResponse}` },
   { label: "Market Intelligence", desc: "Rent trends and comparables in your area.", href: "/tenant/market-intelligence", icon: TrendingUp, meta: "Bole rent trends" },
 ]
 
 export default function TenantPortalPage() {
   const nextPayment = tenantPayments.find((payment) => payment.status !== "Paid")
-  const openRequest = tenantRequests.find((request) => request.status === "In Progress")
 
   return (
     <PortalShell portal="tenant">
@@ -55,7 +52,7 @@ export default function TenantPortalPage() {
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric icon={<FileText className="h-5 w-5" />} label="Monthly rent" value={etb(tenantLease.monthlyRent)} />
         <Metric icon={<CalendarDays className="h-5 w-5" />} label="Next payment" tone="gold" value={tenantLease.nextPayment} />
-        <Metric icon={<Wrench className="h-5 w-5" />} label="Open requests" tone="red" value={tenantRequests.filter((r) => r.status === "In Progress").length} />
+        <Metric icon={<CreditCard className="h-5 w-5" />} label="Deposit held" tone="gold" value={etb(tenantLease.deposit)} />
         <Metric icon={<TrendingUp className="h-5 w-5" />} label="Lease remaining" tone="green" value={`${tenantLease.daysRemaining} days`} />
       </div>
 
@@ -90,23 +87,6 @@ export default function TenantPortalPage() {
             </div>
           </Panel>
 
-          <Panel action={<Link className="text-[12px] font-semibold text-primary" href="/tenant/maintenance">All requests →</Link>} title="Maintenance Snapshot">
-            <ul className="space-y-2.5">
-              {tenantRequests.slice(0, 2).map((request) => (
-                <li className="flex items-center gap-3 rounded-xl border border-line p-2.5" key={request.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img alt="" className="h-12 w-12 rounded-lg object-cover" src={request.image} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] font-bold">{request.title}</span>
-                    <span className="block text-[11px] text-muted">{request.code} · {request.status}</span>
-                  </span>
-                  <Link className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-[12px] font-semibold" href={`/tenant/maintenance/${request.id}`}>
-                    View
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Panel>
         </div>
 
         <div className="space-y-5">
@@ -148,19 +128,6 @@ export default function TenantPortalPage() {
               </Link>
             ))}
           </div>
-
-          {openRequest && (
-            <Card className="flex items-center gap-3 border-gold/40 bg-goldsoft/70 p-4">
-              <Wrench className="h-5 w-5 shrink-0 text-golddeep" />
-              <p className="min-w-0 flex-1 text-[12px] leading-5">
-                <span className="block font-bold">{openRequest.title} · in progress</span>
-                <span className="text-muted">{openRequest.assignee}</span>
-              </p>
-              <Link className="inline-flex h-9 shrink-0 items-center rounded-lg bg-card px-3 text-[12px] font-semibold" href={`/tenant/maintenance/${openRequest.id}`}>
-                Track
-              </Link>
-            </Card>
-          )}
 
           <p className="text-[11.5px] text-muted">
             <span className="font-semibold">Meta:</span> module shortcuts above replace the old anchor links. Rental tools also live in the{" "}

@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Users,
   Wallet,
-  Wrench,
 } from "lucide-react"
 import { PortalShell } from "@/components/ee/portal-shell"
 import { PageBreadcrumbs } from "@/components/ee/page-header"
@@ -35,7 +34,7 @@ const modules = [
   { label: "Leads & CRM", desc: "Platform-wide lead pipeline and agents.", href: "/admin/leads", icon: Flag, meta: "3,946 leads" },
   { label: "Contracts & E-Signatures", desc: "Track sale and lease agreements.", href: "/admin/contracts", icon: FileSignature, meta: "87 active" },
   { label: "Payments & Wallet", desc: "Deposits, holdings and payouts.", href: "/admin/payments", icon: Wallet, meta: etb(18_750_000) + " held" },
-  { label: "Rentals & Leases", desc: "Active leases and maintenance requests.", href: "/admin/rentals", icon: Handshake, meta: "126 leases" },
+  { label: "Rentals & Leases", desc: "Active leases and rent collection.", href: "/admin/rentals", icon: Handshake, meta: "126 leases" },
   { label: "Reports & Analytics", desc: "Sales, rental, commission and lead reports.", href: "/admin/reports", icon: BarChart3, meta: "This month" },
 ]
 
@@ -171,15 +170,7 @@ export default function AdminPage() {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
-        <Link className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-card transition hover:border-primary/40" href="/admin/maintenance">
-          <IconBox><Wrench className="h-5 w-5" /></IconBox>
-          <span className="min-w-0 flex-1">
-            <span className="block font-display text-[14px] font-bold">Maintenance desk</span>
-            <span className="block text-[11.5px] text-muted">4 open tenant tickets</span>
-          </span>
-          <ArrowRight className="h-4 w-4 text-primary" />
-        </Link>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Link className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-card transition hover:border-primary/40" href="/admin/subscriptions">
           <IconBox><CreditCard className="h-5 w-5" /></IconBox>
           <span className="min-w-0 flex-1">

@@ -3,19 +3,14 @@ import Link from "next/link"
 import {
   BadgeCheck,
   BarChart3,
-  CalendarDays,
   Calculator,
-  Check,
-  ClipboardList,
   Heart,
-  Home,
   MapPin,
   MessageSquare,
   Ruler,
   Scale,
   TrendingUp,
   Users,
-  Wrench,
 } from "lucide-react"
 import { PortalShell } from "@/components/ee/portal-shell"
 import { PriceTrendChart } from "@/components/ee/charts"
@@ -49,13 +44,6 @@ const tenantList = [
   { name: "Yonas Alemu", unit: "Unit B-202 · 1 Bedroom", status: "Expiring", active: false, avatar: IMG.avatarCustomer },
 ]
 
-const requestSteps = [
-  { label: "Submitted", time: "Dec 20, 10:24", state: "done" },
-  { label: "Acknowledged", time: "Dec 20, 11:05", state: "done" },
-  { label: "In Progress", time: "Dec 21, 09:30", state: "active" },
-  { label: "Resolved", time: "—", state: "todo" },
-]
-
 export default function OwnerIntelligencePage() {
   return (
     <PortalShell active="Intelligence & Analytics" portal="owner">
@@ -72,7 +60,6 @@ export default function OwnerIntelligencePage() {
             ["Valuation", "#valuation"],
             ["Analytics", "#analytics"],
             ["Tenants", "#tenants"],
-            ["Maintenance", "#maintenance"],
             ["Reports", "#analytics"],
           ].map(([label, href], index) => (
             <Link
@@ -244,63 +231,10 @@ export default function OwnerIntelligencePage() {
           </ul>
         </Panel>
 
-        <Panel id="maintenance" className="scroll-mt-24" title="Maintenance Request Details" icon={<Wrench className="h-4 w-4 text-primary" />} action={<Pill tone="blue">In Progress</Pill>}>
-          <div className="flex flex-wrap gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt="Kitchen sink leakage" className="h-24 w-36 rounded-xl object-cover" src={IMG.maintenance} />
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-bold">MR-2026-0147 · Kitchen Sink Leakage</p>
-              <ul className="mt-1.5 space-y-1 text-[12px] text-muted">
-                <li className="flex items-center gap-1.5"><Home className="h-3.5 w-3.5" /> Unit: A-101</li>
-                <li className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> Requested by: Mekdes Tadesse</li>
-                <li className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" /> Submitted: Dec 20, 2026, 10:24 AM</li>
-              </ul>
-              <p className="mt-2 text-[12px] text-foreground/80">
-                <span className="font-semibold">Priority:</span>{" "}
-                <Pill tone="red">High</Pill>
-              </p>
-            </div>
-          </div>
-          <p className="mt-3 rounded-xl bg-surface/70 p-3 text-[12.5px] leading-6 text-foreground/80">
-            The kitchen sink is leaking continuously from the pipe under the basin. It needs urgent repair to avoid further
-            water damage.
-          </p>
-          <ol className="mt-4 grid grid-cols-4 gap-2">
-            {requestSteps.map((step) => (
-              <li className="text-center" key={step.label}>
-                <span
-                  className={`mx-auto grid h-7 w-7 place-items-center rounded-full ${
-                    step.state === "done"
-                      ? "bg-ok text-white"
-                      : step.state === "active"
-                        ? "bg-brandsoft text-primary ring-2 ring-primary"
-                        : "bg-surface text-muted ring-1 ring-line"
-                  }`}
-                >
-                  {step.state === "done" ? <Check className="h-3.5 w-3.5" /> : <ClipboardList className="h-3.5 w-3.5" />}
-                </span>
-                <p className="mt-1.5 text-[11px] font-semibold">{step.label}</p>
-                <p className="text-[10.5px] text-muted">{step.time}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream" type="button">
-              <Check className="h-4 w-4" /> Update Status
-            </button>
-            <button className="inline-flex h-10 items-center rounded-xl border border-line px-4 text-[12.5px] font-semibold" type="button">
-              Assign Technician
-            </button>
-            <button className="inline-flex h-10 items-center rounded-xl border border-line px-4 text-[12.5px] font-semibold" type="button">
-              Add Note
-            </button>
-          </div>
-        </Panel>
-
         <Panel title="Landlord – Tenant Communication" icon={<MessageSquare className="h-4 w-4 text-primary" />}>
           <ul className="space-y-3 text-[12.5px]">
             <li className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-brandsoft px-3.5 py-2.5">
-              Hello Mekdes, our maintenance team is now on site and working on the sink repair.
+              Hello Mekdes, our team has confirmed the lease renewal appointment for this afternoon.
               <span className="mt-1 block text-right text-[10.5px] text-muted">Dec 21, 09:42 AM</span>
             </li>
             <li className="max-w-[85%] rounded-2xl rounded-bl-md bg-surface px-3.5 py-2.5">

@@ -152,13 +152,6 @@ export const adminLeases = [
   { id: "L-1022", tenant: "Yonas Bekele", property: "Bole Apartment – Unit 302", monthlyRent: 35_000, status: "Active", ends: "May 31, 2027", deposit: 70_000 },
 ]
 
-export const adminMaintenanceTickets = [
-  { id: "MT-427", issue: "Plumbing leak – Bole Apt #302", unit: "Bole Apartment – Unit 302", tenant: "Selam Bekele", priority: "High", tone: "red" as const, status: "In Progress", assignee: "Tekele Plumbing", updated: "Dec 23, 2026" },
-  { id: "MT-426", issue: "Power issue – Gerji Villa", unit: "Gerji Villa", tenant: "Yonas B.", priority: "Medium", tone: "gold" as const, status: "Assigned", assignee: "Girmay Electrical", updated: "Dec 22, 2026" },
-  { id: "MT-424", issue: "AC service – CMC Apt #5A", unit: "CMC Apt – Unit 5A", tenant: "Helina D.", priority: "Medium", tone: "gold" as const, status: "In Progress", assignee: "Cool Air Services", updated: "Dec 21, 2026" },
-  { id: "MT-421", issue: "Paint touch-up – Ayat House", unit: "Ayat House", tenant: "Meron Bekele", priority: "Low", tone: "green" as const, status: "Resolved", assignee: "In-house", updated: "Dec 18, 2026" },
-]
-
 export const adminSubscriptionPlans = [
   { name: "Starter", price: 1990, subscribers: 412, revenue: 819_880 },
   { name: "Professional", price: 4990, subscribers: 168, revenue: 838_320 },
