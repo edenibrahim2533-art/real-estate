@@ -95,7 +95,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const contract = getContract(id)
+  const contract = await getContract(id)
   if (!contract || !canViewContract(user, contract)) {
     return NextResponse.json({ error: "Contract not found." }, { status: 404 })
   }

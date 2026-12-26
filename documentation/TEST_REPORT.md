@@ -352,3 +352,82 @@ responses with `curl` and Chromium (`agent-browser`):
   were deleted from the database.
 - Long-form detail pages (`/properties/[id]`, `/projects/[slug]`, agency/developer/agent
   profiles) still contain curated English fixture copy; translating them is a follow-up.
+
+---
+
+## 12. Contract persistence pass (26 Dec 2026, Neon Postgres)
+
+Scope: moving e-contracts from the in-memory `globalThis` store into Postgres, drafting contracts
+from converted reservations, scoping contract pages to real sessions, and hardening one-time-code
+delivery.
+
+### 12.1 Static and automated checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Migration | `pnpm db:migrate` | **Pass** — "migrate complete — 39 tables" (adds `contracts`, `contract_events`). |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors). |
+| Unit tests | `pnpm test` | **Pass** — 8 files, 50 tests (new `tests/contracts.test.ts`: commission sums, deposit credit, phone masking). |
+
+### 12.2 End-to-end API flow (curl, buyer session, live Neon)
+
+| Step | Expected | Observed |
+| --- | --- | --- |
+| `PATCH /api/reservations/res-… {action:"convert"}` (held unit reservation) | 200 + contract id | **200**, `REA-SALE-2026-5069`; reservation → `converted` |
+| Repeat `convert` | Same contract, no duplicate | **200**, same id (single row in `contracts`) |
+| `GET /api/contracts` | Draft terms | Title "Sheba Heights Residences — Unit B-B-0202", location "Addis Ababa, Bole", price 29,010,000, deposit 50,000, due 28,960,000, seller Yohannes Bekele, commission 97/0/1/2, 3 documents, 1 event; `ownerId`/`listingAgentId` absent from list rows |
+| `POST action:"review"` | `signature` | **200**, status `signature`, 2 events |
+| Repeat `review` | 409 | **409** "This contract has already moved past review." |
+| `POST action:"otp"` | Masked phone + demo code (dev) | **200**, `phoneMasked: "+25191 •• ••• 67"`, 6-digit code, 5-minute expiry |
+| `sign` with wrong code | 400 | **400** "The one-time code is incorrect." |
+| `sign` with another person's name | 400 | **400** "The signer name must match the buyer named on the contract." |
+| `sign` via OTP with the issued code | `payment` + 24 h window | **200**, signature `{method:"otp"}`, `paymentDueAt` set |
+| `pay {method:"Cash"}` | 400 | **400** "Choose one of the supported payment methods." |
+| `pay {method:"Telebirr"}` | `completed` + reference | **200**, `{method:"Telebirr", amountEtb: 28960000, reference:"EE-…"}`, 4 timeline events |
+| Repeat `pay` | 409 | **409** "This contract is not awaiting payment." |
+| `GET /api/contracts/[id]/document?doc=terms` | PDF | **200** `application/pdf` (2,752 bytes) |
+
+### 12.3 Draft from a property reservation (second path)
+
+A reservation created on a published property (`p-modern-apartment-gerji`, deposit 500,000) was
+converted from the **reservations page UI** (Convert button): message "Reservation converted.
+Contract REA-SALE-2026-4396 is ready to review." with a working "Review contract" link. The
+contract resolved property terms (title, "Addis Ababa, Gerji", 3 bed / 2 bath / 190 m², listing
+image, seller Meron Tadesse), price 24,500,000, due 24,000,000, commission 97/0/1/2 (no active
+listing-agent assignment).
+
+### 12.4 Authorization boundaries
+
+| Actor | `GET /api/contracts/[id]` | `GET /api/contracts` count | `POST action:"pay"` | Page |
+| --- | --- | --- | --- | --- |
+| Buyer of record | **200** | 1 | **200** (verified in §12.2 while payable; 409 once completed) | `/contracts` **200**, `/contracts/[id]` **200** |
+| Seller (project developer) | **200** | 1 | **403** | `/contracts/[id]` **200** |
+| Other owner | **404** | 0 | **403** | `/contracts/[id]` **404** |
+| Agent not of record | **404** | 0 | **403** | — |
+| Admin | **200** | 1 | **403** | `/admin/contracts` **200** (lists both contracts) |
+| Unauthenticated | **401** | — | — | `/contracts` **307 → /login?next=%2Fcontracts** |
+| Buyer on `/admin/contracts` | — | — | — | **307 → /dashboard** |
+
+### 12.5 Browser verification (agent-browser, Chromium, 1280×800, dark)
+
+- `/contracts` (buyer): both live contracts render with property image, id, location, status pill
+  ("Awaiting review", "Completed"), amount due/paid and completion date in both calendars.
+- `/contracts/REA-SALE-2026-5069`: completed flow shows summary (price, deposit, amount to pay),
+  OTP-signed signature, "Payment Received" badge, Telebirr reference, disabled payment step.
+- `/customer/reservations`: Convert click returns the contract id and shows the "Review contract"
+  link in the result strip; rows update to `Converted`.
+- `/admin/contracts` (admin session): live metrics (active 1, completed 1, awaiting signature 0,
+  payment pending 0) and both contracts with buyer/seller names; non-buyers see "View contract".
+- No client console errors were observed on the visited pages.
+
+### 12.6 Notes and limitations of this pass
+
+- Dev/preview keeps the labelled in-app demo hand-off for one-time codes. Production refuses to
+  issue codes (`503`) because no SMS/email provider is configured; that branch was verified by
+  inspection only (the dev server runs with `NODE_ENV=development`). Drawn-signature signing is
+  unaffected and remains the production path until a provider is connected.
+- The OTP rate limit (5 requests / 10 minutes per user) uses the existing in-memory limiter
+  (single-instance only; see PROJECT_STATUS §6).
+- Demo data now holds `REA-SALE-2026-5069` (completed, from the seeded unit reservation) and
+  `REA-SALE-2026-4396` (awaiting review, from a property reservation created during this pass) for
+  `buyer@demo.com`.

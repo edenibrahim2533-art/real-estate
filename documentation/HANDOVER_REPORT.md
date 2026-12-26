@@ -10,7 +10,7 @@
 
 | Requirement | Outcome |
 | --- | --- |
-| Unified backend for web/Android/iOS | Single Next.js API + Neon Postgres (36 tables). |
+| Unified backend for web/Android/iOS | Single Next.js API + Neon Postgres (39 tables). |
 | Password reset | Token-based reset (`/forgot-password`, `/reset-password`, `/api/auth/password/*`), SHA-256-at-rest tokens, 30-min expiry, session revocation. |
 | MFA | TOTP authenticator enrolment/verification/disable + 8 recovery codes; login MFA challenge; Settings panel UI. |
 | Immutable audit | Hash-chained `audit_logs` with advisory-locked appends and live verification on `GET /api/audit`. |
@@ -54,7 +54,7 @@
 | --- | --- |
 | `ARCHITECTURE.md` | System context, layers, auth/RBAC, domain modules, client architecture, env vars, quality gates. |
 | `API_DOCUMENTATION.md` | All 69 route handlers grouped by domain with auth and payload notes. |
-| `DATABASE_SCHEMA.md` | 36 tables, key columns, maintenance commands. |
+| `DATABASE_SCHEMA.md` | 39 tables, key columns, maintenance commands. |
 | `RUN_PROJECT.md` | Local setup, seeding, demo accounts, mobile, cron, troubleshooting. |
 | `DEPLOYMENT_GUIDE.md` | Pre-deploy checklist, deploy, post-deploy verification, cron, payments go-live, rollback. |
 | `SECURITY_REPORT.md` | Implemented controls, verification, residual risks. |

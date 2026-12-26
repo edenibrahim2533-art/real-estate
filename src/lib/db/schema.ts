@@ -513,3 +513,58 @@ export const paymentGatewayCredentials = pgTable(
   },
   (table) => [primaryKey({ columns: [table.provider, table.envName] })],
 )
+
+/** Sale agreements drafted from reservations and completed through the e-signature flow. */
+export const contracts = pgTable("contracts", {
+  id: text("id").primaryKey(),
+  reservationId: text("reservation_id"),
+  propertyId: text("property_id"),
+  propertySlug: text("property_slug").notNull().default(""),
+  title: text("title").notNull(),
+  location: text("location").notNull().default(""),
+  image: text("image").notNull().default(""),
+  beds: integer("beds").notNull().default(0),
+  baths: integer("baths").notNull().default(0),
+  areaSqm: doublePrecision("area_sqm").notNull().default(0),
+  seller: text("seller").notNull().default(""),
+  ownerId: text("owner_id").notNull(),
+  listingAgentId: text("listing_agent_id"),
+  buyerId: text("buyer_id").notNull(),
+  buyerName: text("buyer_name").notNull(),
+  buyerPhone: text("buyer_phone").notNull().default(""),
+  buyerEmail: text("buyer_email").notNull().default(""),
+  buyerIdType: text("buyer_id_type").notNull().default("National ID"),
+  buyerIdentityVerified: boolean("buyer_identity_verified").notNull().default(false),
+  priceEtb: bigint("price_etb", { mode: "number" }).notNull(),
+  reservationEtb: bigint("reservation_etb", { mode: "number" }).notNull().default(0),
+  amountDueEtb: bigint("amount_due_etb", { mode: "number" }).notNull(),
+  paymentType: text("payment_type").notNull().default("Sale agreement"),
+  contractDate: text("contract_date").notNull(),
+  completionDate: text("completion_date").notNull(),
+  commission: jsonb("commission")
+    .$type<{ ownerPct: number; listingAgentPct: number; buyerAgentPct: number; platformPct: number }>()
+    .notNull(),
+  status: text("status").notNull().default("review"),
+  signatureMethod: text("signature_method"),
+  signatureImage: text("signature_image"),
+  signerName: text("signer_name"),
+  signedAt: text("signed_at"),
+  paymentMethod: text("payment_method"),
+  paymentAmountEtb: bigint("payment_amount_etb", { mode: "number" }),
+  paymentReference: text("payment_reference"),
+  paidAt: text("paid_at"),
+  paymentDueAt: text("payment_due_at"),
+  otpHash: text("otp_hash"),
+  otpExpiresAt: text("otp_expires_at"),
+  otpAttempts: integer("otp_attempts").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+})
+
+export const contractEvents = pgTable("contract_events", {
+  id: text("id").primaryKey(),
+  contractId: text("contract_id").notNull(),
+  at: text("at").notNull(),
+  actor: text("actor").notNull(),
+  label: text("label").notNull(),
+})

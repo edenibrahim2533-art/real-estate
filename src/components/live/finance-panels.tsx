@@ -187,13 +187,20 @@ interface Reservation {
 export function ReservationsPanel({ admin }: { admin?: boolean }) {
   const { data, loading, error, reload } = useApi<{ reservations: Reservation[] }>("/api/reservations")
   const [message, setMessage] = useState("")
+  const [contractId, setContractId] = useState("")
   const reservations = data?.reservations ?? []
 
   const act = async (id: string, action: string) => {
     setMessage("")
+    setContractId("")
     try {
-      await apiAction(`/api/reservations/${id}`, "PATCH", { action })
-      setMessage(action === "convert" ? "Reservation converted to a sale." : "Reservation cancelled.")
+      const result = await apiAction<{ contract?: { id: string } }>(`/api/reservations/${id}`, "PATCH", { action })
+      setContractId(result.contract?.id ?? "")
+      setMessage(
+        action === "convert"
+          ? `Reservation converted. Contract ${result.contract?.id ?? ""} is ready to review.`
+          : "Reservation cancelled.",
+      )
       reload()
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Action failed")
@@ -209,7 +216,16 @@ export function ReservationsPanel({ admin }: { admin?: boolean }) {
         <StatCard label="Held / active" value={reservations.filter((r) => ["held", "reserved"].includes(r.status)).length} />
         <StatCard label="Converted" value={reservations.filter((r) => r.status === "converted").length} />
       </div>
-      {message && <p className="rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+      {message && (
+        <p className="flex flex-wrap items-center gap-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">
+          {message}
+          {contractId && (
+            <a className="font-bold underline underline-offset-2" href={`/contracts/${contractId}`}>
+              Review contract
+            </a>
+          )}
+        </p>
+      )}
       <PanelFrame title="Unit & property holds">
         <StateRow loading={loading && !data} error={error} empty={!loading && reservations.length === 0} onRetry={reload} />
         {reservations.length > 0 && (

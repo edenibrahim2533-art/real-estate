@@ -35,7 +35,7 @@ S3_UPLOAD_BUCKET=ethioestate-uploads
 ## 3. Database
 
 ```bash
-pnpm db:migrate        # idempotent schema (36 tables)
+pnpm db:migrate        # idempotent schema (39 tables)
 pnpm db:seed           # base demo users + catalogue
 pnpm db:seed:modules   # phase 2/3 demo data (leases, availability, wallet, reviews, chat…)
 ```

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { apiError, requireApiUser } from "@/lib/api-helpers"
+import { createContractFromReservation } from "@/lib/contract-store"
 import { expireReservations, listReservations, updateReservationStatus, type ReservationStatus } from "@/lib/finance-store"
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -20,9 +21,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     expire: "expired",
   }
   if (action === "convert") {
-    if (!isOwner && auth.user.role !== "admin") return apiError("Forbidden", 403)
+    const created = await createContractFromReservation(id, auth.user)
+    if (!created.ok || !created.contract) {
+      return apiError(created.error ?? "Unable to convert this reservation.", created.status ?? 400)
+    }
     const updated = await updateReservationStatus(id, "converted", auth.user)
-    return NextResponse.json({ reservation: updated })
+    return NextResponse.json({ reservation: updated, contract: { id: created.contract.id } })
   }
   const target = transitions[action]
   if (!target) return apiError("Unknown reservation action.")

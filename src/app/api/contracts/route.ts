@@ -8,5 +8,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  return NextResponse.json({ contracts: listContractsFor(user).map(toContractView) })
+  const contracts = await listContractsFor(user)
+  return NextResponse.json({ contracts: contracts.map(toContractView) })
 }

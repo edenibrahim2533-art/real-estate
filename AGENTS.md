@@ -20,7 +20,7 @@ for continuing the build. For the requirement-level status against the client do
 - Next.js 15.5 App Router, React 19, TypeScript (`strict: false`), Tailwind CSS 3.4,
   shadcn/Radix primitives in `src/components/ui`, `lucide-react` icons, `sonner` toasts,
   `react-hook-form` + `zod` for forms, `maplibre-gl`, `three`, `recharts`, `embla-carousel-react`.
-- Backend: Neon Postgres accessed through Drizzle ORM (`src/lib/db/schema.ts`, `src/lib/db/index.ts`, 37 tables).
+- Backend: Neon Postgres accessed through Drizzle ORM (`src/lib/db/schema.ts`, `src/lib/db/index.ts`, 39 tables).
   Idempotent DDL lives in `scripts/migrate.ts` (`pnpm db:migrate`); demo data in `pnpm db:seed` +
   `pnpm db:seed:modules`; `pnpm db:rechain-audit` recomputes the audit hash chain after manual edits.
 - Tests: Vitest (`pnpm test`, `tests/*.test.ts`), CI in `.github/workflows/ci.yml` (typecheck + test + build).
@@ -42,10 +42,10 @@ for continuing the build. For the requirement-level status against the client do
 | `src/app/api/**` | Route handlers (70): auth (+ MFA, password reset), properties, inquiries, appointments, favorites, kyc, offers, contracts, projects, units, leads, agents (applications/assignments/directory/availability/checkins/dispatch/performance), collaborations, notifications, audit, leases (+payments), reservations, wallet, commissions, subscriptions, boosts, credits, badges, reviews, conversations, valuation, reports, uploads, payments (+webhook, credentials), cron, mobile well-known files. |
 | `src/lib/data-store.ts` | Core Postgres store: users, sessions, properties, projects, units, inquiries, appointments, notifications, KYC, hash-chained audit, offers, leads, agents, collaborations. |
 | `src/lib/{rental,agent-ops,finance,monetisation,reviews,chat}-store.ts`, `payments.ts`, `payment-credentials.ts`, `payment-providers.ts`, `valuation.ts`, `storage.ts`, `security-store.ts` | Domain stores for the phase 2/3 modules. Pure helpers: `*-math.ts`, `rental-schedule.ts`, `agent-score.ts`, `listing-fingerprint.ts`, `mfa.ts`, `audit-chain.ts`, `rate-limit.ts`. |
-| `src/lib/db/` | Drizzle client and schema (37 tables). |
+| `src/lib/db/` | Drizzle client and schema (39 tables). |
 | `src/lib/catalogue.ts` | Public catalogue helpers that read published rows from the API store. |
 | `src/lib/password.ts`, `mfa.ts`, `session-cookie.ts`, `auth.ts`, `api-helpers.ts`, `rate-limit.ts` | Auth primitives, TOTP, cookie handling, layout guards, per-handler `requireApiUser`, rate limiting. |
-| `src/lib/contract-store.ts` | In-memory e-contract state machine (review → OTP (demo) → signature → payment window → completed), document hashes, PDF generator. Uses `globalThis`. |
+| `src/lib/contract-store.ts` | Postgres e-contract state machine (`contracts`, `contract_events`): drafted from a converted reservation, review → signature (drawn or one-time code) → payment window → completed; PDF lives in `/api/contracts/[id]/document`. Pure math in `src/lib/contract-math.ts`. `/contracts`, `/customer/contracts`, `/admin/contracts` read it through `src/components/ee/contract-list.tsx`. |
 | `src/components/live/*` | Client live panels (`useApi`, `apiAction`) wired to the new APIs. |
 | `src/lib/ee-data.ts`, `property-details.ts`, `admin-data.ts`, `agent-data.ts`, `owner-data.ts`, `customer-data.ts`, `tenant-data.ts`, `directory-data.ts` | Static demo datasets for older marketing/catalogue pages. |
 | `src/context/marketplace-context.tsx` | Client session state (rehydrated from cookie via `/api/auth/me`), guest favorites merge, login (incl. MFA code)/register (incl. referral code)/logout. |
@@ -93,7 +93,9 @@ for continuing the build. For the requirement-level status against the client do
    vault at `/admin/payments` (requires `PAYMENT_CREDENTIALS_ENCRYPTION_KEY`); live checkout still
    needs real merchant credentials. Keep gateways fail-closed; never fake a paid state.
 2. **Email + SMS providers** — password-reset delivery in production and e-signature OTP delivery
-   need configured providers (dev returns the reset link; contracts use a demo OTP).
+   need configured providers. Dev/preview returns the reset link and keeps the labelled demo OTP
+   hand-off; production refuses to issue contract codes (503) and the drawn signature remains
+   available. Add a provider to `requestSignatureOtp` in `src/lib/contract-store.ts` to unblock.
 3. **Mobile builds** — run `pnpm mobile:sync`, build/sign APK and IPA in CI, verify deep links.
 4. **Shared rate-limit store** — in-memory limiter is per instance; move to a shared store for
    multi-instance deployments.

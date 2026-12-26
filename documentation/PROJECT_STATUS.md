@@ -17,13 +17,14 @@ Postgres** backend (Drizzle ORM), S3-compatible object storage, and **Capacitor 
 shells that load the hosted web app.
 
 - **124 pages**, **69 API route handlers**, **8 layouts**.
-- **36 database tables** (see `DATABASE_SCHEMA.md`).
+- **39 database tables** (see `DATABASE_SCHEMA.md`).
 - **Phase 1: complete** except externally blocked Carta registry access. The public marketing
   and discovery surfaces are bilingual (EN/አማ) with full dictionary parity (546 keys), listing
   media (photos, 360° panoramas, video walkthroughs) is uploaded from the dashboard form, and
   the Content-Security-Policy is enforced with per-request nonces.
 - **Phase 2: complete** except payment gateway live checkout (blocked on merchant credentials)
-  and real SMS OTP delivery for e-signatures (blocked on provider).
+  and real SMS/email delivery of e-signature one-time codes (blocked on provider). E-contracts are
+  persisted in Postgres (`contracts`, `contract_events`) and drafted from converted reservations.
 - **Phase 3: complete** for analytics, testing and handover; tenant/maintenance portal remains
   out of scope by client instruction.
 
@@ -78,9 +79,9 @@ shells that load the hosted web app.
 | Rental management: leases, deposits, schedules, renewals, reminders | **Implemented** | `src/lib/rental-store.ts`, `/api/leases`, `/api/leases/[id]`, `/api/leases/payments`, cron reminders; wired `/tenant/lease`, `/tenant/payments`, `/owner/finance/leases`, `/agent/finance/leases`, `/admin/rentals`. |
 | Agent availability, proximity dispatch, timed fallback, GPS check-in | **Implemented** | `/api/agents/availability`, `/api/agents/checkins`, `/api/agents/dispatch`; wired `/agent/availability`, `/agent/dispatch`. |
 | Agent referrals, assignment history, performance | **Implemented** | `/api/referrals`, `/api/referrals/event`, `/api/agents/performance`; `/register?ref=CODE` attribution; wired `/agent/finance/referrals`, `/agent/reports`, `/admin/reports`. |
-| Offers and reservations | **Implemented** | Offers API + modal; reservations with expiry, unit holds, convert/cancel (`/api/reservations`); wired `/customer/reservations`, `/agent/finance/reservations`. |
+| Offers and reservations | **Implemented** | Offers API + modal; reservations with expiry, unit holds, convert/cancel (`/api/reservations`); converting a hold drafts a sale contract; wired `/customer/reservations`, `/agent/finance/reservations`. |
 | Reservation holding wallet, milestone four-party commission split | **Implemented** | `src/lib/finance-store.ts`: wallets, transactions, payouts; largest-remainder split; one-time settlement; wired `/api/wallet`, `/agent/finance/payments`, `/agent/finance/commissions`, `/admin/commissions`. |
-| Bilingual OTP / e-signature contracts | **Partial** | Review → OTP → drawn signature → payment window → completed with document hash + PDF (`/api/contracts`). Real SMS OTP delivery and legal accreditation **Blocked** externally. |
+| OTP / e-signature contracts | **Partial** | Postgres-persisted (`contracts`, `contract_events`, `src/lib/contract-store.ts`); drafted from a converted reservation, then review → signature (drawn or one-time code) → payment window → completed, with document hash + PDF (`/api/contracts`). Pages scoped to session users; `/admin/contracts` lists every contract live. One-time code delivery (SMS/email) and legal accreditation **Blocked** externally: production refuses to issue codes that cannot be delivered, drawn signature works. |
 | CRM analytics, reports, exports | **Implemented** | `/api/reports` role-scoped summary + pipeline; CSV exports (listings, leads, leases); wired `/admin/reports`, `/agency/reports`, `/agent/reports`. |
 | Monetisation: subscriptions, boosts, badges, lead credits | **Implemented** | `/api/subscriptions`, `/api/boosts`, `/api/credits`, `/api/badges`; wired agent/agency/admin pages. |
 | Moderated reviews & ratings | **Implemented** | `/api/reviews` (+ PATCH moderation), `/api/reviews/summary` via query; wired `/customer/reviews`, `/agency/reviews`, `/admin/reviews`. |
@@ -95,7 +96,7 @@ shells that load the hosted web app.
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **Implemented** | `src/lib/valuation.ts`, `/api/valuation`: price/m², comparable median, ±10% range, market position, gross/net yield, sub-city summary; wired `/tenant/market-intelligence`, `/owner/intelligence`. |
 | Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at client instruction. |
-| Final testing, deployment, training and handover | **Implemented** | 43 Vitest tests, 36-check smoke suite, CI workflow, documentation pack (8 new docs), updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
+| Final testing, deployment, training and handover | **Implemented** | 50 Vitest tests across 8 files, 36-check smoke suite, CI workflow, documentation pack (8 new docs), updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
 
 ---
 
@@ -116,6 +117,31 @@ shells that load the hosted web app.
 ---
 
 ## 7. Change log
+
+### 26 December 2026 — contract persistence pass
+
+- **Schema:** +2 tables (`contracts`, `contract_events`, 39 total). `contracts` replaces the
+  in-memory state machine: property/buyer terms, four-party commission split, status, signature
+  and payment fields, hashed OTP challenge with expiry/attempts. `contract_events` is the
+  per-contract timeline. Keyset indexes on buyer/owner/listing agent and a unique index on
+  `reservation_id`.
+- **Contract store (`src/lib/contract-store.ts`):** all reads/writes through Drizzle; pure helpers
+  moved to `src/lib/contract-math.ts` (`maskPhone`, `defaultCommission`, `commissionAmounts`,
+  `draftAmounts`). `createContractFromReservation` drafts a contract from a held/reserved
+  reservation (property or unit), credits the deposit against the price, assigns commission
+  (95/2/1/2 with a listing agent, 97/0/1/2 without), is idempotent per reservation, notifies the
+  buyer and writes an audit entry. Status transitions are conditional updates so concurrent
+  actions cannot double-sign or double-pay.
+- **Reservations → contracts:** `PATCH /api/reservations/[id]` `{action:"convert"}` now drafts the
+  contract first and returns its id; the live reservations panel links to the new contract.
+- **E-signature OTP:** challenge persisted on the contract row; `otp` action rate-limited (5 per
+  10 minutes per user). Production fails closed with 503 when no SMS/email provider is configured
+  (blocked dependency); local/preview runs keep the labelled demo hand-off.
+- **Scoping:** `/contracts`, `/contracts/[id]`, `/customer/contracts` and `/admin/contracts` now
+  require a real session and read contracts from the API store (shared `ContractList` server
+  component); the `BUYER_DEMO_ID` fixtures and hard-coded contract seeds were removed.
+- **Tests/docs:** `tests/contracts.test.ts` (commission sums, draft amounts, phone masking);
+  50 tests across 8 files. Seed script drafts a contract from the seeded reservation.
 
 ### 26 December 2026 — phase 1 completion pass
 

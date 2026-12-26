@@ -46,7 +46,9 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | GET/POST | `/offers` (+ PATCH status) | session/scoped | One submitted offer per user+property. |
 | GET/POST/PATCH | `/notifications` | session | List, mark read. |
 | GET/POST | `/kyc`, PATCH `/kyc/[id]` | session / admin | One pending submission per user; moderator review only. |
-| GET/POST | `/contracts`, `/contracts/[id]`, `/contracts/[id]/document` | session | In-memory contract state machine + PDF. |
+| GET | `/contracts`, `/contracts/[id]` | session | Postgres-backed e-contracts (`src/lib/contract-store.ts`); buyer, owner of record, listing agent and admin only (others 404). List rows omit `ownerId`/`listingAgentId`. |
+| POST | `/contracts/[id]` | buyer | `{action}`: `review` (review → signature), `otp` (issues a 6-digit one-time code, 5 requests / 10 min per user; 503 in production when no SMS/email provider is configured), `sign` (drawn `image` or `code`, signer name must match the buyer, consent required → payment with 24 h window), `pay` (`method` ∈ Telebirr/CBE Birr/Bank Transfer/Card, amount from server → completed). Conditional updates return 409 on a stale state. |
+| GET | `/contracts/[id]/document?doc=sale-agreement\|title-deed\|terms` | session | Generated PDF (title, parties, price, commission split, audit timeline). |
 | GET/POST/PATCH | `/leads`, `/leads/[id]` | scoped | CRM pipeline; owners see own leads, admin all. |
 
 ## Rentals
@@ -83,7 +85,7 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | GET/POST | `/commissions` | session / admin | Admin sees all splits; others see own entries. `POST` `{dealId, propertyTitle, salePriceEtb, commissionPercent (≤25), parties?[{role,name,userId?,percent}]}` (default 30/35/20/15; custom must total 100%). |
 | PATCH | `/commissions/[id]` | admin | `{action:"settle"}` credits linked wallets once; repeat returns 409. |
 | GET/POST | `/reservations` | session | List (admin all). `POST {unitId|propertyId, amountEtb?, holdHours? (1–168)}` — holds the unit and notifies. |
-| PATCH | `/reservations/[id]` | owner/admin | `{action:"convert"|"cancel"|"expire"}`; cancel/expire release the unit. |
+| PATCH | `/reservations/[id]` | owner/admin | `{action:"convert"|"cancel"|"expire"}`; `convert` drafts the sale contract from the hold (idempotent per reservation) and returns `{reservation, contract:{id}}`; cancel/expire release the unit. |
 | GET/POST | `/payments` | session | Providers status + intents; `POST {provider, reference, amountEtb}` idempotent by reference. Returns 503 `blocked` when credentials are missing. |
 | POST | `/payments/webhook/[provider]` | HMAC | Verifies `x-ee-signature` (or `x-chapa-signature`) HMAC-SHA256; idempotent state change; 503 unconfigured, 401 bad signature. |
 
