@@ -26,6 +26,7 @@ import type {
   Property,
   User,
 } from "@/lib/data-store"
+import { formatEthiopianAddress, formatEthiopianLocality } from "@/lib/ethiopian-address"
 
 /* --------------------------------- shared --------------------------------- */
 
@@ -326,7 +327,7 @@ export function MyListingsPanel({
     return all.filter((property) => {
       if (status !== "all" && property.status !== status) return false
       if (!term) return true
-      const haystack = `${property.title} ${property.location?.city ?? ""} ${property.location?.subcity ?? ""} ${property.location?.neighborhood ?? ""} ${property.id}`
+      const haystack = `${property.title} ${property.id} ${formatEthiopianAddress(property.location ?? {})} ${property.location?.woreda ?? ""} ${property.location?.kebele ?? ""} ${property.location?.houseNumber ?? ""}`
       return haystack.toLowerCase().includes(term)
     })
   }, [all, status, query])
@@ -426,8 +427,7 @@ export function MyListingsPanel({
                     <Td>
                       <span className="block font-semibold">{property.title}</span>
                       <span className="block text-[11px] text-muted">
-                        {property.location?.subcity ? `${property.location.subcity}, ` : ""}
-                        {property.location?.city}
+                        {formatEthiopianLocality(property.location ?? {})}
                       </span>
                     </Td>
                     <Td>
@@ -566,7 +566,7 @@ export function PropertyDetailPanel({ id }: { id: string }) {
   }
 
   const fresh = freshness(property)
-  const location = [property.location?.neighborhood, property.location?.subcity, property.location?.city].filter(Boolean).join(", ")
+  const location = formatEthiopianAddress(property.location ?? {})
 
   return (
     <div className="space-y-4">

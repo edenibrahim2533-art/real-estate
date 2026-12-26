@@ -23,7 +23,7 @@ for continuing the build. For the requirement-level status against the client do
 - Backend: Neon Postgres accessed through Drizzle ORM (`src/lib/db/schema.ts`, `src/lib/db/index.ts`, 41 tables).
   Idempotent DDL lives in `scripts/migrate.ts` (`pnpm db:migrate`); demo data in `pnpm db:seed` +
   `pnpm db:seed:modules`; `pnpm db:rechain-audit` recomputes the audit hash chain after manual edits.
-- Tests: Vitest (`pnpm test`, `tests/*.test.ts` — 10 files, 71 tests), CI in `.github/workflows/ci.yml` (typecheck + test + build). Calls API smoke: `node scripts/smoke-calls.mjs` against a running server.
+- Tests: Vitest (`pnpm test`, `tests/*.test.ts` — 11 files, 79 tests), CI in `.github/workflows/ci.yml` (typecheck + test + build). Calls API smoke: `node scripts/smoke-calls.mjs` against a running server.
 - Mobile: Capacitor 9 shells in `android/` and `ios/` load the hosted web app
   (`capacitor.config.ts`, `CAPACITOR_SERVER_URL`). See `documentation/MOBILE_APPS.md`. `/mobile` is
   a UI showcase of the phone screens.
@@ -50,7 +50,8 @@ for continuing the build. For the requirement-level status against the client do
 | `src/components/live/*` | Client live panels (`useApi`, `apiAction`) wired to the new APIs. `call-panel.tsx` holds `useCallCenter`/`CallCenter`/`CallOverlay` (WebRTC overlay, incoming + ongoing banners); `cotour-panel.tsx` backs `/customer/cotour` and `/agency/cotour`. |
 | `src/lib/ee-data.ts`, `property-details.ts`, `admin-data.ts`, `agent-data.ts`, `owner-data.ts`, `customer-data.ts`, `tenant-data.ts`, `directory-data.ts` | Static demo datasets for older marketing/catalogue pages. |
 | `src/context/marketplace-context.tsx` | Client session state (rehydrated from cookie via `/api/auth/me`), guest favorites merge, login (incl. MFA code)/register (incl. referral code)/logout. |
-| `src/i18n-context.tsx`, `src/lib/language.ts`, `src/locales/en.json`, `am.json` | EN/AM translation keys (**546 EN / 546 AM**, parity enforced by `tests/locales.test.ts`). Language persists via the `ee_lang` cookie (read by the root layout for `<html lang>` and initial language) + `localStorage`. |
+| `src/i18n-context.tsx`, `src/lib/language.ts`, `src/locales/en.json`, `am.json` | EN/AM translation keys (**556 EN / 556 AM**, parity enforced by `tests/locales.test.ts`). Language persists via the `ee_lang` cookie (read by the root layout for `<html lang>` and initial language) + `localStorage`. |
+| `src/lib/ethiopian-address.ts` | Structured Ethiopian address fields on `properties.location` (region → zone → woreda → kebele → house number): region list + chartered cities (Addis Ababa, Dire Dawa), EN/AM labels, Addis sub-city suggestions, `parsePropertyLocation`/`parseEthiopianAddress` (server validation used by create/update) and `formatEthiopianLocality`/`formatEthiopianPostalAddress`/`formatEthiopianAddress` for display. Zone required only outside chartered cities; legacy rows stay readable. Tests: `tests/ethiopian-address.test.ts`. |
 | `src/middleware.ts` | Per-request CSP nonce + enforcing `Content-Security-Policy` for document routes (API and files with extensions excluded); sets `x-nonce` for the root layout's inline theme script. |
 | `src/lib/property-media.ts` | Shared `parseMediaInput` validation for `properties.media` (panoramas, video, floor plans, 3D model), used by listing create and update. |
 | `src/components/dashboard/listing-form.tsx`, `media-manager.tsx` | Dashboard listing form; media manager uploads gallery photos (`listing`), 360° panoramas (`tour`) and video walkthrough + poster (`video`) via `/api/uploads` (`uploadFile()` in `src/lib/api.ts`). `src/lib/storage.ts` accepts MP4/WebM ≤60 MB and streams uploads with `Range` support. |
@@ -103,7 +104,7 @@ for continuing the build. For the requirement-level status against the client do
 5. **Remaining catalogue/marketing fixtures** — older public/portal pages still read static
    `*-data.ts`; migrate them to APIs and delete duplicated fixtures as they move over.
 6. **Long-form detail copy (bilingual)** — the public chrome, landing, search, map and directory
-   index pages are localized (546/546 keys); property/project/agency/developer/agent detail pages
+   index pages are localized (556/556 keys); property/project/agency/developer/agent detail pages
    still render curated English fixture copy. Translate those as they move onto live APIs.
 7. **Legal/registry** — Carta verification is moderator-approval only.
 8. **CSP maintenance** — the policy is enforcing and nonce-based (`src/middleware.ts`, wired to

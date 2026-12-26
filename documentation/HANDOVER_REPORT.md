@@ -21,7 +21,7 @@
 | Offline / low-bandwidth | Service worker (`public/sw.js`), offline page, production registration. |
 | Security headers | Existing headers + **enforcing, nonce-based CSP** issued per request in `src/middleware.ts` (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no inline/eval in production); inline theme script receives the nonce; verified in a production build with zero violations. |
 | Rate limiting | Login, register, forgot/reset, MFA, uploads, referrals. |
-| Ethiopian calendar & bilingual | Ethiopian date shown alongside Gregorian across live panels. EN/AM dictionaries at full parity (546/546 keys), language persisted (`ee_lang` cookie + `localStorage`, `<html lang>` synced), Noto Sans Ethiopic fallback across font stacks; public header/footer, landing, hero search, listing cards, search, map, agents, projects, agencies and developers index pages localized. Long-form detail pages remain English-first fixture copy. |
+| Ethiopian calendar & bilingual | Ethiopian date shown alongside Gregorian across live panels. EN/AM dictionaries at full parity (556/556 keys), language persisted (`ee_lang` cookie + `localStorage`, `<html lang>` synced), Noto Sans Ethiopic fallback across font stacks; public header/footer, landing, hero search, listing cards, search, map, agents, projects, agencies and developers index pages localized. Long-form detail pages remain English-first fixture copy. |
 | Carta registry verification | Remains moderator-approval only (external registry access **blocked**). |
 
 ### Phase 2 — Scale and finance

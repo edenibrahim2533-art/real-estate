@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { Bath, BedDouble, Heart, MapPin, MoveUpRight, Ruler } from "lucide-react"
 import { formatPrice } from "@/lib/format"
+import { formatEthiopianLocality } from "@/lib/ethiopian-address"
 import type { Property } from "@/lib/data-store"
 import { useMarketplace } from "@/context/marketplace-context"
 
@@ -19,9 +20,7 @@ export function PropertyCard({ property }: { property: Property }) {
   const { toggleFavorite, isFavorite } = useMarketplace()
   const saved = isFavorite(property.id)
   const image = property.images[0] || "/property-placeholder.svg"
-  const location = [property.location.neighborhood, property.location.subcity, property.location.city]
-    .filter(Boolean)
-    .join(", ")
+  const location = formatEthiopianLocality(property.location)
   const price = formatPrice(property.priceEtb, property.priceUsd, property.purpose === "rent" ? " / month" : "")
   const detailHref = `/properties/${property.id}`
 

@@ -8,6 +8,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core"
+import type { EthiopianAddressLocation } from "../ethiopian-address"
 
 /**
  * Dates are stored as ISO-8601 UTC text so application code can compare
@@ -48,7 +49,7 @@ export const properties = pgTable("properties", {
   status: text("status").notNull(),
   priceEtb: bigint("price_etb", { mode: "number" }).notNull(),
   priceUsd: bigint("price_usd", { mode: "number" }),
-  location: jsonb("location").$type<{ city: string; subcity: string; neighborhood: string }>().notNull(),
+  location: jsonb("location").$type<EthiopianAddressLocation>().notNull(),
   lat: doublePrecision("lat"),
   lng: doublePrecision("lng"),
   bedrooms: integer("bedrooms").notNull().default(0),

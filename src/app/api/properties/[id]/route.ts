@@ -9,6 +9,7 @@ import {
   userFromRequest,
   type Property,
 } from "@/lib/data-store"
+import { parsePropertyLocation } from "@/lib/ethiopian-address"
 import { parseMediaInput } from "@/lib/property-media"
 
 const PROPERTY_TYPES: Property["propertyType"][] = ["house", "apartment", "condo", "land", "commercial", "villa"]
@@ -163,21 +164,11 @@ export async function PATCH(
   }
 
   if ("location" in body) {
-    const location = body.location
-    if (!location || typeof location !== "object") {
-      return NextResponse.json({ error: "Enter a valid location." }, { status: 400 })
+    const parsedLocation = parsePropertyLocation(body.location)
+    if (!parsedLocation.ok || !parsedLocation.location) {
+      return NextResponse.json({ error: parsedLocation.error ?? "Enter a valid location." }, { status: 400 })
     }
-    const city = typeof location.city === "string" ? location.city.trim() : ""
-    const subcity = typeof location.subcity === "string" ? location.subcity.trim() : ""
-    const neighborhood = typeof location.neighborhood === "string" ? location.neighborhood.trim() : ""
-    const address =
-      typeof location.address === "string" && location.address.trim()
-        ? location.address.trim().slice(0, 200)
-        : undefined
-    if (!city || !subcity || !neighborhood) {
-      return NextResponse.json({ error: "City, sub-city and neighbourhood are required." }, { status: 400 })
-    }
-    patch.location = { city, subcity, neighborhood, address }
+    patch.location = parsedLocation.location
   }
 
   for (const field of ["lat", "lng"] as const) {

@@ -75,7 +75,7 @@ Capacitor Android and iOS shells consume.
 ## 5. Client architecture
 
 - `MarketplaceProvider` rehydrates the signed-in user from `/api/auth/me` and manages favorites.
-- `I18nProvider` supplies EN/AM dictionaries (546/546 keys) with `useTranslation()`; the chosen
+- `I18nProvider` supplies EN/AM dictionaries (556/556 keys) with `useTranslation()`; the chosen
   language is persisted in the `ee_lang` cookie (read by the root layout for `<html lang>` and the
   server-rendered dictionary) and mirrored to `localStorage`. Public marketing/discovery pages
   (landing, header/footer, hero search, search, map, agents, projects, agencies, developers) and

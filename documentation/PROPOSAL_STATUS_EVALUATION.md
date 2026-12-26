@@ -22,14 +22,14 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | Overview — "The solution includes" | 5 | 3 | 0 | 0 | 0 | 8 |
 | Objectives | 3 | 1 | 0 | 0 | 0 | 4 |
-| Functional scope 01–06 | 22 | 5 | 2 | 1 | 1 | 31 |
+| Functional scope 01–06 | 23 | 5 | 1 | 1 | 1 | 31 |
 | Deliverables & acceptance | 15 | 5 | 1 | 1 | 1 | 23 |
-| Phase 1 | 29 | 5 | 1 | 0 | 0 | 35 |
+| Phase 1 | 30 | 5 | 0 | 0 | 0 | 35 |
 | Phase 2 | 27 | 5 | 3 | 1 | 1 | 37 |
 | Phase 3 | 2 | 3 | 1 | 0 | 1 | 7 |
 | Roadmap & acceptance gates | 1 | 4 | 0 | 0 | 0 | 5 |
 | Commercial terms | 0 | 1 | 0 | 0 | 4 | 5 |
-| **Total (155 line items)** | **104 (67%)** | **32 (21%)** | **8 (5%)** | **3 (2%)** | **8 (5%)** | **155** |
+| **Total (155 line items)** | **106 (68%)** | **32 (21%)** | **6 (4%)** | **3 (2%)** | **8 (5%)** | **155** |
 
 > Scoreboard re-scored in §14 after the 26 Dec 2026 closing pass; the per-item tables in §2–§10 keep the original wording and §14 lists every re-statused line.
 
@@ -97,9 +97,9 @@ The live dashboard at `/dashboard/workspace` remains the consolidated work surfa
 | C9 | Automated 14/30-day listing freshness timers | 🟡 | Timer exists but on a 90-day proof-of-life cycle (`proofOfLifeDueAt = +90d`, daily cron) — not the 14/30-day windows named in the proposal. |
 | C10 | "Proof-of-life" timers | ✅ | `flagStaleListings()` + `/api/cron/proof-of-life` (recheck in 7 days, owner notification, audit), scheduled in `vercel.json`. |
 | C11 | Map-first discovery | ✅ | `/map` — MapLibre + published listings + filters. |
-| C12 | Full Amharic/English bilingual UX | 🟡 | 546/546 keys EN+AM, parity test; public chrome, landing, search, map, indexes localized. Detail pages (`/properties/[id]`, `/projects/*`, `/agents/[id]` etc.) still English fixture copy. |
+| C12 | Full Amharic/English bilingual UX | 🟡 | 556/556 keys EN+AM, parity test; public chrome, landing, search, map, indexes localized. Detail pages (`/properties/[id]`, `/projects/*`, `/agents/[id]` etc.) still English fixture copy. |
 | C13 | Ethiopian calendar compatibility | ✅ | `formatEthiopianDate()` (`src/lib/format.ts`) used on public surfaces. |
-| C14 | Ethiopian address compatibility | ❌ | Only free-text `{ city, subcity, neighborhood }`. No kebele/woreda, no Ethiopian address formatter/validation. |
+| C14 | Ethiopian address compatibility | ✅ | Structured `region`, `zone`, `woreda`, `kebele`, `houseNumber` on listing locations: validated server-side and formatted by `src/lib/ethiopian-address.ts` (14 regions + chartered cities, zone required only outside Addis Ababa/Dire Dawa), editable in the dashboard listing form (EN/AM labels, Addis sub-city suggestions), displayed on the public listing page; 22 demo rows backfilled. See §14. |
 | C15 | ETB/USD toggles | 🟡 | Both currencies displayed on listings; header renders `ETB / USD` as a static `<span>` — not an interactive toggle/display preference. |
 | C16 | Real-time agent availability | ✅ | `/agent/availability` live (`/api/agents/availability`). |
 | C17 | Proximity-based automated/manual viewing dispatch | ✅ | `/agent/dispatch`, `planDispatch()` proximity ranking (distance, area, check-in freshness, score). |
@@ -171,9 +171,9 @@ The live dashboard at `/dashboard/workspace` remains the consolidated work surfa
 | # | Phase 1 item | Status | Evidence / notes |
 | --- | --- | --- | --- |
 | E1 | 01 Search, filters, property pages, map-first discovery, inquiries | ✅ | DB-backed; inquiries wired from property page. |
-| E2 | 01 Bilingual UX | 🟡 | 546 keys; public index localized, detail pages English. |
+| E2 | 01 Bilingual UX | 🟡 | 556 keys; public index localized, detail pages English. |
 | E3 | 01 Ethiopian calendar | ✅ | `formatEthiopianDate`. |
-| E4 | 01 Ethiopian address | ❌ | Free-text only. |
+| E4 | 01 Ethiopian address | ✅ | Structured region/zone/woreda/kebele/house number with validation + display; see C14 and §14. |
 | E5 | 01 ETB / USD | 🟡 | Display only, no toggle. |
 | E6 | 02 Owner accounts & profiles | 🟡 | Auth/register/profile API live; `/owner/*` profile screens fixture. |
 | E7 | 02 Owner KYC verification | ✅ | `/api/kyc` submission lives in dashboard client. |
@@ -321,13 +321,12 @@ The live dashboard at `/dashboard/workspace` remains the consolidated work surfa
 15. Automatic timed fallback escalation (currently an advisory dispatch plan).
 
 **P3 — polish / compatibility / assurance**
-16. Ethiopian address support (kebele/woreda, structured address).
-17. ETB/USD toggle (currently a static label).
-18. 14/30-day listing freshness windows (currently a 90-day proof-of-life cycle).
-19. Bilingual translation of long-form detail pages.
-20. Backups restore drill documented; uptime monitoring/SLA reporting (≥ 99.5%).
-21. Training package.
-22. On-premises hosting packaging (if the client selects that option).
+16. ETB/USD toggle (currently a static label).
+17. 14/30-day listing freshness windows (currently a 90-day proof-of-life cycle).
+18. Bilingual translation of long-form detail pages.
+19. Backups restore drill documented; uptime monitoring/SLA reporting (≥ 99.5%).
+20. Training package.
+21. On-premises hosting packaging (if the client selects that option).
 
 **Conflicts to settle with the client**
 - **Maintenance portal:** this proposal lists a "Post-Lease Tenant & Maintenance Portal" (Phase 2/3 and Deliverables); the project removed maintenance at the client's earlier instruction. Confirm in writing which version governs.
@@ -361,6 +360,13 @@ The **backend and business logic are effectively complete across all three phase
   `POST/PATCH /api/leads`, and automatic 24h fallback (`escalateUnansweredLeads()` in cron).
 - Admin user directory endpoint `GET /api/admin/users` (admin only) + audit-chain status on the
   admin overview.
+- Ethiopian address fields on listings: structured `region`, `zone`, `woreda`, `kebele` and
+  `houseNumber` in the existing `properties.location` JSONB, validated/normalised by
+  `src/lib/ethiopian-address.ts` (14 regions + chartered cities; zone required only outside Addis
+  Ababa/Dire Dawa), editable in the dashboard listing form (bilingual labels, Addis sub-city
+  suggestions, zone disabled for chartered cities), formatted on public detail/location cards and
+  portal lists; `pnpm db:migrate` infers `region` for legacy Addis Ababa/Dire Dawa rows and the
+  seeded/demo listings carry full structure. Covered by `tests/ethiopian-address.test.ts`.
 
 **Re-statused line items (supersede §2–§12 for these rows)**
 
@@ -372,6 +378,7 @@ The **backend and business logic are effectively complete across all three phase
 | A7 | Dashboards, reports, notifications | 🟡 | 🟡 | Header bell now lands on live `/customer/notifications`; still in-app only (no email/SMS/push). |
 | B3 | Customer workflows | 🟡 | ✅ | `/customer/{favorites,offers,viewings,leads,transactions,notifications}` live, including buyer counter-offer responses. |
 | C9 | 14/30-day listing freshness timers | 🟡 | ✅ | 14-day confirmation window (`FRESHNESS_FLAG_DAYS`), 30-day archive (`FRESHNESS_EXPIRY_DAYS`, `expireStaleListings()` in daily cron), owner notification + audit. |
+| C14 | Ethiopian address compatibility | ❌ | ✅ | Structured region/zone/woreda/kebele/house number validated + formatted (`src/lib/ethiopian-address.ts`), form + public display, tests + API/browser checks in `TEST_REPORT.md`. |
 | C18 | Timed fallback routing | 🟡 | 🟡 | Automatic 24h lead fallback added to cron (`escalateUnansweredLeads`); proximity-dispatch escalation remains an advisory plan. |
 | C23 | Tamper-proof lead attribution | 🟡 | ✅ | `leads.agent_user_id` + `leads.referral_code`; validated on `POST /api/leads`, assignable via `PATCH /api/leads/[id]`, audited. |
 | C28 | Tamper-proof CRM attribution | 🟡 | ✅ | Same as C23 at lead level; signup-level referral codes unchanged. |
@@ -379,6 +386,7 @@ The **backend and business logic are effectively complete across all three phase
 | D4 | Admin & backend | 🟡 | ✅ | Admin 23/23 live UI; backend unchanged (already complete). |
 | D13 | Off-plan portal | 🟡 | ✅ | Public `/projects/*` live from DB; milestones, unit holds, floor-plan ranges, developer view. |
 | D21 | Handover — testing | ✅ | ✅ | 10 test files / 71 tests; closing-pass API + browser evidence in `TEST_REPORT.md`. |
+| E4 | 01 Ethiopian address | ❌ | ✅ | Structured Ethiopian address fields (region/zone/woreda/kebele/house number) with validation, form and display — see C14. |
 | E6 | Owner accounts & profiles | 🟡 | ✅ | `/owner/settings`, `/owner/security` (MFA), `/owner/verification` (KYC submit) live. |
 | E9 | Owner dashboards | 🟡 | ✅ | `/owner` overview panel (listings, inquiries, offers, viewings, attention list) live. |
 | E10 | Property management | 🟡 | ✅ | `/owner/properties`, `/owner/add-property`, `/owner/properties/[id]` + edit save to the property API. |
@@ -401,11 +409,11 @@ The **backend and business logic are effectively complete across all three phase
 - **P2 / ⛔:** payment gateways (merchant credentials), email/SMS/push providers, agency-mandate
   and lease e-contract types + production OTP, milestone-based four-party commission splits and
   auto-trigger on sale.
-- **P3:** Ethiopian address structure (kebele/woreda), interactive ETB/USD toggle, bilingual
-  long-form detail copy, backups restore drill + uptime monitoring/SLA reporting, training
-  package, on-premises hosting packaging.
+- **P3:** interactive ETB/USD toggle, bilingual long-form detail copy, backups restore drill +
+  uptime monitoring/SLA reporting, training package, on-premises hosting packaging.
 
-**Updated bottom line:** 104 of 155 line items delivered (67%), 32 partial (21%), 8 not built (5%),
+**Updated bottom line:** 106 of 155 line items delivered (68%), 32 partial (21%), 6 not built (4%),
 3 blocked on external credentials (2%), 8 contractual (5%). All functional gaps that did not
 depend on an external provider or a human sign-off (role portals, off-plan pages, progress
-timelines, instalment calculator, lead attribution/fallback, freshness windows) are now closed.
+timelines, instalment calculator, lead attribution/fallback, freshness windows, Ethiopian
+address fields) are now closed.

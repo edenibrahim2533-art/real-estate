@@ -4,6 +4,14 @@ import { useState } from "react"
 import { useTranslation } from "@/i18n-context"
 import { useMarketplace } from "@/context/marketplace-context"
 import { apiSend } from "@/lib/api"
+import {
+  ADDIS_ABABA_SUBCITIES,
+  ETHIOPIAN_REGIONS,
+  isCharteredCity,
+  normalizeRegion,
+  parseEthiopianAddress,
+  regionDisplayName,
+} from "@/lib/ethiopian-address"
 import { formatPrice } from "@/lib/format"
 import type { Property } from "@/lib/data-store"
 import type { PanoramaScene, PropertyVideo } from "@/lib/property-details"
@@ -30,7 +38,7 @@ interface ListingFormProps {
 }
 
 export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
   const { user, token } = useMarketplace()
   const isAdmin = user?.role === "admin"
   const [busy, setBusy] = useState(false)
@@ -42,10 +50,25 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
   const [propertyType, setPropertyType] = useState(initial?.propertyType ?? "house")
   const [priceEtb, setPriceEtb] = useState(initial?.priceEtb ?? 0)
   const [priceUsd, setPriceUsd] = useState(initial?.priceUsd ?? "")
+  const [region, setRegion] = useState(initial?.location.region ?? normalizeRegion(initial?.location.city) ?? "")
+  const [zone, setZone] = useState(initial?.location.zone ?? "")
   const [city, setCity] = useState(initial?.location.city ?? "")
   const [subcity, setSubcity] = useState(initial?.location.subcity ?? "")
   const [neighborhood, setNeighborhood] = useState(initial?.location.neighborhood ?? "")
+  const [woreda, setWoreda] = useState(initial?.location.woreda ?? "")
+  const [kebele, setKebele] = useState(initial?.location.kebele ?? "")
+  const [houseNumber, setHouseNumber] = useState(initial?.location.houseNumber ?? "")
   const [address, setAddress] = useState(initial?.location.address ?? "")
+  const chartered = isCharteredCity(region)
+  const addisAbaba = region === "Addis Ababa"
+
+  const selectRegion = (value: string) => {
+    setRegion(value)
+    if (isCharteredCity(value)) {
+      setZone("")
+      if (!city.trim() || isCharteredCity(city)) setCity(value)
+    }
+  }
   const [bedrooms, setBedrooms] = useState(initial?.bedrooms ?? 0)
   const [bathrooms, setBathrooms] = useState(initial?.bathrooms ?? 0)
   const [areaSqm, setAreaSqm] = useState(initial?.areaSqm ?? 0)
@@ -64,6 +87,19 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
 
     if (!title.trim() || !description.trim() || !city.trim() || !subcity.trim() || !neighborhood.trim()) {
       setError(t("requiredFields"))
+      return
+    }
+    const parsedAddress = parseEthiopianAddress({ region, zone, woreda, kebele, houseNumber })
+    if (!parsedAddress.ok) {
+      const messageKey =
+        parsedAddress.code === "zone_required"
+          ? "zoneRequired"
+          : parsedAddress.code === "house_number_invalid"
+            ? "houseNumberInvalid"
+            : parsedAddress.code === "field_too_long"
+              ? "addressTooLong"
+              : "ethiopianAddressRequired"
+      setError(t(messageKey))
       return
     }
     if (!priceEtb || priceEtb <= 0) {
@@ -93,6 +129,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
           subcity: subcity.trim(),
           neighborhood: neighborhood.trim(),
           address: address.trim() || undefined,
+          ...parsedAddress.address,
         },
         bedrooms: Number(bedrooms),
         bathrooms: Number(bathrooms),
@@ -230,17 +267,64 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
           </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {t("cityLabel")}
+              {t("regionLabel")}
+            </span>
+            <select
+              required
+              value={region}
+              onChange={(e) => selectRegion(e.target.value)}
+              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="">{t("regionLabel")}</option>
+              {ETHIOPIAN_REGIONS.map((item) => (
+                <option key={item} value={item}>
+                  {regionDisplayName(item, language)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t("zoneLabel")}
             </span>
             <input
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
+              value={zone}
+              onChange={(e) => setZone(e.target.value)}
+              disabled={chartered}
+              required={!chartered}
+              placeholder={chartered ? "—" : "e.g. East Shewa"}
+              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 disabled:text-slate-400"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t("woredaLabel")}
+            </span>
+            <input
+              value={woreda}
+              onChange={(e) => setWoreda(e.target.value)}
+              required
+              placeholder="e.g. 03"
               className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t("cityLabel")}
+            </span>
+            <input
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              required
+              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
               {t("subcityLabel")}
@@ -248,9 +332,23 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
             <input
               value={subcity}
               onChange={(e) => setSubcity(e.target.value)}
+              list={addisAbaba ? "addis-subcities" : undefined}
+              required
               className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
+        </div>
+        {addisAbaba && (
+          <datalist id="addis-subcities">
+            {ADDIS_ABABA_SUBCITIES.map((item) => (
+              <option key={item.en} value={item.en}>
+                {item[language]}
+              </option>
+            ))}
+          </datalist>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
               {t("neighborhoodLabel")}
@@ -258,12 +356,36 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
             <input
               value={neighborhood}
               onChange={(e) => setNeighborhood(e.target.value)}
+              required
+              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t("kebeleLabel")}
+            </span>
+            <input
+              value={kebele}
+              onChange={(e) => setKebele(e.target.value)}
+              required
+              placeholder="e.g. 05"
               className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t("houseNumberLabel")}
+            </span>
+            <input
+              value={houseNumber}
+              onChange={(e) => setHouseNumber(e.target.value)}
+              placeholder="e.g. New or 3/12"
+              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
               {t("addressLabel")}
@@ -275,6 +397,10 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
+        </div>
+        <p className="text-[11px] leading-5 text-muted">{t("addressHint")}</p>
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
               {t("bedroomsLabel")}
@@ -286,9 +412,6 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
               {t("bathroomsLabel")}
@@ -300,6 +423,9 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
               {t("areaLabel")}
@@ -311,9 +437,6 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
               {t("yearBuiltLabel")}

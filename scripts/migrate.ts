@@ -407,6 +407,17 @@ const statements: string[] = [
     created_at text NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS project_milestones_project_idx ON project_milestones (project_id, sort_order)`,
+  /* --------------------------- Ethiopian address fields --------------------------- */
+  // Structured address fields live in the existing location JSONB. Legacy rows only get the
+  // region inferred from the city they already carry; woreda/kebele stay for the owner to add.
+  `UPDATE properties
+     SET location = location || jsonb_build_object('region', 'Addis Ababa')
+   WHERE location->>'region' IS NULL
+     AND lower(trim(location->>'city')) = 'addis ababa'`,
+  `UPDATE properties
+     SET location = location || jsonb_build_object('region', 'Dire Dawa')
+   WHERE location->>'region' IS NULL
+     AND lower(trim(location->>'city')) = 'dire dawa'`,
 ]
 
 async function main() {

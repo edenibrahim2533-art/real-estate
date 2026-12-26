@@ -14,6 +14,39 @@ and removal of the out-of-scope tenant maintenance module.
 
 ---
 
+## 0a. Ethiopian address fields on listings (26 Dec 2026)
+
+**Commands**
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors) |
+| Unit tests | `pnpm test` | **Pass** — 11 files, 79 tests (new `tests/ethiopian-address.test.ts`: 8 tests for region normalisation, chartered-city vs regional zone rules, house-number/control-char rejection, location parsing, locality/postal formatting, Amharic region labels) |
+| Migration | `pnpm db:migrate` | **Pass** — idempotent `UPDATE` backfill infers `region` for legacy rows whose city is Addis Ababa or Dire Dawa; 41 tables unchanged (address fields live in the existing `properties.location` JSONB) |
+| Demo data | one-off SQL backfill | **Pass** — 22/22 properties now carry `region` (21 Addis Ababa, 1 Oromia/Bishoftu); the 10 seeded listings + `p-3-bedroom-apartment-bole` + `p-land-plot-bishoftu` carry full region/zone/woreda/kebele/house-number data |
+
+**API checks (curl against dev server, owner session)**
+
+| Flow | Expected | Observed |
+| --- | --- | --- |
+| `POST /api/properties` with location missing `region` | 400 Ethiopian address error | **400** `Select a region or chartered city in Ethiopia.` |
+| `POST /api/properties` with region `Oromia` and empty zone | 400 zone error | **400** `Enter the zone for this regional state.` |
+| `POST /api/properties` with `region: "addis ababa"`, woreda `03`, kebele `05`, houseNumber `New` | 201, region normalised to `Addis Ababa` | **201** `{"region":"Addis Ababa","woreda":"03","kebele":"05","houseNumber":"New",...}` |
+| `PATCH /api/properties/[id]` switching to `Oromia` without a zone | 400 zone error | **400** `Enter the zone for this regional state.` |
+| `PATCH /api/properties/[id]` with `Oromia` / `East Shewa` / woreda `03` / kebele `07` / house `3/4` | 200, location replaced | **200** location stored, status stays `pending_review` |
+| Cleanup `DELETE /api/properties/[id]` | 200 | **200** `{"success":true}` |
+
+**Browser checks (agent-browser, dev server, 710×538 dark preview viewport)**
+
+| Surface | Check | Observed |
+| --- | --- | --- |
+| `/properties/p-1` | Property Details rows + location card | Region `Addis Ababa`, Woreda `03`, Kebele `05`, House No. `New`, Street / landmark `Atlas Road`; location card line `Bole Atlas, Bole, Addis Ababa · House No. New, Kebele 05, Woreda 03`; heading locality `Bole Atlas, Bole, Addis Ababa` |
+| `/owner/add-property` | Form fields (owner demo session) | Region / chartered city select lists all 14 Ethiopian regions; Zone, Woreda, City, Sub-city, Neighborhood, Kebele, House number, Street / landmark and the address-system hint render in EN (556-key dictionaries after dev-server cache refresh) |
+| `/owner/add-property` | Selecting region `Addis Ababa` | Zone input disabled + not required, City auto-filled `Addis Ababa`, Sub-city datalist exposes the 11 Addis Ababa sub-cities (Bole, Yeka, Kirkos, … in EN/AM) |
+| `/owner/add-property` | Switching region to `Oromia` | Zone input re-enabled + required, placeholder `e.g. East Shewa` |
+
+---
+
 ## 0. Closing pass — live portals, off-plan pages, negotiation & freshness (26 Dec 2026)
 
 **Commands**
@@ -332,7 +365,7 @@ walkthroughs), and bilingual EN/AM coverage of the public marketing and discover
 | TypeScript | `pnpm typecheck` | **Pass** (0 errors) |
 | Unit tests | `pnpm test` (Vitest) | **Pass** — 7 files, **43/43** tests. New: `tests/property-media.test.ts` (5 — media parsing, panorama/video validation, payload limits) and `tests/locales.test.ts` (3 — EN/AM key parity, no empty values, identical `{{placeholder}}` sets) |
 | Production build | `pnpm build` | **Pass** — middleware compiled (34.4 kB); route table unchanged |
-| Locale parity | `tests/locales.test.ts` | 546 EN keys / 546 AM keys, 0 missing |
+| Locale parity | `tests/locales.test.ts` | 556 EN keys / 556 AM keys, 0 missing |
 
 ### 11.2 Enforcing CSP verification (production build)
 

@@ -64,7 +64,12 @@ async function main() {
         status: "published",
         priceEtb: listing.price,
         priceUsd: listing.priceUsd,
-        location: { city, subcity: listing.neighborhood, neighborhood: listing.neighborhood },
+        location: {
+          city,
+          subcity: listing.neighborhood,
+          neighborhood: listing.neighborhood,
+          ...(city === "Addis Ababa" ? { region: "Addis Ababa" } : {}),
+        },
         lat: listing.lat,
         lng: listing.lng,
         bedrooms: listing.beds,

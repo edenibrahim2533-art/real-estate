@@ -2,6 +2,7 @@
 
 import { ArrowRight, MapPin } from "lucide-react"
 import { Card } from "@/components/ee/ui"
+import { formatEthiopianAddress, type EthiopianAddressLocation } from "@/lib/ethiopian-address"
 import { PropertyMap } from "./property-map"
 
 export function PropertyLocationCard({
@@ -9,15 +10,18 @@ export function PropertyLocationCard({
   lng,
   label,
   privacy,
+  address,
 }: {
   lat: number
   lng: number
   label: string
   privacy: "exact" | "approximate"
+  address?: EthiopianAddressLocation
 }) {
   const openMapView = () => {
     window.dispatchEvent(new CustomEvent("ee:view-mode", { detail: "map" }))
   }
+  const formattedAddress = address ? formatEthiopianAddress(address) : ""
 
   return (
     <Card className="p-4">
@@ -44,6 +48,12 @@ export function PropertyLocationCard({
           variant="card"
         />
       </div>
+      {formattedAddress && (
+        <p className="mt-3 flex items-start gap-1.5 text-[12px] leading-5 text-muted">
+          <MapPin aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+          <span>{formattedAddress}</span>
+        </p>
+      )}
     </Card>
   )
 }

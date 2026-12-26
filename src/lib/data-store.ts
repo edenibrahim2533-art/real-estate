@@ -5,18 +5,14 @@ import * as tables from "@/lib/db/schema"
 import { hashPassword } from "@/lib/password"
 import { AUDIT_GENESIS_HASH, auditHash } from "@/lib/audit-chain"
 import { distanceMeters, imageFingerprint, listingFingerprint } from "@/lib/listing-fingerprint"
+import type { EthiopianAddressLocation } from "@/lib/ethiopian-address"
 import type { PanoramaScene, PropertyDetail, PropertyModel, PropertyVideo } from "./property-details"
 
 /* -------------------------------------------------------------------------- */
 /*                                    types                                   */
 /* -------------------------------------------------------------------------- */
 
-export interface PropertyLocation {
-  city: string
-  subcity: string
-  neighborhood: string
-  address?: string
-}
+export type PropertyLocation = EthiopianAddressLocation
 
 export interface PropertyAgent {
   id: string
