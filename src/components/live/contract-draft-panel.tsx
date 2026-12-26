@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { FileSignature } from "lucide-react"
 import { Btn, PanelFrame, apiAction, inputCls, useApi } from "./core"
 import { cn } from "@/lib/utils"
 
@@ -71,13 +72,13 @@ export function ContractDraftPanel() {
   return (
     <PanelFrame
       action={
-        <div className="flex gap-1 rounded-xl border border-line bg-surface p-1" role="tablist">
+        <div className="flex gap-1 rounded-full border border-line/80 bg-surface p-1" role="tablist">
           {(["mandate", "lease"] as const).map((item) => (
             <button
               aria-selected={tab === item}
               className={cn(
-                "inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-bold transition",
-                tab === item ? "bg-primary text-cream" : "text-foreground/75 hover:bg-card",
+                "inline-flex h-8 items-center rounded-full px-3.5 text-[12px] font-bold transition",
+                tab === item ? "ee-bg-brand text-cream shadow-pill" : "text-foreground/70 hover:bg-card hover:text-foreground",
               )}
               key={item}
               onClick={() => setTab(item)}
@@ -89,12 +90,13 @@ export function ContractDraftPanel() {
           ))}
         </div>
       }
+      icon={<FileSignature className="h-4 w-4" />}
       title="Draft a new agreement"
     >
       {tab === "mandate" ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold">Property</span>
+            <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Property</span>
             <select className={inputCls} onChange={(event) => setPropertyId(event.target.value)} value={propertyId}>
               <option value="">Choose a listing…</option>
               {properties.map((property) => (
@@ -105,7 +107,7 @@ export function ContractDraftPanel() {
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold">Agent</span>
+            <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Agent</span>
             <select className={inputCls} onChange={(event) => setAgentUserId(event.target.value)} value={agentUserId}>
               <option value="">Choose a registered agent…</option>
               {agents.map((agent) => (
@@ -117,7 +119,7 @@ export function ContractDraftPanel() {
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold">Agency fee (% of sale price)</span>
+            <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Agency fee (% of sale price)</span>
             <input
               className={inputCls}
               inputMode="decimal"
@@ -130,7 +132,7 @@ export function ContractDraftPanel() {
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold">Mandate term (months)</span>
+            <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Mandate term (months)</span>
             <input
               className={inputCls}
               max={36}
@@ -152,7 +154,7 @@ export function ContractDraftPanel() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block sm:col-span-2">
-            <span className="mb-1 block text-[12px] font-semibold">Active lease</span>
+            <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Active lease</span>
             <select className={inputCls} onChange={(event) => setLeaseId(event.target.value)} value={leaseId}>
               <option value="">Choose a lease…</option>
               {leases.map((lease) => (
@@ -172,7 +174,7 @@ export function ContractDraftPanel() {
             </Btn>
           </div>
           {leases.length === 0 && (
-            <p className="sm:col-span-2 rounded-lg bg-surface px-3 py-2 text-[12px] text-muted">
+            <p className="sm:col-span-2 rounded-2xl border border-dashed border-line bg-surface/40 px-3.5 py-3 text-[12px] text-muted">
               No active leases found. Create a lease under Finance → Leases &amp; rentals first.
             </p>
           )}

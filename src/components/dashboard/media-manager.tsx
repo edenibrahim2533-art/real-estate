@@ -244,7 +244,7 @@ export function MediaManager({
         </p>
       )}
 
-      <section className="rounded-2xl border border-border bg-card p-4">
+      <section className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-secondary">{t("mediaPhotosTitle")}</h3>
@@ -323,7 +323,7 @@ export function MediaManager({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-4">
+      <section className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-1.5 text-sm font-bold text-secondary">
@@ -383,7 +383,7 @@ export function MediaManager({
         )}
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-4">
+      <section className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-1.5 text-sm font-bold text-secondary">

@@ -45,7 +45,7 @@ export function CotourPanel({ audience }: { audience: "customer" | "agency" }) {
     <>
       <CallCenter center={center} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <PanelFrame title="Start a live co-tour" action={<Badge tone="blue">Browser-to-browser</Badge>}>
+        <PanelFrame icon={<Video className="h-4 w-4" />} title="Start a live co-tour" action={<Badge tone="blue">Browser-to-browser</Badge>}>
           <StateRow
             loading={loading && !listData}
             error={error}
@@ -63,7 +63,7 @@ export function CotourPanel({ audience }: { audience: "customer" | "agency" }) {
               return (
                 <li
                   key={conversation.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line/80 bg-card px-3.5 py-2.5 shadow-soft"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-[12.5px] font-bold text-foreground">{label}</p>
@@ -93,7 +93,7 @@ export function CotourPanel({ audience }: { audience: "customer" | "agency" }) {
         </PanelFrame>
 
         <div className="space-y-4">
-          <PanelFrame title="Recent calls">
+          <PanelFrame icon={<Phone className="h-4 w-4" />} title="Recent calls">
             <StateRow
               loading={historyLoading && !historyData}
               error={historyError}
@@ -104,7 +104,7 @@ export function CotourPanel({ audience }: { audience: "customer" | "agency" }) {
               {history.map((call) => {
                 const meta = STATUS_META[call.status]
                 return (
-                  <li key={call.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2">
+                  <li key={call.id} className="flex items-center justify-between gap-2 rounded-2xl border border-line/80 bg-card px-3.5 py-2 shadow-soft">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface text-muted">
                         {call.kind === "video" ? <Video className="h-4 w-4" /> : <Phone className="h-4 w-4" />}
@@ -126,14 +126,14 @@ export function CotourPanel({ audience }: { audience: "customer" | "agency" }) {
             </ul>
           </PanelFrame>
 
-          <PanelFrame title="How live co-touring works">
-            <ul className="list-disc space-y-1.5 pl-4 text-[12.5px] leading-5 text-muted">
+          <PanelFrame icon={<MessageSquare className="h-4 w-4" />} title="How live co-touring works">
+            <ul className="list-disc space-y-2 pl-4 text-[12.5px] leading-5 text-muted">
               <li>Start a co-tour from any conversation — both sides stay behind their masked aliases.</li>
               <li>Audio and video travel directly between the two browsers (WebRTC) and are never recorded or stored.</li>
               <li>Whoever is in the property can walk room to room with their phone while the other side watches live.</li>
               <li>Calls ring for 45 seconds; anything unanswered is marked missed.</li>
             </ul>
-            <Link className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-primary hover:underline" href={messagesHref}>
+            <Link className="ee-btn ee-btn-ghost mt-4 px-4 text-[12px]" href={messagesHref}>
               <MessageSquare className="h-3.5 w-3.5" /> Open masked messages
             </Link>
           </PanelFrame>

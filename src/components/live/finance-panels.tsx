@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { CheckCircle2, CreditCard, ExternalLink, Loader2, Rocket, Wallet } from "lucide-react"
+import { Check, CheckCircle2, Clock, CreditCard, ExternalLink, FileText, Loader2, Rocket, Sparkles, Wallet, Zap } from "lucide-react"
 import { Badge, Btn, PanelFrame, StateRow, StatCard, Td, Th, apiAction, dateLabel, etb, inputCls, useApi } from "./core"
+import { cn } from "@/lib/utils"
 
 /* -------------------------------- wallet ---------------------------------- */
 
@@ -87,13 +88,13 @@ export function WalletPanel() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Available balance" value={etb(data?.wallet.balanceEtb ?? 0)} />
-        <StatCard label="Pending" value={etb(data?.wallet.pendingEtb ?? 0)} />
-        <StatCard label="Transactions" value={data?.transactions.length ?? 0} />
+        <StatCard icon={<Wallet className="h-[18px] w-[18px]" />} label="Available balance" value={etb(data?.wallet.balanceEtb ?? 0)} />
+        <StatCard icon={<Clock className="h-[18px] w-[18px]" />} label="Pending" tone="gold" value={etb(data?.wallet.pendingEtb ?? 0)} />
+        <StatCard icon={<FileText className="h-[18px] w-[18px]" />} label="Transactions" tone="blue" value={data?.transactions.length ?? 0} />
       </div>
-      <PanelFrame title="Add funds with Chapa">
+      <PanelFrame icon={<CreditCard className="h-4 w-4" />} title="Add funds with Chapa">
         {payments.loading && !payments.data ? (
           <StateRow loading onRetry={payments.reload} />
         ) : chapaReady ? (
@@ -103,7 +104,7 @@ export function WalletPanel() {
             </p>
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <div className="min-w-[180px] flex-1">
-                <label className="mb-1 block text-[12px] font-semibold" htmlFor="wallet-topup-amount">
+                <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="wallet-topup-amount">
                   Top-up amount (ETB)
                 </label>
                 <input
@@ -125,7 +126,7 @@ export function WalletPanel() {
             <p className="mt-1.5 text-[11px] text-muted">Minimum {MIN_TOPUP_ETB} ETB · charged in ETB · no fee added by EthioEstate</p>
           </>
         ) : (
-          <div className="rounded-xl border border-line bg-surface/50 p-3.5 text-[12.5px] leading-5 text-muted" role="status">
+          <div className="rounded-2xl border border-line/80 bg-surface/50 p-3.5 text-[12.5px] leading-5 text-muted" role="status">
             <p className="font-semibold text-foreground">Chapa checkout is not connected yet</p>
             <p className="mt-1">
               An admin needs to add the Chapa secret key under Admin → Payments before wallet top-ups can be paid online. Payouts below keep
@@ -134,7 +135,7 @@ export function WalletPanel() {
           </div>
         )}
         {topupMessage && (
-          <p aria-live="polite" className="mt-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">
+          <p aria-live="polite" className="mt-2 rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">
             {topupMessage}
           </p>
         )}
@@ -164,10 +165,10 @@ export function WalletPanel() {
           </div>
         )}
       </PanelFrame>
-      <PanelFrame title="Wallet payout">
+      <PanelFrame icon={<Wallet className="h-4 w-4" />} title="Wallet payout">
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[180px] flex-1">
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="wallet-amount">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="wallet-amount">
               Amount (ETB)
             </label>
             <input className={inputCls} id="wallet-amount" inputMode="decimal" onChange={(e) => setAmount(e.target.value)} placeholder="5000" value={amount} />
@@ -176,9 +177,9 @@ export function WalletPanel() {
             <Wallet className="h-4 w-4" /> Withdraw
           </Btn>
         </div>
-        {message && <p className="mt-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+        {message && <p className="mt-2 rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
       </PanelFrame>
-      <PanelFrame title="Transaction history">
+      <PanelFrame icon={<FileText className="h-4 w-4" />} title="Transaction history">
         <StateRow loading={loading && !data} error={error} empty={!loading && (data?.transactions.length ?? 0) === 0} onRetry={reload} />
         {(data?.transactions.length ?? 0) > 0 && (
           <ul className="divide-y divide-line">
@@ -252,7 +253,7 @@ export function CommissionsPanel({ canSettle }: { canSettle?: boolean }) {
         <StatCard label="Pending settlement" value={etb(pendingGross)} />
         <StatCard label="Settled" value={etb(splits.filter((s) => s.status === "settled").reduce((sum, s) => sum + s.grossEtb, 0))} />
       </div>
-      {message && <p className="rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+      {message && <p className="rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
       <StateRow loading={loading && !data} error={error} empty={!loading && splits.length === 0} onRetry={reload} />
       {splits.map((split) => (
         <PanelFrame
@@ -275,7 +276,7 @@ export function CommissionsPanel({ canSettle }: { canSettle?: boolean }) {
           </p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {split.entries.map((entry) => (
-              <li className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface/50 px-3 py-2" key={entry.id}>
+              <li className="flex items-center justify-between gap-2 rounded-2xl border border-line/80 bg-surface/50 px-3.5 py-2" key={entry.id}>
                 <span className="min-w-0">
                   <span className="block truncate text-[12.5px] font-semibold">{entry.partyName}</span>
                   <span className="block text-[11px] capitalize text-muted">
@@ -342,7 +343,7 @@ export function ReservationsPanel({ admin }: { admin?: boolean }) {
         <StatCard label="Converted" value={reservations.filter((r) => r.status === "converted").length} />
       </div>
       {message && (
-        <p className="flex flex-wrap items-center gap-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">
+        <p className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">
           {message}
           {contractId && (
             <a className="font-bold underline underline-offset-2" href={`/contracts/${contractId}`}>
@@ -354,7 +355,7 @@ export function ReservationsPanel({ admin }: { admin?: boolean }) {
       <PanelFrame title="Unit & property holds">
         <StateRow loading={loading && !data} error={error} empty={!loading && reservations.length === 0} onRetry={reload} />
         {reservations.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[620px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>
@@ -459,35 +460,52 @@ export function SubscriptionsPanel({ admin }: { admin?: boolean }) {
 
   return (
     <div className="space-y-4">
-      {message && <p className="rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+      {message && <p className="rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
       {!admin && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {plans.map((plan) => (
-            <div className="flex flex-col rounded-2xl border border-line bg-card p-4" key={plan.plan}>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{plan.name}</p>
-              <p className="mt-1 font-display text-[24px] font-extrabold">{etb(plan.priceEtb)}</p>
-              <p className="text-[11.5px] text-muted">per month</p>
-              <ul className="mt-3 flex-1 space-y-1 text-[12px] text-foreground/80">
-                {plan.features.map((feature) => (
-                  <li key={feature}>· {feature}</li>
-                ))}
-              </ul>
-              <Btn
-                className="mt-3 w-full"
-                disabled={busy === plan.plan || active?.plan === plan.plan}
-                onClick={() => activate(plan.plan)}
-                tone={active?.plan === plan.plan ? "outline" : "primary"}
+          {plans.map((plan) => {
+            const isActive = active?.plan === plan.plan
+            return (
+              <div
+                className={cn(
+                  "ee-lift relative flex flex-col overflow-hidden rounded-3xl border bg-card p-5 shadow-soft",
+                  isActive ? "border-gold/50 ring-1 ring-gold/30" : "border-line/80",
+                )}
+                key={plan.plan}
               >
-                {active?.plan === plan.plan ? "Current plan" : "Choose plan"}
-              </Btn>
-            </div>
-          ))}
+                {isActive && (
+                  <span className="absolute right-4 top-4">
+                    <Badge tone="gold">Active</Badge>
+                  </span>
+                )}
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted">{plan.name}</p>
+                <p className="mt-2 font-display text-[28px] font-extrabold leading-none tracking-tight">{etb(plan.priceEtb)}</p>
+                <p className="mt-1 text-[11.5px] text-muted">per month</p>
+                <ul className="mt-4 flex-1 space-y-2 text-[12px] text-foreground/85">
+                  {plan.features.map((feature) => (
+                    <li className="flex items-start gap-2" key={feature}>
+                      <Check aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Btn
+                  className="mt-4 w-full"
+                  disabled={busy === plan.plan || isActive}
+                  onClick={() => activate(plan.plan)}
+                  tone={isActive ? "outline" : "primary"}
+                >
+                  {isActive ? "Current plan" : "Choose plan"}
+                </Btn>
+              </div>
+            )
+          })}
         </div>
       )}
-      <PanelFrame title={admin ? "All subscriptions" : "My subscription"}>
+      <PanelFrame icon={<Sparkles className="h-4 w-4" />} title={admin ? "All subscriptions" : "My subscription"}>
         <StateRow loading={loading && !data} error={error} empty={!loading && subscriptions.length === 0} onRetry={reload} />
         {subscriptions.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[540px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>
@@ -584,10 +602,10 @@ export function BoostsPanel() {
 
   return (
     <div className="space-y-4">
-      <PanelFrame title="Create a boost">
+      <PanelFrame icon={<Rocket className="h-4 w-4" />} title="Create a boost">
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="boost-property">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="boost-property">
               Listing
             </label>
             <select className={inputCls} id="boost-property" onChange={(e) => setPropertyId(e.target.value)} value={propertyId}>
@@ -600,7 +618,7 @@ export function BoostsPanel() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="boost-tier">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="boost-tier">
               Tier
             </label>
             <select className={inputCls} id="boost-tier" onChange={(e) => setTier(e.target.value)} value={tier}>
@@ -612,7 +630,7 @@ export function BoostsPanel() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="boost-days">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="boost-days">
               Days
             </label>
             <input className={inputCls} id="boost-days" max={60} min={1} onChange={(e) => setDays(e.target.value)} type="number" value={days} />
@@ -624,12 +642,12 @@ export function BoostsPanel() {
             <Rocket className="h-4 w-4" /> Activate boost
           </Btn>
         </div>
-        {message && <p className="mt-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+        {message && <p className="mt-2 rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
       </PanelFrame>
-      <PanelFrame title="Active & past boosts">
+      <PanelFrame icon={<Rocket className="h-4 w-4" />} title="Active & past boosts">
         <StateRow loading={loading && !data && !tiersData} error={error} empty={!loading && boosts.length === 0} onRetry={reload} />
         {boosts.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[520px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>
@@ -691,23 +709,29 @@ export function CreditsPanel() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Lead credits" value={data?.balance ?? 0} hint="1 credit unlocks 1 verified lead" />
+        <StatCard
+          hint="1 credit unlocks 1 verified lead"
+          icon={<Zap className="h-[18px] w-[18px]" />}
+          label="Lead credits"
+          tone="gold"
+          value={data?.balance ?? 0}
+        />
         {(data?.packs ?? []).slice(0, 2).map((pack) => (
-          <div className="flex flex-col justify-between rounded-2xl border border-line bg-card p-4" key={pack.id}>
+          <div className="ee-lift flex flex-col justify-between rounded-3xl border border-line/80 bg-card p-5 shadow-soft" key={pack.id}>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{PACK_NAMES[pack.id] ?? `${pack.credits} credits`}</p>
-              <p className="mt-1 font-display text-[22px] font-extrabold">{etb(pack.priceEtb)}</p>
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted">{PACK_NAMES[pack.id] ?? `${pack.credits} credits`}</p>
+              <p className="mt-2 font-display text-[26px] font-extrabold leading-none tracking-tight">{etb(pack.priceEtb)}</p>
             </div>
-            <Btn className="mt-3" disabled={busy === pack.id} onClick={() => buy(pack.id)}>
+            <Btn className="mt-4" disabled={busy === pack.id} onClick={() => buy(pack.id)}>
               <CreditCard className="h-4 w-4" /> Buy pack
             </Btn>
           </div>
         ))}
       </div>
-      {message && <p className="rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
-      <PanelFrame title="Credit ledger">
+      {message && <p className="rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
+      <PanelFrame icon={<Zap className="h-4 w-4" />} title="Credit ledger">
         <StateRow loading={loading && !data} error={error} empty={!loading && (data?.ledger.length ?? 0) === 0} onRetry={reload} />
         {(data?.ledger.length ?? 0) > 0 && (
           <ul className="divide-y divide-line">

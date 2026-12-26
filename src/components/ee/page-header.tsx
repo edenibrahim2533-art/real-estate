@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowLeft, ChevronRight, Home } from "lucide-react"
-import { buildTrail, type Crumb, type PortalKey } from "@/lib/portal-nav"
+import { buildTrail, PORTAL_LABELS, type Crumb, type PortalKey } from "@/lib/portal-nav"
 import { cn } from "@/lib/utils"
 
 export interface HeaderTab {
@@ -77,6 +77,7 @@ export function PageHeader({
     .find((crumb) => crumb.href && crumb.href !== pathname && crumb.label !== crumbs[crumbs.length - 1].label)
   const backTarget =
     back ?? (parent?.href ? { href: parent.href, label: parent.label } : { href: `/${portal}`, label: "Dashboard" })
+  const eyebrowText = eyebrow ?? PORTAL_LABELS[portal]
 
   return (
     <header className="mb-6">
@@ -92,10 +93,10 @@ export function PageHeader({
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-3xl">
-          {eyebrow && (
+          {eyebrowText && (
             <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-goldink">
               <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-transparent to-gold" />
-              {eyebrow}
+              {eyebrowText}
             </p>
           )}
           <h1 className="mt-1.5 font-display text-[28px] font-extrabold leading-[1.05] text-foreground sm:text-[34px]">

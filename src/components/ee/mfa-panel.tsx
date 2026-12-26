@@ -90,7 +90,7 @@ export function MfaPanel() {
   }
 
   return (
-    <section aria-labelledby="mfa-heading" className="rounded-2xl border border-line bg-card p-4">
+    <section aria-labelledby="mfa-heading" className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
       <div className="flex items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 font-display text-[13.5px] font-bold" id="mfa-heading">
           <ShieldCheck className="h-4 w-4 text-primary" /> Two-factor authentication
@@ -142,7 +142,7 @@ export function MfaPanel() {
           <div className="flex gap-2">
             <input
               autoComplete="one-time-code"
-              className="h-10 w-full rounded-xl border border-line bg-card px-3 text-[13px] outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
               id="mfa-code"
               inputMode="numeric"
               maxLength={6}
@@ -183,7 +183,7 @@ export function MfaPanel() {
           </label>
           <div className="flex gap-2">
             <input
-              className="h-10 w-full rounded-xl border border-line bg-card px-3 text-[13px] outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
               id="mfa-disable-code"
               inputMode="numeric"
               onChange={(event) => setCode(event.target.value)}
@@ -203,7 +203,7 @@ export function MfaPanel() {
       )}
 
       {error && (
-        <p className="mt-2 rounded-lg bg-dangersoft px-3 py-2 text-[12px] font-medium text-danger" role="alert">
+        <p className="mt-2 rounded-2xl border border-danger/20 bg-dangersoft/80 px-3.5 py-2.5 text-[12px] font-medium text-danger" role="alert">
           {error}
         </p>
       )}

@@ -96,13 +96,13 @@ export function ContactActions({
       </div>
       <div className="mt-2.5 grid grid-cols-4 gap-2.5">
         <a
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground hover:border-primary/40"
+          className="ee-btn ee-btn-ghost h-10 text-[12px] font-bold"
           href={agentPhone ? `tel:${agentPhone.replace(/\s/g, "")}` : "/messages"}
         >
           <Phone className="h-3.5 w-3.5" /> Call
         </a>
         <Link
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground hover:border-primary/40"
+          className="ee-btn ee-btn-ghost h-10 text-[12px] font-bold"
           href="/messages"
         >
           <MessageCircle className="h-3.5 w-3.5" /> Chat
@@ -112,7 +112,7 @@ export function ContactActions({
           Save
         </span>
         <button
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground hover:border-primary/40"
+          className="ee-btn ee-btn-ghost h-10 text-[12px] font-bold"
           onClick={() => void share()}
           type="button"
         >

@@ -165,7 +165,7 @@ export function CallCenter({ center }: { center: ReturnType<typeof useCallCenter
         <IncomingCallBanner call={incoming} onAccept={() => acceptCall(incoming.id)} onDecline={() => void declineCall(incoming.id)} />
       )}
       {ongoing.map((call) => (
-        <div key={call.id} className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+        <div key={call.id} className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line/80 bg-card px-4 py-3 shadow-soft">
           <p className="text-[12.5px] font-semibold text-foreground">
             {call.status === "active" ? "A call with" : "Calling"} {call.peerAlias} is in progress
           </p>

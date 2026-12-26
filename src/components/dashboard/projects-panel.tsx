@@ -172,13 +172,13 @@ export function ProjectsPanel({ projects, developerName, onChanged }: ProjectsPa
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {t("nameLabel")}
                 </span>
-                <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input value={name} onChange={(e) => setName(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {t("statusLabel")}
                 </span>
-                <select value={status} onChange={(e) => setStatus(e.target.value as DeveloperProject["status"])} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <select value={status} onChange={(e) => setStatus(e.target.value as DeveloperProject["status"])} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10">
                   <option value="pre-construction">{t("preConstruction")}</option>
                   <option value="under-construction">{t("underConstruction")}</option>
                   <option value="completed">{t("completed")}</option>
@@ -190,7 +190,7 @@ export function ProjectsPanel({ projects, developerName, onChanged }: ProjectsPa
               <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {t("descriptionLabel")}
               </span>
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
             </label>
 
             <div className="grid gap-4 sm:grid-cols-3">
@@ -198,19 +198,19 @@ export function ProjectsPanel({ projects, developerName, onChanged }: ProjectsPa
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {t("cityLabel")}
                 </span>
-                <input value={city} onChange={(e) => setCity(e.target.value)} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input value={city} onChange={(e) => setCity(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {t("subcityLabel")}
                 </span>
-                <input value={subcity} onChange={(e) => setSubcity(e.target.value)} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input value={subcity} onChange={(e) => setSubcity(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {t("neighborhoodLabel")}
                 </span>
-                <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
               </label>
             </div>
 
@@ -219,19 +219,19 @@ export function ProjectsPanel({ projects, developerName, onChanged }: ProjectsPa
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {t("totalUnitsLabel")}
                 </span>
-                <input type="number" value={totalUnits} onChange={(e) => setTotalUnits(Number(e.target.value))} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input type="number" value={totalUnits} onChange={(e) => setTotalUnits(Number(e.target.value))} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {t("priceFromEtbLabel")}
                 </span>
-                <input type="number" value={priceFromEtb} onChange={(e) => setPriceFromEtb(Number(e.target.value))} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input type="number" value={priceFromEtb} onChange={(e) => setPriceFromEtb(Number(e.target.value))} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {t("completionDateLabel")}
                 </span>
-                <input type="date" value={completionDate} onChange={(e) => setCompletionDate(e.target.value)} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input type="date" value={completionDate} onChange={(e) => setCompletionDate(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
               </label>
             </div>
 
@@ -239,7 +239,7 @@ export function ProjectsPanel({ projects, developerName, onChanged }: ProjectsPa
               <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {t("imagesLabel")}
               </span>
-              <input value={images} onChange={(e) => setImages(e.target.value)} placeholder="https://img1.jpg, https://img2.jpg" className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+              <input value={images} onChange={(e) => setImages(e.target.value)} placeholder="https://img1.jpg, https://img2.jpg" className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10" />
               <span className="mt-1 block text-[11px] text-muted">{t("imagesHint")}</span>
             </label>
 

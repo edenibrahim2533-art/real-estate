@@ -23,17 +23,17 @@ export default function AgentSettingsPage() {
 
       <AccountProfilePanel />
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card className="p-4">
           <h2 className="font-display text-[15px] font-bold">Agent tools</h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-semibold" href="/agent/availability">
+            <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/agent/availability">
               <BadgeCheck className="h-4 w-4" /> Availability &amp; check-ins
             </Link>
-            <Link className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-semibold" href="/agent/dispatch">
+            <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/agent/dispatch">
               <ShieldCheck className="h-4 w-4" /> Dispatch
             </Link>
-            <Link className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-semibold" href="/agent/applications">
+            <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/agent/applications">
               <BadgeCheck className="h-4 w-4" /> Licence &amp; KYC
             </Link>
           </div>
@@ -46,7 +46,7 @@ export default function AgentSettingsPage() {
         <p className="min-w-0 flex-1">
           Need to pause your agent account or update licence documents? Message the verification team from your workspace.
         </p>
-        <Link className="inline-flex h-10 items-center rounded-xl border border-line px-4 font-semibold" href="/agent/messages">
+        <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/agent/messages">
           Open messages
         </Link>
       </Card>

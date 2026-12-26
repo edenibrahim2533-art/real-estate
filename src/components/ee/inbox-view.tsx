@@ -168,7 +168,7 @@ export function InboxView() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="inline-flex h-9 items-center gap-2 rounded-xl border border-line bg-card px-3 text-[12px] font-semibold text-foreground">
+        <span className="ee-btn ee-btn-ghost h-9 px-3.5 text-[12px] font-bold">
           <Inbox className="h-3.5 w-3.5 text-primary" /> {threads.length} conversations
         </span>
         {usingSample ? (
@@ -185,7 +185,7 @@ export function InboxView() {
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        <section aria-label="Conversations" className="rounded-2xl border border-line bg-card shadow-card">
+        <section aria-label="Conversations" className="rounded-3xl border border-line/80 bg-card shadow-card">
           <div className="border-b border-line/70 px-4 py-3">
             <h2 className="font-display text-[15px] font-bold">Inbox</h2>
             <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto rounded-xl bg-surface p-1" role="tablist" aria-label="Inquiry status">
@@ -308,7 +308,7 @@ export function InboxView() {
               <label className="sr-only" htmlFor="inbox-reply">Reply to {active.agent.name}</label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
-                  className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-card px-3.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
                   id="inbox-reply"
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={(event) => {
