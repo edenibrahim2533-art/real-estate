@@ -107,22 +107,18 @@ export function OverviewHero({
   aside?: ReactNode
 }) {
   return (
-    <section className="relative isolate overflow-hidden rounded-[28px] ee-bg-brand px-5 py-6 text-cream shadow-lift sm:px-7 sm:py-7">
+    <section className="relative isolate overflow-hidden rounded-[32px] ee-bg-brand px-5 py-7 text-cream shadow-lift sm:px-8 sm:py-8">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-70 [background-image:linear-gradient(to_right,rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:46px_46px] [mask-image:radial-gradient(ellipse_80%_70%_at_15%_0%,#000_15%,transparent_75%)]"
+        className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_80%_70%_at_15%_0%,#000_15%,transparent_75%)]"
       />
+      <span aria-hidden="true" className="ee-hairline absolute inset-x-10 top-0 opacity-70" />
       <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
         <div className="min-w-0 max-w-2xl">
-          {eyebrow && (
-            <p className="inline-flex items-center gap-2.5 text-[10.5px] font-bold uppercase tracking-[0.22em] text-gold-bright">
-              <span aria-hidden="true" className="h-px w-6 ee-bg-gold" />
-              {eyebrow}
-            </p>
-          )}
-          <h2 className="mt-2.5 font-display text-[25px] font-extrabold leading-[1.06] tracking-tight sm:text-[32px]">{title}</h2>
-          {description && <p className="mt-2.5 max-w-xl text-[13px] leading-6 text-cream/75">{description}</p>}
-          {actions && <div className="mt-5 flex flex-wrap items-center gap-2">{actions}</div>}
+          {eyebrow && <p className="ee-kicker ee-kicker--light">{eyebrow}</p>}
+          <h2 className="mt-3 font-display text-[28px] leading-[1.04] text-cream sm:text-[38px]">{title}</h2>
+          {description && <p className="mt-3 max-w-xl text-[13px] leading-6 text-cream/70">{description}</p>}
+          {actions && <div className="mt-6 flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
         {aside && <div className="w-full max-w-xs shrink-0 sm:w-auto">{aside}</div>}
       </div>
@@ -161,16 +157,16 @@ export function PanelFrame({
   bodyClassName?: string
 }) {
   return (
-    <section className={cn("relative rounded-3xl border border-line/80 bg-card shadow-card", className)}>
+    <section className={cn("ee-panel relative rounded-[28px]", className)}>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2.5 px-5 pt-4 sm:pt-5">
         <div className="flex min-w-0 items-center gap-3">
           {icon && (
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[14px] bg-brandsoft text-primary ring-1 ring-inset ring-primary/10">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gold/25 bg-goldsoft text-goldink">
               {icon}
             </span>
           )}
           <div className="min-w-0">
-            <h2 className="truncate font-display text-[15px] font-bold tracking-tight text-foreground">{title}</h2>
+            <h2 className="truncate font-display text-[16.5px] tracking-tight text-foreground">{title}</h2>
             {description && <p className="mt-0.5 text-[11.5px] leading-4 text-muted">{description}</p>}
           </div>
         </div>
@@ -288,16 +284,16 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "ee-lift group relative flex flex-col justify-between rounded-3xl border border-line/80 bg-card p-4 shadow-soft sm:p-5",
+        "ee-panel ee-lift group relative flex flex-col justify-between rounded-[26px] p-4 sm:p-5",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[10.5px] font-bold uppercase leading-4 tracking-[0.14em] text-muted">{label}</p>
+        <p className="text-[10px] font-semibold uppercase leading-4 tracking-[0.18em] text-muted">{label}</p>
         {icon && (
           <span
             className={cn(
-              "grid h-9 w-9 shrink-0 place-items-center rounded-2xl ring-1 ring-inset transition-transform duration-500 group-hover:scale-105",
+              "grid h-9 w-9 shrink-0 place-items-center rounded-full ring-1 ring-inset transition-transform duration-500 group-hover:scale-105",
               chipTones[tone],
             )}
           >
@@ -305,8 +301,8 @@ export function StatCard({
           </span>
         )}
       </div>
-      <div className="mt-2">
-        <p className="tnum font-display text-[25px] font-extrabold leading-none tracking-tight text-foreground sm:text-[28px]">{value}</p>
+      <div className="mt-3">
+        <p className="tnum font-display text-[28px] leading-none tracking-tight text-foreground sm:text-[32px]">{value}</p>
         {hint && <p className="mt-2 text-[11.5px] font-medium leading-4 text-muted">{hint}</p>}
       </div>
     </div>
@@ -333,7 +329,7 @@ export function Badge({ children, tone = "grey", className }: { children: ReactN
 
 export function TableWrap({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card", className)}>{children}</div>
+    <div className={cn("ee-scroll overflow-x-auto rounded-[22px] border border-line/80 bg-card shadow-soft", className)}>{children}</div>
   )
 }
 

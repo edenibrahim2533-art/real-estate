@@ -1,5 +1,5 @@
 import "./globals.css"
-import { Inter, Noto_Sans_Ethiopic, Plus_Jakarta_Sans } from "next/font/google"
+import { Inter, Newsreader, Noto_Sans_Ethiopic } from "next/font/google"
 import { I18nProvider } from "@/i18n-context"
 import { LANGUAGE_COOKIE, normalizeLanguage } from "@/lib/language"
 import { MarketplaceProvider } from "@/context/marketplace-context"
@@ -12,9 +12,10 @@ import { cookies, headers } from "next/headers"
 import type { Metadata, Viewport } from "next"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" })
-const jakarta = Plus_Jakarta_Sans({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  variable: "--font-jakarta",
+  style: ["normal", "italic"],
+  variable: "--font-display",
   display: "swap",
 })
 const ethiopic = Noto_Sans_Ethiopic({
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0e3b2c",
+  themeColor: "#052018",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -55,7 +56,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const language = normalizeLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value)
   return (
     <html
-      className={`${inter.variable} ${jakarta.variable} ${ethiopic.variable}`}
+      className={`${inter.variable} ${newsreader.variable} ${ethiopic.variable} bg-background`}
       lang={language}
       suppressHydrationWarning
     >

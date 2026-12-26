@@ -41,7 +41,7 @@ export function SiteHeader() {
                   "relative inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors",
                   link.secondary && "hidden 2xl:inline-flex",
                   active
-                    ? "bg-brandsoft text-primary"
+                    ? "bg-brandsoft text-primary ring-1 ring-inset ring-gold/30"
                     : "text-foreground/75 hover:bg-surface/80 hover:text-foreground"
                 )}
                 href={link.href}

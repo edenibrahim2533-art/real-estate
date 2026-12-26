@@ -52,6 +52,7 @@ export function SiteFooter() {
   return (
     <footer className="relative isolate mt-24 overflow-hidden bg-forest text-cream">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 ee-bg-brand" />
+      <span aria-hidden="true" className="ee-hairline absolute inset-x-0 top-0 opacity-60" />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 opacity-60"
@@ -81,12 +82,12 @@ export function SiteFooter() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {columns.map((column) => (
             <div key={column.titleKey}>
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-bright">{t(column.titleKey)}</h3>
-              <ul className="mt-4 grid gap-2.5">
+              <h3 className="ee-kicker ee-kicker--light">{t(column.titleKey)}</h3>
+              <ul className="mt-5 grid gap-3">
                 {column.links.map((link) => (
                   <li key={link.labelKey}>
                     <Link
-                      className="text-[13.5px] text-cream/70 transition-colors hover:text-cream"
+                      className="ee-link text-[13.5px] text-cream/65 transition-colors hover:text-cream"
                       href={link.href}
                     >
                       {t(link.labelKey)}
