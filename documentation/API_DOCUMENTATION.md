@@ -86,8 +86,11 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | PATCH | `/commissions/[id]` | admin | `{action:"settle"}` credits linked wallets once; repeat returns 409. |
 | GET/POST | `/reservations` | session | List (admin all). `POST {unitId|propertyId, amountEtb?, holdHours? (1–168)}` — holds the unit and notifies. |
 | PATCH | `/reservations/[id]` | owner/admin | `{action:"convert"|"cancel"|"expire"}`; `convert` drafts the sale contract from the hold (idempotent per reservation) and returns `{reservation, contract:{id}}`; cancel/expire release the unit. |
-| GET/POST | `/payments` | session | Providers status + intents; `POST {provider, reference, amountEtb}` idempotent by reference. Returns 503 `blocked` when credentials are missing. |
-| POST | `/payments/webhook/[provider]` | HMAC | Verifies `x-ee-signature` (or `x-chapa-signature`) HMAC-SHA256; idempotent state change; 503 unconfigured, 401 bad signature. |
+| GET/POST | `/payments` | session | Providers status (`configured`, `checkoutReady`) + intents (`purpose`, `checkoutUrl`); `POST {provider, reference, amountEtb}` idempotent by reference (3–60 chars, `[A-Za-z0-9._:-]`). Chapa intents initialize a hosted checkout and return `checkoutUrl`. 503 `blocked` when required credentials are missing, 502 when Chapa rejects/fails the checkout, 409 for a previously failed reference. |
+| GET | `/payments/[reference]` | owner/admin | One intent; a pending Chapa intent is reconciled against Chapa's verify endpoint before answering. Unknown or other users' references return 404. |
+| POST | `/wallet/topup` | session | `{amountEtb}` whole number 10–500,000. Starts a `wallet_topup` Chapa intent (server-generated `wt-…` reference) and returns `{intent}` with `checkoutUrl`; the wallet is credited only after Chapa confirms. 503 blocked, 502 checkout failure, 429 after 10 starts / 10 min. |
+| GET | `/payments/chapa/callback` | public (Chapa) | Chapa `callback_url`; reads `trx_ref`/`tx_ref` from the query or JSON body, then calls Chapa verify via `syncChapaPayment`. Always 200 `ok` unless the verify call throws. |
+| POST | `/payments/webhook/[provider]` | HMAC | Verifies `x-ee-signature`, `x-chapa-signature` or `chapa-signature` HMAC-SHA256; idempotent state change. Chapa payloads (`data.tx_ref`) trigger the authoritative verify call instead of trusting the body; 503 unconfigured, 401 bad signature. |
 
 ## Monetisation, reviews, chat
 

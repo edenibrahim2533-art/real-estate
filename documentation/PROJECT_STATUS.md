@@ -25,8 +25,10 @@ shells that load the hosted web app.
   and discovery surfaces are bilingual (EN/አማ) with full dictionary parity (556 keys), listing
   media (photos, 360° panoramas, video walkthroughs) is uploaded from the dashboard form, and
   the Content-Security-Policy is enforced with per-request nonces.
-- **Phase 2: complete** except payment gateway live checkout (blocked on merchant credentials)
-  and real SMS/email delivery of e-signature one-time codes (blocked on provider). E-contracts are
+- **Phase 2: complete** except live checkout for Telebirr / CBE Birr / SantimPay (blocked on
+  merchant credentials — Chapa hosted checkout, verification and wallet top-up are wired end to
+  end and need only a real Chapa secret key) and real SMS/email delivery of e-signature one-time
+  codes (blocked on provider). E-contracts are
   persisted in Postgres (`contracts`, `contract_events`) and drafted from converted reservations.
   Masked voice/video calls and live video co-touring run browser-to-browser over WebRTC with
   server-relayed signalling (`call_sessions`) — no external video provider is required.
@@ -41,7 +43,7 @@ shells that load the hosted web app.
 | --- | --- |
 | Platforms | Responsive website + Android + iOS shells (Capacitor, hosted web app). |
 | Hybrid agents | Owner/company agents plus verified independent agents with explicit owner approval, assignments, cross-company collaboration. |
-| Payments | Telebirr, CBE Birr, Chapa / SantimPay adapters built and fail-closed, with an encrypted admin credential vault — **blocked** on merchant credentials (§6). |
+| Payments | Chapa hosted checkout is wired end to end (redirect, return page, server callback, verify-before-paid, signed webhook, wallet top-up); Telebirr, CBE Birr and SantimPay remain fail-closed adapters. All gateways are **blocked** on merchant credentials (§6); credentials live in an encrypted admin vault. |
 | **Tenant & maintenance portal** | **Out of scope.** No maintenance module; removed earlier (screens, API, tables, seed rows, navigation, copy). |
 | Legal ownership transfer, third-party charges, mortgage processing, optional AI features | Excluded unless separately agreed. |
 | Hosting | Cloud/SaaS (Vercel + Neon); provider fees quoted separately. |
@@ -91,7 +93,7 @@ shells that load the hosted web app.
 | Monetisation: subscriptions, boosts, badges, lead credits | **Implemented** | `/api/subscriptions`, `/api/boosts`, `/api/credits`, `/api/badges`; wired agent/agency/admin pages. |
 | Moderated reviews & ratings | **Implemented** | `/api/reviews` (+ PATCH moderation), `/api/reviews/summary` via query; wired `/customer/reviews`, `/agency/reviews`, `/admin/reviews`. |
 | Masked in-app chat/calls, live video co-touring | **Implemented** | Masked chat: `/api/conversations*`, wired to every portal message page. Voice/video calls and live co-touring: `src/lib/call-store.ts` + `call-math.ts`, `/api/calls` and `/api/calls/[id]` (locked SDP/ICE signalling, masked aliases, notifications, audit), `src/components/live/call-panel.tsx` (WebRTC overlay: mute, camera toggle, timer, rejoin) on all message pages and `cotour-panel.tsx` on `/customer/cotour` + `/agency/cotour`. Media is peer-to-peer and never recorded; only signalling rows are stored (`call_sessions`). Public STUN is used — add a TURN relay for restrictive networks (§6). |
-| Telebirr, CBE Birr, Chapa / SantimPay with verified callbacks | **Blocked** | Provider registry, idempotent intents, HMAC webhook verification, fail-closed (`src/lib/payments.ts`, `/api/payments`, webhook route). Admin setup UI at `/admin/payments` stores credentials in an AES-256-GCM vault (`/api/payments/credentials`, needs `PAYMENT_CREDENTIALS_ENCRYPTION_KEY`); env vars still work. Live checkout redirect needs merchant credentials. |
+| Telebirr, CBE Birr, Chapa / SantimPay with verified callbacks | **Partial — Chapa live checkout implemented; others blocked on credentials** | Provider registry, idempotent intents, HMAC webhook verification, fail-closed (`src/lib/payments.ts`, `/api/payments`, webhook route). Admin setup UI at `/admin/payments` stores credentials in an AES-256-GCM vault (`/api/payments/credentials`, needs `PAYMENT_CREDENTIALS_ENCRYPTION_KEY`); env vars still work. **Chapa:** `src/lib/chapa.ts` initializes `POST /v1/transaction/initialize` and returns `checkoutUrl`; the customer is redirected to Chapa's hosted checkout and returns to `/payments/return?reference=…`. Intents only turn `paid` after `GET /v1/transaction/verify/<tx_ref>` matches status, `tx_ref`, amount, currency and key mode (test/live) — triggered by the return page poll (`GET /api/payments/[reference]`), Chapa's server callback (`GET /api/payments/chapa/callback`) or the signed webhook. `POST /api/wallet/topup` starts a `wallet_topup` intent and credits the wallet in the same transaction as the `paid` transition. Telebirr / CBE Birr / SantimPay still need merchant credentials before live checkout. |
 
 ---
 
@@ -101,16 +103,20 @@ shells that load the hosted web app.
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **Implemented** | `src/lib/valuation.ts`, `/api/valuation`: price/m², comparable median, ±10% range, market position, gross/net yield, sub-city summary; wired `/tenant/market-intelligence`, `/owner/intelligence`. |
 | Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at client instruction. |
-| Final testing, deployment, training and handover | **Implemented** | 71 Vitest tests across 10 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the portal and calls flows, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
+| Final testing, deployment, training and handover | **Implemented** | 94 Vitest tests across 12 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the portal, calls and Chapa checkout flows, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
 
 ---
 
 ## 6. Blockers and decisions required
 
-1. **Payment gateways** — merchant approval and credentials (`TELEBIRR_*`, `CBE_BIRR_*`,
-   `CHAPA_*`, `SANTIMPAY_*`) needed before live checkout and webhook registration. Set
-   `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` and enter them at **Admin → Payments** (or as env vars).
-   Adapters fail closed until then.
+1. **Payment gateways** — merchant approval and credentials needed before real money moves. Chapa
+   checkout is code-complete: add `CHAPA_SECRET_KEY` (plus `CHAPA_WEBHOOK_SECRET` and the webhook
+   URL `…/api/payments/webhook/chapa` to receive signed `charge.success` events) at
+   **Admin → Payments**; the return page and server callback verify payments even without the
+   webhook. Telebirr, CBE Birr and SantimPay (`TELEBIRR_*`, `CBE_BIRR_*`, `SANTIMPAY_*`) still
+   need merchant credentials and their checkout initiation. Set
+   `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` to use the vault (env vars work too). Gateways fail closed
+   until then.
 2. **Email provider** for password-reset delivery in production (dev/preview returns the link).
 3. **SMS OTP provider** for e-signature contract verification codes.
 4. **Carta / registry verification** — external authority access; moderator approval remains manual.
@@ -260,7 +266,8 @@ shells that load the hosted web app.
   `wallet_transactions`, `commission_splits`, `commission_entries`, `reservations`,
   `subscriptions`, `boosts`, `credit_ledger`, `user_badges`, `reviews`, `conversations`,
   `messages`, `payment_intents`, `payment_gateway_credentials`; `audit_logs` hash chain columns;
-  `properties.fingerprint`; `users.referred_by_code`.
+  `properties.fingerprint`; `users.referred_by_code`; `payment_intents.purpose` (general /
+  wallet_topup, added 26 Dec 2026).
 - **Phase 1:** TOTP MFA + recovery codes, password reset, hash-chained audit + verification,
   geo/image duplicate detection, cron maintenance endpoint + `vercel.json`, S3 uploads, service
   worker + offline page, rate limiting, report-only CSP, Ethiopian dates in live panels.

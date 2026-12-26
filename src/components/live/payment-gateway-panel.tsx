@@ -23,6 +23,8 @@ interface GatewayProvider {
   id: string
   name: string
   configured: boolean
+  /** Required API credentials are present, so hosted checkout can be started. */
+  checkoutReady?: boolean
   missingEnv: string[]
   docs: string
   fields?: GatewayField[]
@@ -31,7 +33,7 @@ interface GatewayProvider {
 interface PaymentsResponse {
   providers: GatewayProvider[]
   vault?: { available: boolean; keyEnv: string }
-  intents: Array<{ id: string; provider: string; reference: string; amountEtb: number; status: string; createdAt: string }>
+  intents: Array<{ id: string; provider: string; reference: string; amountEtb: number; status: string; purpose?: string; createdAt: string }>
 }
 
 export function PaymentGatewayPanel() {
@@ -57,7 +59,7 @@ export function PaymentGatewayPanel() {
               ))}
             </div>
             <p className="mt-4 text-[11.5px] leading-5 text-muted">
-              Payment intents are idempotent by reference and webhook callbacks verify an HMAC-SHA256 signature before changing state. A gateway stays blocked until every field below has a value, either stored in the vault or present as a project environment variable.
+              Payment intents are idempotent by reference. Chapa intents initialize a hosted checkout and turn paid only after Chapa&apos;s verify endpoint confirms the amount, currency and key mode; webhook callbacks must carry a valid HMAC-SHA256 signature. A gateway stays blocked until every field below has a value, either stored in the vault or present as a project environment variable.
             </p>
           </>
         )}
@@ -72,6 +74,7 @@ export function PaymentGatewayPanel() {
                 <tr>
                   <Th>Reference</Th>
                   <Th>Provider</Th>
+                  <Th>Purpose</Th>
                   <Th>Amount</Th>
                   <Th>Status</Th>
                   <Th>Created</Th>
@@ -82,6 +85,7 @@ export function PaymentGatewayPanel() {
                   <tr key={intent.id}>
                     <Td className="font-mono text-[11.5px]">{intent.reference}</Td>
                     <Td className="capitalize">{intent.provider.replace("_", " ")}</Td>
+                    <Td>{intent.purpose === "wallet_topup" ? "Wallet top-up" : "General"}</Td>
                     <Td>{etb(intent.amountEtb)}</Td>
                     <Td>
                       <Badge tone={intent.status === "paid" ? "green" : intent.status === "blocked" || intent.status === "failed" ? "red" : "gold"}>{intent.status}</Badge>
@@ -189,12 +193,14 @@ function GatewayCard({ provider, vaultReady, onChanged }: { provider: GatewayPro
   }
 
   const statusCopy = provider.configured
-    ? "All credentials are in place. Intents and webhooks can be authenticated."
-    : unreadableCount > 0
-      ? `${unreadableCount} stored credential${unreadableCount === 1 ? "" : "s"} cannot be decrypted with the current vault key.`
-      : configuredCount > 0
-        ? `${provider.missingEnv.length} credential${provider.missingEnv.length === 1 ? "" : "s"} still missing.`
-        : "No credentials saved yet."
+    ? "All credentials are in place. Checkout, intents and webhooks can be authenticated."
+    : provider.checkoutReady
+      ? "Hosted checkout is live. Add the webhook signing secret to accept signed callbacks."
+      : unreadableCount > 0
+        ? `${unreadableCount} stored credential${unreadableCount === 1 ? "" : "s"} cannot be decrypted with the current vault key.`
+        : configuredCount > 0
+          ? `${provider.missingEnv.length} credential${provider.missingEnv.length === 1 ? "" : "s"} still missing.`
+          : "No credentials saved yet."
 
   return (
     <article className="flex flex-col rounded-2xl border border-line bg-card p-4">
@@ -208,14 +214,19 @@ function GatewayCard({ provider, vaultReady, onChanged }: { provider: GatewayPro
             <p className="mt-0.5 text-[11.5px] leading-5 text-muted">{provider.docs}</p>
           </div>
         </div>
-        <Badge className="normal-case whitespace-nowrap" tone={provider.configured ? "green" : unreadableCount > 0 ? "red" : configuredCount > 0 ? "gold" : "grey"}>
+        <Badge
+          className="normal-case whitespace-nowrap"
+          tone={provider.configured ? "green" : provider.checkoutReady || configuredCount > 0 ? "gold" : unreadableCount > 0 ? "red" : "grey"}
+        >
           {provider.configured
             ? "live"
-            : unreadableCount > 0
-              ? "key mismatch"
-              : fields.length > 0
-                ? `${configuredCount}/${fields.length} set`
-                : "not connected"}
+            : provider.checkoutReady
+              ? "checkout live"
+              : unreadableCount > 0
+                ? "key mismatch"
+                : fields.length > 0
+                  ? `${configuredCount}/${fields.length} set`
+                  : "not connected"}
         </Badge>
       </div>
 

@@ -600,3 +600,58 @@ Defects found and fixed on the call pages in mobile view:
   truncating, so the call duration (e.g. `0:41`) is no longer hidden on phones.
 
 Re-ran after the fixes: `pnpm typecheck` (0 errors) and `pnpm test` (9 files, 63 tests pass).
+
+---
+
+## 14. Chapa hosted checkout pass (26 Dec 2026, Neon Postgres)
+
+Implemented the live Chapa checkout redirect that Phase 2 left open: `src/lib/chapa.ts`
+(initialize + verify, dependency-free), `src/lib/app-origin.ts` (public origin from proxy
+headers), payment-store changes (`createPaymentIntent` returns `checkoutUrl`; `syncChapaPayment`
+verifies before marking paid; `wallet_topup` intents credit the wallet in the `paid`
+transaction), routes `/api/payments/[reference]`, `/api/payments/chapa/callback`,
+`/api/wallet/topup`, `/payments/return` page, wallet top-up panel and admin panel updates
+(`checkout live` badge, purpose column). Schema: `payment_intents.purpose` (migration applied,
+41 tables).
+
+### 14.1 Static and automated checks
+
+| Check | Result |
+| --- | --- |
+| `pnpm typecheck` | 0 errors |
+| `pnpm exec vitest run` | **12 files, 94 tests pass** — 15 new in `tests/chapa.test.ts` (payload shape, bearer key, gateway message surfacing, non-chapa checkout URL rejected, network failure, verify matching/mismatch/failed/pending, live key vs test payment mismatch, unpaid 400 → pending, origin resolution from proxy headers) |
+| `pnpm db:migrate` | Applied; 41 tables, `payment_intents.purpose` present |
+| `pnpm build` | Production build succeeds; `/payments/return` is dynamic (ƒ) |
+
+### 14.2 API behaviour against the live gateway (dev server, buyer session)
+
+| Probe | Result |
+| --- | --- |
+| `GET /api/payments` (buyer) | Providers list includes `checkoutReady`; Chapa `configured:false, checkoutReady:false` (no key yet) |
+| `POST /api/wallet/topup {amountEtb:5}` | 400 "Enter a whole amount between 10 and 500,000 ETB." |
+| `POST /api/wallet/topup {amountEtb:100}` (no Chapa key) | **503** `blocked`, "Chapa checkout is not connected yet — missing CHAPA_SECRET_KEY." (fail-closed) |
+| `POST /api/payments` bad reference (`bad ref!`) | 400 reference-format error |
+| `POST /api/payments {provider:"chapa", reference:"cli-test-1"}` | **503** blocked, same missing-key message |
+| `createPaymentIntent` with a throwaway `CHASECK_TEST-…` key | Intent row created → real `POST https://api.chapa.co/v1/transaction/initialize` reached (HTTP 401 "Invalid API Key…") → surfaced as `PaymentCheckoutError` with Chapa's message, intent stored as `failed` with `checkoutError`; probe rows and probe audit entry removed afterwards |
+| `GET /api/payments/<own intent>` / other user's / unknown / no session | 200 / **404** / 404 / **401** |
+| `GET /payments/return?reference=…` without session | **307** → `/login?next=%2Fpayments%2Freturn%3Freference%3D…` |
+
+### 14.3 Browser verification (`agent-browser`, 710×538, dark for portal pages)
+
+| Page | Observed |
+| --- | --- |
+| `/customer/transactions` (buyer) | New "Add funds with Chapa" panel renders in the portal card style; with no key it shows the honest "Chapa checkout is not connected yet" state, balance/stat tiles unchanged. |
+| `/payments/return?reference=smoke-pay-…` (buyer, blocked intent) | "Payment unavailable — the payment gateway is not connected yet… Nothing was charged.", reference line, "Back to wallet" in the AuthShell card. |
+| `/admin/payments` (admin) | Updated copy (verify-before-paid, HMAC webhooks), Purpose column showing "General", gateway badges "0/4 set" unchanged. |
+
+### 14.4 Notes and limitations of this pass
+
+- No real Chapa merchant secret key is configured in this project, so a successful redirect and
+  paid transition against Chapa's sandbox were not run end to end. The request to Chapa's live
+  initialize endpoint was verified (401 path), and success/failure handling is covered by unit
+  tests with mocked gateway responses plus the live 401 probe.
+- Chapa's server callback and webhook need a public HTTPS origin; in local dev only the return
+  page poll (`GET /api/payments/[reference]`) reconciles the payment, which is sufficient because
+  the return page verifies with Chapa directly.
+- The dev server was restarted after `pnpm build` (the build replaces `.next`), as noted in
+  AGENTS.md.

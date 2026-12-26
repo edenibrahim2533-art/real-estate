@@ -293,12 +293,14 @@ const statements: string[] = [
     amount_etb bigint NOT NULL,
     currency text NOT NULL DEFAULT 'ETB',
     status text NOT NULL DEFAULT 'pending',
+    purpose text NOT NULL DEFAULT 'general',
     checkout_url text,
     webhook_payload jsonb,
     created_at text NOT NULL,
     updated_at text NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS payment_intents_user_idx ON payment_intents (user_id, created_at)`,
+  `ALTER TABLE payment_intents ADD COLUMN IF NOT EXISTS purpose text NOT NULL DEFAULT 'general'`,
 
   /* --------------------- Payment gateway credential vault ---------------------- */
   `CREATE TABLE IF NOT EXISTS payment_gateway_credentials (

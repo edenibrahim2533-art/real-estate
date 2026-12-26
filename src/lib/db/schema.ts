@@ -510,6 +510,7 @@ export const paymentIntents = pgTable("payment_intents", {
   amountEtb: bigint("amount_etb", { mode: "number" }).notNull(),
   currency: text("currency").notNull().default("ETB"),
   status: text("status").notNull().default("pending"),
+  purpose: text("purpose").notNull().default("general"),
   checkoutUrl: text("checkout_url"),
   webhookPayload: jsonb("webhook_payload").$type<Record<string, unknown> | null>(),
   createdAt: text("created_at").notNull(),
