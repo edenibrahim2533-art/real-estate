@@ -34,6 +34,11 @@ The website and the Android/iOS apps share one account and one backend.
 - **List a property** from `/owner/add-property` (or **Properties → Add Property**). New listings
   start in `pending_review`; an administrator approves, publishes or features them. Editing a
   published listing sends it back to review.
+- **Photos, 360° tours & video** (dashboard **Listings → Add a listing / Edit**): upload gallery
+  photos (JPEG/PNG/WebP ≤5 MB; the first is the cover), equirectangular 360° panorama images
+  (2:1, up to 12 scenes) and a walkthrough video (MP4/WebM ≤60 MB) with a poster image. Uploaded
+  media is stored in the listing and appears automatically as the **360° Tour** and **Video Tour**
+  tabs on the public property page.
 - **Proof of life**: confirm a listing is still available when prompted (notifications) or from
   the listing page; the timer extends 90 days. Stale listings are flagged nightly.
 - **Agents**: review agent applications under `/owner/agents`, approve or decline; approved
@@ -83,6 +88,9 @@ The website and the Android/iOS apps share one account and one backend.
   review, chat, commission and subscription events create notifications automatically.
 - **Settings** (any portal) shows language (EN/አማ), currency (ETB with USD), Ethiopian calendar
   dates (shown alongside Gregorian, e.g. `26 Dec 2026 · 17/04/2019`) and the MFA panel.
+- **Language** can also be switched from the EN/አማ button in the public header. The choice is
+  remembered (cookie + device) and applies to the header/footer, landing page, hero search,
+  search, map, agents, projects, agencies and developers pages, plus the dashboard panels.
 
 ## 7. Offline & low bandwidth
 

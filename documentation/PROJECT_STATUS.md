@@ -18,8 +18,10 @@ shells that load the hosted web app.
 
 - **124 pages**, **69 API route handlers**, **8 layouts**.
 - **36 database tables** (see `DATABASE_SCHEMA.md`).
-- **Phase 1: complete** except externally blocked Carta registry access (and site-wide AM copy
-  expansion, which is progressive).
+- **Phase 1: complete** except externally blocked Carta registry access. The public marketing
+  and discovery surfaces are bilingual (EN/አማ) with full dictionary parity (546 keys), listing
+  media (photos, 360° panoramas, video walkthroughs) is uploaded from the dashboard form, and
+  the Content-Security-Policy is enforced with per-request nonces.
 - **Phase 2: complete** except payment gateway live checkout (blocked on merchant credentials)
   and real SMS OTP delivery for e-signatures (blocked on provider).
 - **Phase 3: complete** for analytics, testing and handover; tenant/maintenance portal remains
@@ -51,7 +53,7 @@ shells that load the hosted web app.
 | Property management (create/edit/delete, moderation) | **Implemented** | Owner/agent/dashboard listing CRUD with allowlists; new listings start `pending_review`; admin approve/reject/publish/feature. |
 | Duplicate-listing detection | **Implemented** | Normalised title + price + coordinates (≤75 m) + image-set fingerprint + listing fingerprint (`src/lib/listing-fingerprint.ts`, `findDuplicateProperties`). |
 | 14/30-day listing freshness & proof-of-life timers | **Implemented** | `POST /api/properties/[id]/proof-of-life`; scheduled sweeps via `vercel.json` crons → `/api/cron/maintenance` and `/api/cron/proof-of-life`. |
-| Bilingual UX (Amharic / English) | **Partial** | `I18nProvider` with EN/AM dictionaries; auth, dashboard, shell and live panels use it; older marketing pages remain English-only. |
+| Bilingual UX (Amharic / English) | **Implemented** | `I18nProvider` with EN/AM dictionaries — **546/546 keys translated** (parity enforced by `tests/locales.test.ts`); language choice persists via `ee_lang` cookie + `localStorage` and sets `<html lang>`. Localized: site header/footer, landing page, hero search, listing cards, search, map, agents, projects, agencies and developers index pages, plus dashboard/auth panels. Long-form detail pages (`/properties/[id]`, `/projects/[slug]`, agency/developer/agent profiles) still render curated English fixture copy and user-entered listing content. Ethiopian glyphs fall back to Noto Sans Ethiopic across all font stacks. |
 | Ethiopian calendar & address compatibility | **Implemented** | `formatEthiopianDate` shown alongside Gregorian dates in all live panels; ETB/USD and sub-city vocabularies applied. |
 | ETB / USD display | **Implemented** | `priceEtb`/`priceUsd` shown across listings. |
 | Favorites, inquiries, viewing requests | **Implemented** | `/api/favorites`, `/api/inquiries`, `/api/appointments` with scoped mutations and duplicate-slot rejection. |
@@ -59,11 +61,11 @@ shells that load the hosted web app.
 | Basic CRM (leads, attribution) | **Implemented** | `/api/leads`, `/api/leads/[id]`, dashboard `LeadsPanel`, referral attribution on registration. |
 | Hybrid agents: owner approval, assignments, collaboration | **Implemented** | `/api/agents/applications`, `/api/agents/assignments`, `/api/collaborations`, dashboard agent-network panel. |
 | Developer & off-plan portal: unit inventory | **Implemented** | `/api/projects/[id]/units`, `/api/units/[id]`, dashboard `UnitInventory`; reservation holds integrated with inventory. |
-| 360° tours & video walkthroughs | **Partial** | Real viewers work on bundled media; upload API exists (`/api/uploads`, category `tour`), listing media management still uses URLs. |
+| 360° tours & video walkthroughs | **Implemented** | Dashboard listing form (`src/components/dashboard/media-manager.tsx`) uploads gallery photos (`listing`), 360° equirectangular panoramas (`tour`), and a video walkthrough + poster (`video`, MP4/WebM ≤60 MB) directly to `/api/uploads`; `media` is stored on create **and** update (`parseMediaInput` in `src/lib/property-media.ts`). `/api/uploads/<key>` streams storage objects with `Range`/`206` support so videos seek. Public viewers detect uploaded panoramas/video and expose the 360° and Video Tour tabs. |
 | Administration, RBAC, MFA, immutable audit logs | **Implemented** | Layout + API RBAC; **TOTP MFA** with recovery codes & login challenge; **hash-chained** `audit_logs` with live verification (`/api/audit`). |
 | Password reset | **Implemented** | Token-based reset flow; production email delivery needs a provider (§6). |
-| Security headers / CSP | **Implemented (report-only CSP)** | Headers in `next.config.ts`; CSP started report-only for safe rollout. |
-| File uploads | **Implemented** | `/api/uploads` → S3-compatible bucket `ethioestate-uploads` (JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB), served via `/api/uploads/<key>`. |
+| Security headers / CSP | **Implemented (enforcing CSP)** | `src/middleware.ts` issues a per-request nonce and an enforcing `Content-Security-Policy`: `script-src 'self' 'nonce-…' 'strict-dynamic'` (production has no `unsafe-inline`/`unsafe-eval`; dev adds `'unsafe-eval'`/`ws:` for HMR), plus `img-src`, `media-src`, `connect-src`, `worker-src 'self' blob:`, `object-src 'none'`, `frame-ancestors 'self'`. The inline theme script receives the nonce via `x-nonce`. The report-only header was removed from `next.config.ts`. Verified in a production build in Chromium: hydration, language toggle, search/map and 360/video tabs all run with zero CSP violations. |
+| File uploads | **Implemented** | `/api/uploads` → S3-compatible bucket `ethioestate-uploads` (JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB, MP4/WebM video ≤60 MB; categories `listing`, `tour`, `video`, `kyc`, `contract`, `avatar`), served via streaming `/api/uploads/<key>` with byte-range support. |
 | Rate limiting | **Implemented** | Login, register, forgot/reset, MFA, uploads, referral clicks (in-memory fixed window). |
 | Low-bandwidth / offline resilience | **Implemented** | Web manifest, native shells, service worker cache + offline page, network status toast. |
 
@@ -93,7 +95,7 @@ shells that load the hosted web app.
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **Implemented** | `src/lib/valuation.ts`, `/api/valuation`: price/m², comparable median, ±10% range, market position, gross/net yield, sub-city summary; wired `/tenant/market-intelligence`, `/owner/intelligence`. |
 | Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at client instruction. |
-| Final testing, deployment, training and handover | **Implemented** | 25 Vitest tests, 36-check smoke suite, CI workflow, documentation pack (8 new docs), updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
+| Final testing, deployment, training and handover | **Implemented** | 43 Vitest tests, 36-check smoke suite, CI workflow, documentation pack (8 new docs), updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
 
 ---
 
@@ -114,6 +116,28 @@ shells that load the hosted web app.
 ---
 
 ## 7. Change log
+
+### 26 December 2026 — phase 1 completion pass
+
+- **Enforcing CSP:** added `src/middleware.ts` (per-request nonce + enforcing policy, report-only
+  header removed from `next.config.ts`); root layout forwards the nonce to the inline theme
+  script. Verified against a production build in Chromium (0 violations).
+- **Listing media uploads:** `MediaManager` in the dashboard listing form uploads photos, 360°
+  panoramas, and video walkthroughs + posters to `/api/uploads` (`listing` / `tour` / `video`
+  categories); storage allowlist extended to MP4/WebM (≤60 MB); `/api/uploads/<key>` now streams
+  with byte-range (`206`) support; `media` accepted on listing create as well as update
+  (`src/lib/property-media.ts` shared validation).
+- **Bilingual coverage:** dictionaries expanded to 546 EN / 546 AM keys (112 previously missing
+  keys translated, plus media, header/footer, landing, search, map, agents and
+  projects/agencies/developers copy); several incorrect legacy AM strings corrected; language
+  preference persisted (`ee_lang` cookie + `localStorage`) and reflected in `<html lang>`;
+  Noto Sans Ethiopic added to the Tailwind `sans`/`display` fallback stacks; public header,
+  footer, landing page, hero search, listing cards, search, map, agents, projects, agencies and
+  developers index pages localized.
+- **Tests:** 43 unit tests across 7 files (added `property-media.test.ts` and
+  `locales.test.ts` for media validation and EN/AM parity/placeholder checks).
+- **Docs:** `PROJECT_STATUS.md`, `HANDOVER_REPORT.md`, `TEST_REPORT.md`, `SECURITY_REPORT.md`,
+  `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `USER_MANUAL.md` and `AGENTS.md` updated to match.
 
 ### 26 December 2026 — phase completion pass
 
@@ -144,6 +168,10 @@ shells that load the hosted web app.
 
 ## 8. How this status was produced
 
-- `npx tsc --noEmit` (pass), `pnpm test` (25/25), end-to-end smoke suite (36/36), HTTP checks on
-  all new page routes (200, no error markers), browser verification with screenshots, and live
-  database inspection. Evidence is in `documentation/TEST_REPORT.md` §8.
+- `pnpm typecheck` (pass), `pnpm test` (43/43 across 7 files), `pnpm build` (pass), end-to-end
+  smoke suite (36/36, earlier pass), HTTP header checks against a production build (nonce matches
+  the CSP header on `/`, `/projects`, `/agents/[id]`, `/agencies/[slug]`, `/developers/[slug]`),
+  live upload/media API checks (201 upload, 400 rejections, 401 unauthenticated, 206 range
+  streaming, listing create/update with media, delete cleanup), browser verification of the
+  production build under the enforcing CSP and of the dashboard upload form with screenshots.
+  Evidence is in `documentation/TEST_REPORT.md` §10–§11.

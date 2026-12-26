@@ -3,15 +3,17 @@
 import Link from "next/link"
 import { Bath, BedDouble, Heart, MapPin, Ruler } from "lucide-react"
 import { useMarketplace } from "@/context/marketplace-context"
+import { useTranslation } from "@/i18n-context"
 import { etb, type Listing } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
 export function FavoriteButton({ slug, className }: { slug: string; className?: string }) {
   const { isFavorite, toggleFavorite } = useMarketplace()
+  const { t } = useTranslation()
   const active = isFavorite(slug)
   return (
     <button
-      aria-label={active ? "Remove from favorites" : "Save to favorites"}
+      aria-label={active ? t("removeFromFavorites") : t("saveToFavorites")}
       aria-pressed={active}
       className={cn(
         "grid h-8 w-8 place-items-center rounded-full bg-white/95 text-muted shadow-sm transition hover:scale-105 hover:text-danger",
@@ -31,6 +33,7 @@ export function FavoriteButton({ slug, className }: { slug: string; className?: 
 }
 
 export function ListingCard({ listing, className }: { listing: Listing; className?: string }) {
+  const { t } = useTranslation()
   return (
     <article
       className={cn(
@@ -48,7 +51,7 @@ export function ListingCard({ listing, className }: { listing: Listing; classNam
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {listing.verified && (
             <span className="inline-flex items-center gap-1 rounded-md bg-deep/90 px-2 py-0.5 text-[10.5px] font-bold text-cream backdrop-blur">
-              ✓ Verified
+              ✓ {t("verified")}
             </span>
           )}
           {listing.tag && (
@@ -69,9 +72,11 @@ export function ListingCard({ listing, className }: { listing: Listing; classNam
           {listing.location}
         </p>
         <p className="mt-3 font-display text-[19px] font-extrabold text-primary">
-          {listing.purpose === "rent" ? `${etb(listing.price)} /mo` : etb(listing.price)}
+          {listing.purpose === "rent" ? `${etb(listing.price)} ${t("perMonthShort")}` : etb(listing.price)}
         </p>
-        <p className="text-[11px] text-muted">≈ USD {listing.priceUsd.toLocaleString("en-US")}</p>
+        <p className="text-[11px] text-muted">
+          {t("usdApprox", { amount: listing.priceUsd.toLocaleString("en-US") })}
+        </p>
 
         <div className="mt-3 flex items-center gap-4 border-t border-line/80 pt-3 text-[12px] font-medium text-foreground/80">
           {listing.beds > 0 && (

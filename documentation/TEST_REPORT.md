@@ -266,3 +266,89 @@ All returned **200** with no error boundary output:
   build; verified by configuration and code review, not by a deployed run.
 - `pnpm build` was run in CI configuration; locally the dev server is used for preview. Run
   `pnpm build` before deploying.
+
+---
+
+## 11. Phase 1 completion pass (26 Dec 2026)
+
+Scope: enforcing nonce-based CSP, listing media uploads (photos, 360° panoramas, video
+walkthroughs), and bilingual EN/AM coverage of the public marketing and discovery pages.
+
+### 11.1 Static and automated checks
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `pnpm typecheck` | **Pass** (0 errors) |
+| Unit tests | `pnpm test` (Vitest) | **Pass** — 7 files, **43/43** tests. New: `tests/property-media.test.ts` (5 — media parsing, panorama/video validation, payload limits) and `tests/locales.test.ts` (3 — EN/AM key parity, no empty values, identical `{{placeholder}}` sets) |
+| Production build | `pnpm build` | **Pass** — middleware compiled (34.4 kB); route table unchanged |
+| Locale parity | `tests/locales.test.ts` | 546 EN keys / 546 AM keys, 0 missing |
+
+### 11.2 Enforcing CSP verification (production build)
+
+Started `next start` against the production build with the project env file and inspected
+responses with `curl` and Chromium (`agent-browser`):
+
+| Check | Result |
+| --- | --- |
+| `Content-Security-Policy` on `/` | Enforcing header: `default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'` |
+| `unsafe-eval` / `unsafe-inline` in `script-src` (production) | **Absent** (dev-only `'unsafe-eval'` + `ws:` are scoped to `NODE_ENV=development`) |
+| Script nonces vs header nonce on `/` | All 17 `<script>` tags carry the same nonce as the header; the inline theme script is nonce-tagged |
+| Routes with `generateStaticParams` (`/agencies/abyssinia-realty`, `/agents/mekdes-tesfaye`, `/developers/ethiobuild-developments`) | `200`, response header nonce == body nonce (rendered dynamically with the request nonce) |
+| Chromium on `/` (prod) | Hydrated, language toggle works repeatedly, **0 CSP violations**, no console errors |
+| Chromium on `/search` and `/properties/3-bedroom-apartment-bole` (prod) | Map (MapLibre, blob workers) loads; 360° Tour and Video Tour tabs switch; 0 CSP violations |
+
+### 11.3 Listing media upload API checks (live storage + Neon)
+
+| Check | Result |
+| --- | --- |
+| `POST /api/uploads` panorama (`category=tour`, JPEG) | `201` → `{upload:{key:"uploads/u-owner/…jpg", url:"/api/uploads/uploads/u-owner/…jpg"}}` |
+| `POST /api/uploads` video (`category=video`, MP4) | `201`, stored as `video/mp4` |
+| `POST /api/uploads` `category=video` with JPEG | `400` `{"error":"Choose an MP4 or WebM video file for video uploads."}` |
+| `POST /api/uploads` `text/plain` | `400` `{"error":"Only JPEG, PNG, WebP images, PDF documents and MP4/WebM videos are accepted."}` |
+| `POST /api/uploads` without session | `401` `{"error":"Unauthorized"}` |
+| `GET /api/uploads/<video>` | `200`, `Accept-Ranges: bytes`, `Content-Disposition: inline`, `Content-Type: video/mp4` |
+| `GET /api/uploads/<video>` with `Range: bytes=0-1023` | `206`, `Content-Range: bytes 0-1023/16762`, `Content-Length: 1024` |
+| `POST /api/properties` with `media.panoramas` + `media.video` | `201`; stored `pano: 1`, video URL saved |
+| Admin publish → `GET /properties/<slug>` in Chromium | **360° Tour** tab lists the uploaded scene ("Living room"); **Video Tour** tab shows the poster, `720p`, `0:02`, `0.02 MB` |
+| `DELETE /api/properties/<id>` cleanup | `200`, both temporary verification listings removed |
+
+### 11.4 Dashboard listing form (browser, Chromium 1366×900)
+
+- Owner demo login → `/dashboard/workspace` → **Listings** → **Add a listing** shows the media
+  manager: **Upload photos**, image-URL fallback, **Upload panorama**, **Upload poster**,
+  **Upload video**, with cover badge, scene list and video preview.
+- Uploaded photo, panorama, poster and video (dispatched through the real file inputs, in
+  parallel) → cover thumbnail, "living-room" scene and **Video ready to publish** state, no
+  validation errors. Saving the form created a listing with `images: 1`, `panoramas: 1`, video
+  stored (verified through `GET /api/properties?mine=1`), then deleted.
+
+### 11.5 Bilingual checks
+
+- `ee_lang=am` cookie → SSR returns `lang="am"` with Amharic hero/headings; `/projects`, `/map`,
+  `/agents`, `/agencies`, `/developers`, `/search` all 200 with Amharic copy.
+- Chromium: EN↔አማ toggle in the header switches rendered text, sets `document.documentElement.lang`,
+  and the choice survives reload and navigation (cookie + `localStorage`).
+- Amharic renders with Noto Sans Ethiopic at body sizes (no missing-glyph boxes) after adding
+  `--font-ethiopic` to the Tailwind `sans`/`display` fallback stacks.
+
+### 11.6 Defects found and fixed during verification
+
+| Defect | Fix |
+| --- | --- |
+| Inline theme script triggered a hydration mismatch because browsers clear the `nonce` content attribute after applying CSP | Added `suppressHydrationWarning` to the nonce-tagged script (dev overlay clean) |
+| Amharic text fell back to missing glyphs at body sizes because `font-sans` overrode the body Ethiopic fallback | Added `var(--font-ethiopic)` to Tailwind `sans`/`display`/`amharic` stacks |
+| Uploading a poster and a video concurrently could drop one of them (stale state closures) | Video draft now merges through a ref (`draftRef`) before committing |
+| Clearing the file input immediately after `change` invalidated the `File` before `fetch` read it (in browsers that release the blob on reset) | Input is reset only after the upload completes |
+
+### 11.7 Notes and limitations of this pass
+
+- Nonces are set per request in `src/middleware.ts`; root layout reads `headers()`/cookies, so
+  documents are dynamically rendered (no edge-cached HTML). If middleware is stripped by a proxy
+  the nonce would be missing and hydration would break — keep it in the request path.
+- `agent-browser upload` cannot pass host `/tmp` files into the browser process (`NotFoundError`);
+  UI upload verification therefore used in-memory `File` objects dispatched to the real inputs.
+  The API path was verified with real JPEG/MP4 files via `curl`.
+- Test media objects remain in the S3 bucket under `uploads/u-owner/`; the two temporary listings
+  were deleted from the database.
+- Long-form detail pages (`/properties/[id]`, `/projects/[slug]`, agency/developer/agent
+  profiles) still contain curated English fixture copy; translating them is a follow-up.

@@ -6,6 +6,8 @@ import { useMarketplace } from "@/context/marketplace-context"
 import { apiSend } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
 import type { Property } from "@/lib/data-store"
+import type { PanoramaScene, PropertyVideo } from "@/lib/property-details"
+import { MediaManager } from "@/components/dashboard/media-manager"
 
 const PURPOSES = [
   { value: "sale" as const, labelKey: "forSale" },
@@ -48,7 +50,9 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
   const [bathrooms, setBathrooms] = useState(initial?.bathrooms ?? 0)
   const [areaSqm, setAreaSqm] = useState(initial?.areaSqm ?? 0)
   const [yearBuilt, setYearBuilt] = useState(initial?.yearBuilt ?? "")
-  const [images, setImages] = useState(initial?.images.join(",") ?? "")
+  const [images, setImages] = useState<string[]>(initial?.images ?? [])
+  const [panoramas, setPanoramas] = useState<PanoramaScene[]>(initial?.media?.panoramas ?? [])
+  const [video, setVideo] = useState<PropertyVideo | null>(initial?.media?.video ?? null)
   const [amenities, setAmenities] = useState(initial?.amenities.join(",") ?? "")
   const [featured, setFeatured] = useState(initial?.featured ?? false)
   const [cartaVerified, setCartaVerified] = useState(initial?.cartaVerified ?? false)
@@ -66,6 +70,14 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
       setError(t("priceRequired"))
       return
     }
+    if (images.length === 0) {
+      setError(t("imagesRequired"))
+      return
+    }
+
+    const previousMedia = initial?.media ?? null
+    const hasMedia =
+      panoramas.length > 0 || video !== null || Boolean(previousMedia?.model) || Boolean(previousMedia?.floorPlans)
 
     setBusy(true)
     try {
@@ -86,7 +98,8 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
         bathrooms: Number(bathrooms),
         areaSqm: Number(areaSqm),
         yearBuilt: yearBuilt ? Number(yearBuilt) : undefined,
-        images: images.split(",").map((s) => s.trim()).filter(Boolean),
+        images,
+        media: hasMedia ? { ...(previousMedia ?? {}), panoramas, video } : null,
         amenities: amenities.split(",").map((s) => s.trim()).filter(Boolean),
         featured,
         cartaVerified,
@@ -313,19 +326,17 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {t("imagesLabel")}
-            </span>
-            <input
-              value={images}
-              onChange={(e) => setImages(e.target.value)}
-              placeholder="https://img1.jpg, https://img2.jpg"
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            />
-            <span className="mt-1 block text-[11px] text-muted">{t("imagesHint")}</span>
-          </label>
         </div>
+
+        <MediaManager
+          images={images}
+          onImagesChange={setImages}
+          panoramas={panoramas}
+          onPanoramasChange={setPanoramas}
+          video={video}
+          onVideoChange={setVideo}
+          token={token ?? undefined}
+        />
 
         <label className="block">
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">

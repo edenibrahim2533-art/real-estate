@@ -20,14 +20,14 @@ Errors are `{ "error": string }` with `400` validation, `401` unauthenticated, `
 | GET | `/auth/password/reset?token=` | – | `{valid:boolean}`. |
 | POST | `/auth/password/reset` | – | Body `{token, password}` (min 8 chars). Revokes sessions. |
 | GET | `/audit` | admin | `{logs, chain:{valid,checked,brokenAtId}}`. |
-| POST | `/uploads` | session | Multipart `file` (+ optional `category`). JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB. Returns `{upload:{key,url,size,contentType}}`. |
-| GET | `/uploads/<key>` | – | Streams the stored object inline. |
+| POST | `/uploads` | session | Multipart `file` (+ optional `category` ∈ `listing`, `tour`, `video`, `kyc`, `contract`, `avatar`). JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB, MP4/WebM video ≤60 MB (`video` category accepts video MIME only). Returns 201 `{upload:{key,url,size,contentType}}`. |
+| GET | `/uploads/<key>` | – | Streams the stored object inline with `Accept-Ranges: bytes`; honors `Range` headers with `206 Partial Content` + `Content-Range` (video seeking). |
 
 ## Catalogue, listings, projects
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
-| GET/POST | `/properties` | public / session | Public lists published rows; `mine=1`, `status=all` gated to owner/agent/admin. Filters: `q, location, minPrice, maxPrice, minBedrooms, propertyType, purpose, featured, cartaVerified, sortBy, sortDir, limit`. |
+| GET/POST | `/properties` | public / session | Public lists published rows; `mine=1`, `status=all` gated to owner/agent/admin. Filters: `q, location, minPrice, maxPrice, minBedrooms, propertyType, purpose, featured, cartaVerified, sortBy, sortDir, limit`. `POST` accepts `images[]` (≥1, ≤20) and an optional `media` object (`panoramas[]`, `video{poster, durationSeconds, qualities[]}`, `floorPlans[]`, `model{width, depth, rooms[]}`) validated by `parseMediaInput`. |
 | GET/PATCH/DELETE | `/properties/[id]` | scoped | Field allowlist; status/featured/carta changes are moderator-only. Content edits return listing to `pending_review`. |
 | POST | `/properties/[id]/proof-of-life` | owner/agent | Refreshes `lastVerifiedAt`, sets `proofOfLifeDueAt` +90 days. |
 | GET/POST | `/projects` | public / developer | Off-plan projects. |

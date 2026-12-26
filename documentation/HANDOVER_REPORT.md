@@ -16,11 +16,12 @@
 | Immutable audit | Hash-chained `audit_logs` with advisory-locked appends and live verification on `GET /api/audit`. |
 | Duplicate-listing detection | Normalised title + price + **coordinates ≤75 m** + **image-set fingerprint** + listing fingerprint; all signals returned to moderator. |
 | Freshness / proof-of-life scheduler | `vercel.json` cron schedules; `/api/cron/maintenance` covers proof-of-life, lease reminders, reservation expiry, boost expiry, session pruning. |
-| File uploads | S3-compatible upload API (`/api/uploads`) with MIME/size allowlist, per-user keys and streaming GET; bucket `ethioestate-uploads` provisioned. |
+| File uploads | S3-compatible upload API (`/api/uploads`) with MIME/size allowlist (JPEG/PNG/WebP ≤5 MB, PDF ≤10 MB, MP4/WebM ≤60 MB), per-user keys and streaming GET with byte-range (`206`) support; bucket `ethioestate-uploads` provisioned. |
+| 360° tours & video walkthroughs | Dashboard listing form uploads photos, equirectangular 360° panoramas, and a video walkthrough + poster (`listing` / `tour` / `video` categories), saved into `properties.media` on create and update; public viewers expose the 360° and Video Tour tabs from uploaded media. |
 | Offline / low-bandwidth | Service worker (`public/sw.js`), offline page, production registration. |
-| Security headers | Existing headers + CSP (report-only, ready for nonce hardening). |
+| Security headers | Existing headers + **enforcing, nonce-based CSP** issued per request in `src/middleware.ts` (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no inline/eval in production); inline theme script receives the nonce; verified in a production build with zero violations. |
 | Rate limiting | Login, register, forgot/reset, MFA, uploads, referrals. |
-| Ethiopian calendar & bilingual | Ethiopian date shown alongside Gregorian across live panels; EN/AM provider retained. |
+| Ethiopian calendar & bilingual | Ethiopian date shown alongside Gregorian across live panels. EN/AM dictionaries at full parity (546/546 keys), language persisted (`ee_lang` cookie + `localStorage`, `<html lang>` synced), Noto Sans Ethiopic fallback across font stacks; public header/footer, landing, hero search, listing cards, search, map, agents, projects, agencies and developers index pages localized. Long-form detail pages remain English-first fixture copy. |
 | Carta registry verification | Remains moderator-approval only (external registry access **blocked**). |
 
 ### Phase 2 — Scale and finance
@@ -45,7 +46,7 @@
 | --- | --- |
 | Price-per-m² valuation & rental-yield analytics | Computed from live listings: price/m², comparable median, ±10% estimate range, position vs market, gross/net yield, sub-city market summary; wired tenant/owner intelligence screens. |
 | Post-lease tenant portal incl. maintenance | Out of scope — removed earlier at client instruction. |
-| Testing & handover | 25 Vitest unit tests, 36-check end-to-end smoke suite, GitHub Actions CI (typecheck + tests + build), and the documentation pack below. |
+| Testing & handover | 43 Vitest unit tests, 36-check end-to-end smoke suite, GitHub Actions CI (typecheck + tests + build), and the documentation pack below. |
 
 ## 2. Documentation pack
 
@@ -64,14 +65,22 @@
 ## 3. Validation summary
 
 - `pnpm typecheck` — pass.
-- `pnpm test` — 25/25 unit tests pass.
+- `pnpm test` — 43/43 unit tests pass across 7 files (includes new media-validation and EN/AM
+  locale parity tests).
+- `pnpm build` — production build passes; production server serves the strict nonce CSP
+  (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-eval`/`unsafe-inline`).
 - End-to-end API smoke suite — 36/36 pass (auth, reset, MFA, uploads, leases, chat, reviews,
   availability/dispatch, referrals, wallets, commissions settle + double-settle guard, payment
   blocking + webhook refusal).
-- All 31 new/updated page routes return 200 for their role with no error boundary output.
-- Browser verification (Chromium, 966×636, light): buyer login → tenant lease/payments/messages
-  render live data (incl. Ethiopian dates); admin rentals and payments screens render.
-- Audit chain verified valid after canonical-key hashing fix and re-chain.
+- Phase 1 media checks: photo/panorama/poster/video uploads (201), wrong MIME and wrong category
+  rejected (400), unauthenticated upload rejected (401), uploads served with `Accept-Ranges` and
+  `206 Partial Content` for byte ranges, listing created and updated with 360° + video media,
+  public property page renders the 360° and Video Tour tabs from uploaded media.
+- Browser verification under the enforcing CSP (production build, Chromium 1366×820): home,
+  search/map, property viewer, language toggle and dashboard listing form run with zero CSP
+  violations; EN↔አማ switching renders Amharic with Noto Sans Ethiopic and persists across reloads.
+- All 31 new/updated page routes return 200 for their role with no error boundary output (earlier
+  pass); audit chain verified valid after canonical-key hashing fix and re-chain.
 
 ## 4. Items still requiring external input
 
@@ -83,9 +92,12 @@
 3. **SMS OTP provider** for e-signature contract codes (currently demo code).
 4. **Mobile store builds & signing** — Android Studio/JDK and macOS/Xcode or CI required.
 5. **Carta / registry integration** — external authority access.
-6. **CSP enforcement** — review report-only violations, add nonces, then enforce.
-7. **Rate limiter at scale** — move in-memory limiter to shared store if running multiple instances.
-8. **First-year support terms** — commercial item pending client agreement.
+6. **Rate limiter at scale** — move in-memory limiter to shared store if running multiple instances.
+7. **First-year support terms** — commercial item pending client agreement.
+
+Resolved in the phase 1 completion pass: **CSP enforcement** — replaced the report-only policy
+with a per-request nonce CSP set in `src/middleware.ts` and verified it against a production
+build (see §1 and §3).
 
 ## 5. Recommended next steps
 
@@ -95,3 +107,8 @@
 4. Add Playwright happy-path tests (register → KYC → listing → approve → public; search → offer →
    reservation → contract; tenant lease → pay → renew).
 5. Schedule a Neon restore drill and record the procedure.
+6. Extend Amharic copy to the long-form detail pages (`/properties/[id]`, `/projects/[slug]`,
+   agency/developer/agent profiles), which currently use curated English fixture text.
+7. Note on CSP: per-request nonces require dynamic rendering (root layout reads `headers()` and
+   cookies), so pages are regional function renders rather than edge-cached static HTML. Revisit
+   with PPR if statically cached marketing HTML becomes a requirement.

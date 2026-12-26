@@ -14,6 +14,7 @@ import {
   type PropertySortKey,
   type PropertyStatus,
 } from "@/lib/data-store"
+import { parseMediaInput } from "@/lib/property-media"
 
 const PROPERTY_TYPES: Property["propertyType"][] = ["house", "apartment", "condo", "land", "commercial", "villa"]
 const PROPERTY_STATUSES: PropertyStatus[] = ["published", "pending_review", "sold", "rented", "rejected", "archived"]
@@ -223,6 +224,10 @@ export async function POST(request: Request) {
   if (images.length === 0) {
     return NextResponse.json({ error: "Add at least one listing photo." }, { status: 400 })
   }
+  const parsedMedia = parseMediaInput(body.media ?? null)
+  if (parsedMedia.error) {
+    return NextResponse.json({ error: parsedMedia.error }, { status: 400 })
+  }
 
   const duplicates = await findDuplicateProperties({ title, neighborhood, priceEtb })
   const primaryDuplicate = duplicates[0]
@@ -243,6 +248,7 @@ export async function POST(request: Request) {
     yearBuilt,
     images,
     amenities,
+    media: parsedMedia.media,
     featured: false,
     cartaVerified: false,
     cartaId:

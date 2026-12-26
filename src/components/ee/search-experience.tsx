@@ -16,31 +16,32 @@ import {
 } from "lucide-react"
 import { ListingCard } from "@/components/ee/listing-card"
 import { MarketplaceMap, type MapPin as MapPinData } from "@/components/ee/marketplace-map"
+import { useTranslation } from "@/i18n-context"
 import { etb, listings as staticListings, type Listing, type ListingType } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
-const typeOptions: Array<{ label: string; value: ListingType; count: number }> = [
-  { label: "Apartment", value: "Apartment", count: 642 },
-  { label: "Villa", value: "Villa", count: 108 },
-  { label: "House", value: "House", count: 237 },
-  { label: "Commercial", value: "Commercial", count: 96 },
-  { label: "Land", value: "Land", count: 201 },
+const typeOptions: Array<{ labelKey: string; value: ListingType; count: number }> = [
+  { labelKey: "typeApartment", value: "Apartment", count: 642 },
+  { labelKey: "typeVilla", value: "Villa", count: 108 },
+  { labelKey: "typeHouse", value: "House", count: 237 },
+  { labelKey: "typeCommercial", value: "Commercial", count: 96 },
+  { labelKey: "typeLand", value: "Land", count: 201 },
 ]
 
 const bedOptions = [
-  { label: "1 Bedroom", value: 1, count: 164 },
-  { label: "2 Bedrooms", value: 2, count: 385 },
-  { label: "3 Bedrooms", value: 3, count: 453 },
-  { label: "4+ Bedrooms", value: 4, count: 282 },
+  { labelKey: "beds1", value: 1, count: 164 },
+  { labelKey: "beds2", value: 2, count: 385 },
+  { labelKey: "beds3", value: 3, count: 453 },
+  { labelKey: "beds4", value: 4, count: 282 },
 ]
 
 const priceOptions = [
-  { label: "Any price", value: "" },
-  { label: "Up to ETB 15M", value: "15000000" },
-  { label: "ETB 15M – 30M", value: "30000000" },
-  { label: "ETB 30M – 60M", value: "60000000" },
-  { label: "Rent up to ETB 100K", value: "100000" },
-  { label: "Rent up to ETB 300K", value: "300000" },
+  { labelKey: "priceAny", value: "" },
+  { labelKey: "priceUpTo15m", value: "15000000" },
+  { labelKey: "price15mTo30m", value: "30000000" },
+  { labelKey: "price30mTo60m", value: "60000000" },
+  { labelKey: "priceRent100k", value: "100000" },
+  { labelKey: "priceRent300k", value: "300000" },
 ]
 
 const selectClass =
@@ -55,6 +56,7 @@ export interface SearchInitial {
 }
 
 export function SearchExperience({ initial, listings = staticListings }: { initial: SearchInitial; listings?: Listing[] }) {
+  const { t } = useTranslation()
   const [purpose, setPurpose] = useState(initial.purpose === "rent" ? "rent" : "sale")
   const [query, setQuery] = useState(initial.q ?? "")
   const [location, setLocation] = useState(initial.location || "Addis Ababa")
@@ -101,7 +103,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
     <div>
       <div className="rounded-2xl border border-line bg-white p-3 shadow-card">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex rounded-xl bg-surface p-1" role="tablist" aria-label="Purpose">
+          <div className="flex rounded-xl bg-surface p-1" role="tablist" aria-label={t("searchAriaPurpose")}>
             <button
               aria-selected={purpose === "sale"}
               className={cn(
@@ -112,7 +114,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
               role="tab"
               type="button"
             >
-              Buy
+              {t("navBuy")}
             </button>
             <button
               aria-selected={purpose === "rent"}
@@ -124,22 +126,22 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
               role="tab"
               type="button"
             >
-              Rent
+              {t("navRent")}
             </button>
           </div>
 
           <label className="flex h-11 min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-line px-3">
             <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-muted" />
-            <span className="sr-only">Search by area, project, landmark or property ID</span>
+            <span className="sr-only">{t("searchPlaceholderLabel")}</span>
             <input
               className="w-full bg-transparent text-[13px] outline-none placeholder:text-muted/80"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by area, project, landmark or property ID..."
+              placeholder={t("searchPlaceholder")}
               value={query}
             />
           </label>
 
-          <select aria-label="Location" className="h-11 w-[150px] rounded-xl border border-line bg-white px-3 text-[13px] font-medium" value={location} onChange={(event) => setLocation(event.target.value)}>
+          <select aria-label={t("location")} className="h-11 w-[150px] rounded-xl border border-line bg-white px-3 text-[13px] font-medium" value={location} onChange={(event) => setLocation(event.target.value)}>
             <option>Addis Ababa</option>
             <option>Bole</option>
             <option>Kazanchis</option>
@@ -155,7 +157,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
             onClick={() => setShowFilters((value) => !value)}
             type="button"
           >
-            <SlidersHorizontal className="h-4 w-4" /> Filters
+            <SlidersHorizontal className="h-4 w-4" /> {t("searchFilters")}
           </button>
         </div>
       </div>
@@ -164,12 +166,12 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
         <div className="relative order-1 h-[280px] overflow-hidden rounded-2xl border border-line bg-surface sm:h-[340px] xl:sticky xl:top-[84px] xl:h-[calc(100vh-112px)]">
           <MarketplaceMap onSelect={setSelected} pins={pins} selected={selected} className="absolute inset-0" />
           <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-white/95 px-2.5 py-1.5 text-[11px] font-semibold text-foreground shadow">
-            {results.length} listings on map
+            {t("searchListingsOnMap", { count: results.length })}
           </div>
         </div>
 
         <aside
-          aria-label="Filters"
+          aria-label={t("searchFilters")}
           className={cn(
             "order-2 rounded-2xl border border-line bg-white p-4 shadow-card xl:sticky xl:top-[84px] xl:block xl:h-fit",
             showFilters ? "block" : "hidden"
@@ -177,7 +179,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
         >
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-display text-[15px] font-bold">
-              <SlidersHorizontal className="h-4 w-4" /> Filters
+              <SlidersHorizontal className="h-4 w-4" /> {t("searchFilters")}
             </h2>
             <button
               className="text-[12px] font-semibold text-primary hover:underline"
@@ -190,13 +192,13 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
               }}
               type="button"
             >
-              Reset
+              {t("searchReset")}
             </button>
           </div>
 
           <fieldset className="mt-4">
             <legend className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-muted">
-              <Building2 className="h-3.5 w-3.5" /> Property Type
+              <Building2 className="h-3.5 w-3.5" /> {t("propertyType")}
             </legend>
             <div className="space-y-1.5">
               {typeOptions.map((option) => (
@@ -207,7 +209,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
                     onChange={() => toggleType(option.value)}
                     type="checkbox"
                   />
-                  {option.label}
+                  {t(option.labelKey)}
                   <span className="ml-auto text-[11.5px] text-muted">({option.count})</span>
                 </label>
               ))}
@@ -215,11 +217,11 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
           </fieldset>
 
           <div className="mt-4 border-t border-line pt-4">
-            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">Price Range</p>
-            <select aria-label="Price range" className={selectClass} value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}>
+            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">{t("searchPriceRange")}</p>
+            <select aria-label={t("searchPriceRange")} className={selectClass} value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}>
               {priceOptions.map((option) => (
-                <option key={option.label} value={option.value}>
-                  {option.label}
+                <option key={option.labelKey} value={option.value}>
+                  {t(option.labelKey)}
                 </option>
               ))}
             </select>
@@ -227,7 +229,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
 
           <div className="mt-4 border-t border-line pt-4">
             <p className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-muted">
-              <BedDouble className="h-3.5 w-3.5" /> Bedrooms
+              <BedDouble className="h-3.5 w-3.5" /> {t("bedrooms")}
             </p>
             <div className="space-y-1.5">
               {bedOptions.map((option) => (
@@ -239,7 +241,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
                     onChange={() => setMinBeds(minBeds === option.value ? 0 : option.value)}
                     type="checkbox"
                   />
-                  {option.label}
+                  {t(option.labelKey)}
                   <span className="ml-auto text-[11.5px] text-muted">({option.count})</span>
                 </label>
               ))}
@@ -247,10 +249,10 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
           </div>
 
           <div className="mt-4 border-t border-line pt-4">
-            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">Listing Freshness</p>
+            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">{t("searchFreshness")}</p>
             <label className="flex cursor-pointer items-center gap-2 text-[13px] text-foreground/85">
               <input checked={verifiedOnly} className="h-4 w-4 rounded border-line accent-[#14523c]" onChange={(event) => setVerifiedOnly(event.target.checked)} type="checkbox" />
-              Verified listings only
+              {t("searchVerifiedOnly")}
               <span className="ml-auto text-[11.5px] text-muted">(418)</span>
             </label>
           </div>
@@ -260,22 +262,22 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-[22px] font-extrabold text-foreground">
-                {results.length} Properties in {location === "Addis Ababa" ? "Addis Ababa" : location}
+                {t("searchResultsTitle", { count: results.length, location })}
               </h1>
               <p className="mt-0.5 text-[12.5px] text-muted">
-                {purpose === "rent" ? "For rent" : "For sale"} · verified owners, Carta-checked titles
+                {t(purpose === "rent" ? "searchResultsSubtitleRent" : "searchResultsSubtitleSale")}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <select aria-label="Sort results" className="h-10 rounded-xl border border-line bg-white px-3 text-[12.5px] font-semibold" value={sort} onChange={(event) => setSort(event.target.value)}>
-                <option value="newest">Sort: Newest</option>
-                <option value="price-asc">Price: Low to high</option>
-                <option value="price-desc">Price: High to low</option>
-                <option value="area">Largest area</option>
+              <select aria-label={t("searchSortNewest")} className="h-10 rounded-xl border border-line bg-white px-3 text-[12.5px] font-semibold" value={sort} onChange={(event) => setSort(event.target.value)}>
+                <option value="newest">{t("searchSortNewest")}</option>
+                <option value="price-asc">{t("searchSortPriceAsc")}</option>
+                <option value="price-desc">{t("searchSortPriceDesc")}</option>
+                <option value="area">{t("searchSortArea")}</option>
               </select>
               <div className="flex rounded-xl border border-line bg-white p-1">
                 <button
-                  aria-label="Grid view"
+                  aria-label={t("searchGridView")}
                   aria-pressed={view === "grid"}
                   className={cn("grid h-8 w-8 place-items-center rounded-lg", view === "grid" ? "bg-primary text-cream" : "text-muted")}
                   onClick={() => setView("grid")}
@@ -284,7 +286,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
                   <Grid2X2 className="h-4 w-4" />
                 </button>
                 <button
-                  aria-label="List view"
+                  aria-label={t("searchListView")}
                   aria-pressed={view === "list"}
                   className={cn("grid h-8 w-8 place-items-center rounded-lg", view === "list" ? "bg-primary text-cream" : "text-muted")}
                   onClick={() => setView("list")}
@@ -298,8 +300,8 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
 
           {results.length === 0 ? (
             <div className="mt-5 rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
-              <p className="font-display text-[17px] font-bold text-foreground">No properties match these filters</p>
-              <p className="mt-1.5 text-[13px] text-muted">Try widening the price range or clearing a property type.</p>
+              <p className="font-display text-[17px] font-bold text-foreground">{t("searchNoMatchTitle")}</p>
+              <p className="mt-1.5 text-[13px] text-muted">{t("searchNoMatchBody")}</p>
               <button
                 className="mt-4 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-[13px] font-bold text-cream"
                 onClick={() => {
@@ -309,7 +311,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
                 }}
                 type="button"
               >
-                Clear filters
+                {t("searchClearFilters")}
               </button>
             </div>
           ) : view === "grid" ? (
@@ -338,7 +340,7 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
                       </p>
                       <p className="mt-2.5 font-display text-[18px] font-extrabold text-primary">
                         {etb(listing.price)}
-                        {listing.purpose === "rent" && <span className="text-[12px] font-semibold text-muted"> /mo</span>}
+                        {listing.purpose === "rent" && <span className="text-[12px] font-semibold text-muted"> {t("perMonthShort")}</span>}
                       </p>
                       <div className="mt-2.5 flex flex-wrap gap-4 text-[12px] text-foreground/80">
                         <span className="inline-flex items-center gap-1.5">

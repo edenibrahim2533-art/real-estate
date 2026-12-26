@@ -8,6 +8,8 @@ export const ALLOWED_UPLOAD_TYPES: Record<string, { ext: string; maxBytes: numbe
   "image/png": { ext: "png", maxBytes: 5 * 1024 * 1024 },
   "image/webp": { ext: "webp", maxBytes: 5 * 1024 * 1024 },
   "application/pdf": { ext: "pdf", maxBytes: 10 * 1024 * 1024 },
+  "video/mp4": { ext: "mp4", maxBytes: 60 * 1024 * 1024 },
+  "video/webm": { ext: "webm", maxBytes: 60 * 1024 * 1024 },
 }
 
 const globalForS3 = globalThis as typeof globalThis & { __ethioEstateS3?: S3Client }
@@ -29,7 +31,7 @@ function s3(): S3Client {
 
 export function validateUpload(contentType: string, size: number): { ext: string } {
   const rule = ALLOWED_UPLOAD_TYPES[contentType]
-  if (!rule) throw new Error("Only JPEG, PNG, WebP images and PDF documents are accepted.")
+  if (!rule) throw new Error("Only JPEG, PNG, WebP images, PDF documents and MP4/WebM videos are accepted.")
   if (size <= 0 || size > rule.maxBytes) {
     throw new Error(`Files must be smaller than ${Math.round(rule.maxBytes / (1024 * 1024))} MB.`)
   }
@@ -58,13 +60,26 @@ export async function putUpload(input: {
   return { key, url: `/api/uploads/${key}`, size: input.body.byteLength, contentType: input.contentType }
 }
 
-export async function getUpload(key: string): Promise<{ body: Buffer; contentType: string } | null> {
+export interface UploadObject {
+  body: ReadableStream<Uint8Array>
+  contentType: string
+  contentRange?: string
+  contentLength?: number
+}
+
+export async function getUpload(key: string, range?: string): Promise<UploadObject | null> {
   if (!key.startsWith("uploads/") || key.includes("..")) return null
   try {
-    const result = await s3().send(new GetObjectCommand({ Bucket: BUCKET, Key: key }))
+    const result = await s3().send(
+      new GetObjectCommand({ Bucket: BUCKET, Key: key, Range: range || undefined }),
+    )
     if (!result.Body) return null
-    const bytes = await result.Body.transformToByteArray()
-    return { body: Buffer.from(bytes), contentType: result.ContentType || "application/octet-stream" }
+    return {
+      body: result.Body.transformToWebStream() as ReadableStream<Uint8Array>,
+      contentType: result.ContentType || "application/octet-stream",
+      contentRange: result.ContentRange,
+      contentLength: result.ContentLength,
+    }
   } catch {
     return null
   }

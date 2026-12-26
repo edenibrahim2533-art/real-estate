@@ -4,19 +4,21 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Box, Play } from "lucide-react"
 import { ListingCard } from "@/components/ee/listing-card"
+import { useTranslation } from "@/i18n-context"
 import { listings as staticListings, type Listing, type ListingType } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
-const filters: Array<{ label: string; value: ListingType | "all" }> = [
-  { label: "All", value: "all" },
-  { label: "Apartment", value: "Apartment" },
-  { label: "House", value: "House" },
-  { label: "Villa", value: "Villa" },
-  { label: "Commercial", value: "Commercial" },
-  { label: "Land", value: "Land" },
+const filters: Array<{ labelKey: string; value: ListingType | "all" }> = [
+  { labelKey: "filterAll", value: "all" },
+  { labelKey: "typeApartment", value: "Apartment" },
+  { labelKey: "typeHouse", value: "House" },
+  { labelKey: "typeVilla", value: "Villa" },
+  { labelKey: "typeCommercial", value: "Commercial" },
+  { labelKey: "typeLand", value: "Land" },
 ]
 
 export function FeaturedListings({ listings = staticListings }: { listings?: Listing[] }) {
+  const { t } = useTranslation()
   const [filter, setFilter] = useState<ListingType | "all">("all")
   const visible = listings
     .filter((listing) => !listing.offPlan)
@@ -26,7 +28,7 @@ export function FeaturedListings({ listings = staticListings }: { listings?: Lis
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="font-display text-[26px] font-extrabold text-foreground">Featured Properties in Addis Ababa</h2>
+        <h2 className="font-display text-[26px] font-extrabold text-foreground">{t("featuredTitle")}</h2>
         <div className="flex flex-wrap gap-1.5 rounded-xl border border-line bg-white p-1.5">
           {filters.map((item) => (
             <button
@@ -39,7 +41,7 @@ export function FeaturedListings({ listings = staticListings }: { listings?: Lis
               onClick={() => setFilter(item.value)}
               type="button"
             >
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </div>
@@ -51,7 +53,7 @@ export function FeaturedListings({ listings = staticListings }: { listings?: Lis
         ))}
         {visible.length === 0 && (
           <p className="col-span-4 rounded-2xl border border-dashed border-line bg-white p-8 text-center text-sm text-muted">
-            No listings in this category yet.
+            {t("featuredEmpty")}
           </p>
         )}
 
@@ -64,25 +66,23 @@ export function FeaturedListings({ listings = staticListings }: { listings?: Lis
               360°
             </span>
             <h3 className="font-display text-[22px] font-extrabold leading-tight">
-              Immerse Yourself
+              {t("tourTitleLine1")}
               <br />
-              in Real Spaces
+              {t("tourTitleLine2")}
             </h3>
-            <p className="mt-2 max-w-[240px] text-[12.5px] leading-5 text-cream/75">
-              Take a 360° virtual tour or explore in interactive 3D.
-            </p>
+            <p className="mt-2 max-w-[240px] text-[12.5px] leading-5 text-cream/75">{t("tourBody")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-gold px-4 text-[12.5px] font-bold text-deep transition hover:bg-[#e2b053]"
                 href="/properties/3-bedroom-apartment-bole#tour"
               >
-                <Play className="h-3.5 w-3.5" /> Take 360° Tour
+                <Play className="h-3.5 w-3.5" /> {t("take360Tour")}
               </Link>
               <Link
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-cream/40 px-4 text-[12.5px] font-bold text-cream transition hover:bg-cream/10"
                 href="/properties/3-bedroom-apartment-bole#tour"
               >
-                <Box className="h-3.5 w-3.5" /> Explore in 3D
+                <Box className="h-3.5 w-3.5" /> {t("searchExplore3d")}
               </Link>
             </div>
           </div>
@@ -91,7 +91,7 @@ export function FeaturedListings({ listings = staticListings }: { listings?: Lis
 
       <div className="mt-6 flex justify-end">
         <Link className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:text-deep" href="/search">
-          View all properties <ArrowRight className="h-4 w-4" />
+          {t("viewAllProperties")} <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
     </div>

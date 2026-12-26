@@ -49,7 +49,11 @@ for continuing the build. For the requirement-level status against the client do
 | `src/components/live/*` | Client live panels (`useApi`, `apiAction`) wired to the new APIs. |
 | `src/lib/ee-data.ts`, `property-details.ts`, `admin-data.ts`, `agent-data.ts`, `owner-data.ts`, `customer-data.ts`, `tenant-data.ts`, `directory-data.ts` | Static demo datasets for older marketing/catalogue pages. |
 | `src/context/marketplace-context.tsx` | Client session state (rehydrated from cookie via `/api/auth/me`), guest favorites merge, login (incl. MFA code)/register (incl. referral code)/logout. |
-| `src/i18n-context.tsx`, `src/locales/en.json`, `am.json` | EN/AM translation keys (291 EN / 183 AM). |
+| `src/i18n-context.tsx`, `src/lib/language.ts`, `src/locales/en.json`, `am.json` | EN/AM translation keys (**546 EN / 546 AM**, parity enforced by `tests/locales.test.ts`). Language persists via the `ee_lang` cookie (read by the root layout for `<html lang>` and initial language) + `localStorage`. |
+| `src/middleware.ts` | Per-request CSP nonce + enforcing `Content-Security-Policy` for document routes (API and files with extensions excluded); sets `x-nonce` for the root layout's inline theme script. |
+| `src/lib/property-media.ts` | Shared `parseMediaInput` validation for `properties.media` (panoramas, video, floor plans, 3D model), used by listing create and update. |
+| `src/components/dashboard/listing-form.tsx`, `media-manager.tsx` | Dashboard listing form; media manager uploads gallery photos (`listing`), 360° panoramas (`tour`) and video walkthrough + poster (`video`) via `/api/uploads` (`uploadFile()` in `src/lib/api.ts`). `src/lib/storage.ts` accepts MP4/WebM ≤60 MB and streams uploads with `Range` support. |
+| `src/components/ee/{site-header,site-footer,home-landing,marketplace-search,featured-listings,listing-card,search-experience,map-search,agents-directory,projects-index,agencies-index,developers-index}.tsx` | Localized public marketing/discovery surfaces (use `useTranslation()`). Detail pages (`/properties/[id]`, `/projects/[slug]`, profiles) still use English fixture copy. |
 | `public/sw.js`, `public/manifest.webmanifest` | Offline service worker + PWA manifest. |
 | `documentation/` | Status, test, architecture, API, schema, run, deployment, security, user manual and handover docs. |
 
@@ -91,12 +95,19 @@ for continuing the build. For the requirement-level status against the client do
 2. **Email + SMS providers** — password-reset delivery in production and e-signature OTP delivery
    need configured providers (dev returns the reset link; contracts use a demo OTP).
 3. **Mobile builds** — run `pnpm mobile:sync`, build/sign APK and IPA in CI, verify deep links.
-4. **CSP enforcement** — currently report-only; add nonces before switching to enforcing.
-5. **Shared rate-limit store** — in-memory limiter is per instance; move to a shared store for
+4. **Shared rate-limit store** — in-memory limiter is per instance; move to a shared store for
    multi-instance deployments.
-6. **Remaining catalogue/marketing fixtures** — older public/portal pages still read static
+5. **Remaining catalogue/marketing fixtures** — older public/portal pages still read static
    `*-data.ts`; migrate them to APIs and delete duplicated fixtures as they move over.
+6. **Long-form detail copy (bilingual)** — the public chrome, landing, search, map and directory
+   index pages are localized (546/546 keys); property/project/agency/developer/agent detail pages
+   still render curated English fixture copy. Translate those as they move onto live APIs.
 7. **Legal/registry** — Carta verification is moderator-approval only.
+8. **CSP maintenance** — the policy is enforcing and nonce-based (`src/middleware.ts`, wired to
+   the inline theme script via `x-nonce`). Inline `<script>` tags need the nonce from
+   `headers().get("x-nonce")`; dev-only `'unsafe-eval'`/`ws:` are added automatically. Do not
+   introduce `dangerouslySetInnerHTML` without a nonce, and keep middleware in the request path
+   (without it the nonce is empty and hydration breaks).
 
 ## Conventions & guardrails
 

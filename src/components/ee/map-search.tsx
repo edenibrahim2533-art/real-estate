@@ -4,26 +4,28 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, BedDouble, MapPin, Ruler } from "lucide-react"
 import { MarketplaceMap } from "@/components/ee/marketplace-map"
+import { useTranslation } from "@/i18n-context"
 import { etb, listings as staticListings, type Listing, type ListingType } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
-const typeOptions: Array<{ label: string; value: "all" | ListingType }> = [
-  { label: "All types", value: "all" },
-  { label: "Apartment", value: "Apartment" },
-  { label: "Villa", value: "Villa" },
-  { label: "House", value: "House" },
-  { label: "Commercial", value: "Commercial" },
-  { label: "Land", value: "Land" },
+const typeOptions: Array<{ labelKey: string; value: "all" | ListingType }> = [
+  { labelKey: "mapAllTypes", value: "all" },
+  { labelKey: "typeApartment", value: "Apartment" },
+  { labelKey: "typeVilla", value: "Villa" },
+  { labelKey: "typeHouse", value: "House" },
+  { labelKey: "typeCommercial", value: "Commercial" },
+  { labelKey: "typeLand", value: "Land" },
 ]
 
 export function MapSearch({ initialPurpose, listings = staticListings }: { initialPurpose: "sale" | "rent"; listings?: Listing[] }) {
+  const { t } = useTranslation()
   const [purpose, setPurpose] = useState<"sale" | "rent">(initialPurpose)
   const [type, setType] = useState<"all" | ListingType>("all")
   const [selected, setSelected] = useState<string | null>(null)
 
   const results = useMemo(
     () => listings.filter((listing) => listing.purpose === purpose && (type === "all" || listing.type === type)),
-    [purpose, type]
+    [listings, purpose, type]
   )
 
   const pins = useMemo(
@@ -57,7 +59,7 @@ export function MapSearch({ initialPurpose, listings = staticListings }: { initi
               }}
               type="button"
             >
-              {option === "sale" ? "Buy" : "Rent"}
+              {option === "sale" ? t("navBuy") : t("navRent")}
             </button>
           ))}
         </div>
@@ -76,12 +78,14 @@ export function MapSearch({ initialPurpose, listings = staticListings }: { initi
               }}
               type="button"
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           ))}
         </div>
         <span className="ml-auto pr-2 text-[12px] font-semibold text-muted">
-          {results.length} {results.length === 1 ? "home" : "homes"} on the map
+          {results.length === 1
+            ? t("mapHomesOnMapOne")
+            : t("mapHomesOnMapOther", { count: results.length })}
         </span>
       </div>
 
@@ -110,10 +114,10 @@ export function MapSearch({ initialPurpose, listings = staticListings }: { initi
                       </span>
                       <span className="mt-1 block font-display text-[15px] font-extrabold text-primary">
                         {etb(listing.price)}
-                        {listing.purpose === "rent" && <span className="text-[10.5px] font-medium text-muted"> /month</span>}
+                        {listing.purpose === "rent" && <span className="text-[10.5px] font-medium text-muted"> {t("perMonthShort")}</span>}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-3 text-[11px] text-muted">
-                        <span className="inline-flex items-center gap-1"><BedDouble className="h-3 w-3" /> {listing.beds} beds</span>
+                        <span className="inline-flex items-center gap-1"><BedDouble className="h-3 w-3" /> {listing.beds} {t("bedsShort")}</span>
                         <span className="inline-flex items-center gap-1"><Ruler className="h-3 w-3" /> {listing.area} m²</span>
                       </span>
                     </span>
@@ -123,7 +127,7 @@ export function MapSearch({ initialPurpose, listings = staticListings }: { initi
             })}
             {results.length === 0 && (
               <li className="rounded-2xl border border-dashed border-line bg-card p-6 text-center text-[12.5px] text-muted">
-                No homes match these filters. Try another property type.
+                {t("mapNoHomes")}
               </li>
             )}
           </ul>
@@ -147,14 +151,14 @@ export function MapSearch({ initialPurpose, listings = staticListings }: { initi
                 <p className="truncate text-[11.5px] text-muted">{active.location}</p>
                 <p className="text-[12.5px] font-bold text-primary">
                   {etb(active.price)}
-                  {active.purpose === "rent" && <span className="text-[10.5px] font-medium text-muted"> /month</span>}
+                  {active.purpose === "rent" && <span className="text-[10.5px] font-medium text-muted"> {t("perMonthShort")}</span>}
                 </p>
               </div>
               <Link
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-[12px] font-bold text-cream"
                 href={`/properties/${active.slug}`}
               >
-                Open <ArrowRight className="h-3.5 w-3.5" />
+                {t("open")} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           )}

@@ -12,9 +12,9 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "Segoe UI", "sans-serif"],
-        display: ["var(--font-jakarta)", "Inter", "Segoe UI", "sans-serif"],
-        amharic: ["Noto Sans Ethiopic", "sans-serif"],
+        sans: ["var(--font-inter)", "var(--font-ethiopic)", "Inter", "Segoe UI", "sans-serif"],
+        display: ["var(--font-jakarta)", "var(--font-ethiopic)", "Inter", "Segoe UI", "sans-serif"],
+        amharic: ["var(--font-ethiopic)", "Noto Sans Ethiopic", "sans-serif"],
       },
       colors: {
         background: token("background"),
