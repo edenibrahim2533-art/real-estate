@@ -4,8 +4,30 @@ import Link from "next/link"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import {
+  ArrowUpRight,
+  BadgeCheck,
+  Bell,
+  Building2,
+  CalendarDays,
+  CreditCard,
+  FileSignature,
+  Heart,
+  LayoutDashboard,
+  MessageSquare,
+  Plus,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  UserCheck,
+  Users,
+  Wallet,
+} from "lucide-react"
+import {
   Badge,
   Btn,
+  LiveBadge,
+  OverviewHero,
   PanelFrame,
   StateRow,
   StatCard,
@@ -18,6 +40,7 @@ import {
   useApi,
 } from "./core"
 import { uploadFile } from "@/lib/api"
+import { PushToggle } from "@/components/ee/push-toggle"
 import type {
   Appointment,
   AuditLog,
@@ -31,9 +54,6 @@ import type {
 } from "@/lib/data-store"
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : "Action failed")
-
-const quickLinkCls =
-  "inline-flex items-center rounded-xl border border-line bg-card px-3.5 py-2 text-[12.5px] font-bold text-foreground transition hover:border-primary/40"
 
 function statusLabel(value: string) {
   return value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase())
@@ -93,6 +113,7 @@ export function NotificationsPanel() {
 
   return (
     <div className="space-y-4">
+      <PushToggle />
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Total" value={all.length} />
         <StatCard label="Unread" value={unread} />
@@ -206,7 +227,7 @@ export function KycPanel() {
       </div>
 
       {latest?.status === "rejected" && latest.notes ? (
-        <p className="rounded-xl bg-dangersoft px-3 py-2 text-[12.5px] font-medium text-danger" role="alert">
+        <p className="rounded-2xl border border-danger/20 bg-dangersoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-danger" role="alert">
           Reviewer note: {latest.notes}
         </p>
       ) : null}
@@ -215,7 +236,7 @@ export function KycPanel() {
         <PanelFrame title="Submit identity verification">
           <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit}>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="kyc-type">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="kyc-type">
                 Document type
               </label>
               <select className={inputCls} id="kyc-type" onChange={(event) => setIdType(event.target.value as KycSubmission["idType"])} value={idType}>
@@ -227,13 +248,13 @@ export function KycPanel() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="kyc-number">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="kyc-number">
                 Document number
               </label>
               <input className={inputCls} id="kyc-number" onChange={(event) => setIdNumber(event.target.value)} placeholder="e.g. 1234567890" value={idNumber} />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="kyc-upload">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="kyc-upload">
                 Upload the document
               </label>
               <input
@@ -246,7 +267,7 @@ export function KycPanel() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="kyc-url">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="kyc-url">
                 Document link
               </label>
               <input className={inputCls} id="kyc-url" onChange={(event) => setDocumentUrl(event.target.value)} placeholder="https:// or uploaded file link" value={documentUrl} />
@@ -260,7 +281,7 @@ export function KycPanel() {
           </form>
         </PanelFrame>
       ) : (
-        <p className="rounded-xl bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">
+        <p className="rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">
           {kycStatus === "verified"
             ? "Your identity is verified — your badge is active across EthioEstate."
             : "Your submission is with a moderator. You will be notified once it is reviewed."}
@@ -322,9 +343,9 @@ export function KycReviewPanel() {
     >
       <StateRow loading={loading && !data} error={error} empty={!loading && rows.length === 0} onRetry={reload} />
       {rows.length > 0 && (
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="ee-scroll -mx-5 overflow-x-auto px-5 sm:mx-0 sm:rounded-2xl sm:border sm:border-line/80 sm:px-0">
           <table className="w-full min-w-[720px] border-collapse">
-            <thead>
+            <thead className="bg-surface/60">
               <tr className="border-b border-line">
                 <Th>Applicant</Th>
                 <Th>Document</Th>
@@ -408,6 +429,7 @@ export function AuditPanel({ compact = false }: { compact?: boolean }) {
           </Badge>
         ) : null
       }
+      icon={<FileSignature className="h-4 w-4" />}
       title="Audit trail"
     >
       <StateRow loading={loading && !data} error={error} empty={!loading && logs.length === 0} onRetry={reload} />
@@ -497,7 +519,7 @@ export function SecurityPanel({ showAudit = false }: { showAudit?: boolean }) {
         <StateRow loading={loading && !data} error={error} onRetry={reload} />
 
         {recoveryCodes && recoveryCodes.length > 0 && (
-          <div className="mb-3 rounded-xl border border-line bg-goldsoft/70 p-3">
+          <div className="mb-3 rounded-2xl border border-gold/25 bg-goldsoft/70 p-3.5">
             <p className="text-[12.5px] font-bold text-golddeep">Save these recovery codes now — they are shown once.</p>
             <ul className="mt-2 grid grid-cols-2 gap-1 font-mono text-[12px] text-foreground sm:grid-cols-3">
               {recoveryCodes.map((item) => (
@@ -514,7 +536,7 @@ export function SecurityPanel({ showAudit = false }: { showAudit?: boolean }) {
             </p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="w-48">
-                <label className="mb-1 block text-[12px] font-semibold" htmlFor="mfa-disable-code">
+                <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="mfa-disable-code">
                   Current code
                 </label>
                 <input
@@ -537,14 +559,14 @@ export function SecurityPanel({ showAudit = false }: { showAudit?: boolean }) {
             <p className="text-[12.5px] text-muted">
               Add this key to your authenticator app (Google Authenticator, Authy, 1Password), then enter the 6-digit code it shows.
             </p>
-            <div className="rounded-xl border border-line bg-surface/60 p-3 text-[12px]">
+            <div className="rounded-2xl border border-line/80 bg-surface/60 p-3.5 text-[12px]">
               <p className="font-semibold text-foreground">Setup key</p>
               <p className="mt-1 break-all font-mono text-[13px] text-primary">{enroll.secret}</p>
               <p className="mt-2 break-all text-[11px] text-muted">{enroll.otpauthUrl}</p>
             </div>
             <div className="flex flex-wrap items-end gap-2">
               <div className="w-48">
-                <label className="mb-1 block text-[12px] font-semibold" htmlFor="mfa-confirm-code">
+                <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="mfa-confirm-code">
                   Verification code
                 </label>
                 <input
@@ -580,11 +602,11 @@ export function SecurityPanel({ showAudit = false }: { showAudit?: boolean }) {
           Passwords are stored as scrypt hashes and never leave the server. Sessions use a signed, HttpOnly cookie that is cleared on sign-out.
           Need a new password? Request a one-time reset link from the sign-in screen.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link className={quickLinkCls} href="/forgot-password">
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link className="ee-btn ee-btn-ghost px-4 text-[12px]" href="/forgot-password">
             Send password reset link
           </Link>
-          <Link className={quickLinkCls} href="/settings">
+          <Link className="ee-btn ee-btn-ghost px-4 text-[12px]" href="/settings">
             Notification preferences
           </Link>
         </div>
@@ -626,7 +648,7 @@ export function PeoplePanel({ role }: { role: User["role"] }) {
 
       <PanelFrame title={`Accounts (${rows.length})`}>
         <div className="mb-3">
-          <label className="mb-1 block text-[11.5px] font-semibold text-muted" htmlFor="people-search">
+          <label className="mb-1.5 block text-[11.5px] font-semibold text-muted" htmlFor="people-search">
             Search accounts
           </label>
           <input
@@ -640,9 +662,9 @@ export function PeoplePanel({ role }: { role: User["role"] }) {
         </div>
         <StateRow loading={loading && !data} error={error} empty={!loading && rows.length === 0} onRetry={reload} />
         {rows.length > 0 && (
-          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="ee-scroll -mx-5 overflow-x-auto px-5 sm:mx-0 sm:rounded-2xl sm:border sm:border-line/80 sm:px-0">
             <table className="w-full min-w-[720px] border-collapse">
-              <thead>
+              <thead className="bg-surface/60">
                 <tr className="border-b border-line">
                   <Th>Account</Th>
                   <Th>Contact</Th>
@@ -704,9 +726,9 @@ export function AgenciesPanel() {
     <PanelFrame title={`Agencies (${groups.length})`}>
       <StateRow loading={loading && !data} error={error} empty={!loading && groups.length === 0} onRetry={reload} />
       {groups.length > 0 && (
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="ee-scroll -mx-5 overflow-x-auto px-5 sm:mx-0 sm:rounded-2xl sm:border sm:border-line/80 sm:px-0">
           <table className="w-full min-w-[600px] border-collapse">
-            <thead>
+            <thead className="bg-surface/60">
               <tr className="border-b border-line">
                 <Th>Agency</Th>
                 <Th>Agents</Th>
@@ -735,15 +757,43 @@ export function AgenciesPanel() {
 
 /* -------------------------------- overviews -------------------------------- */
 
+const heroGhostCls =
+  "ee-btn border border-cream/20 bg-cream/[0.08] px-5 text-[12.5px] font-bold text-cream backdrop-blur transition hover:bg-cream/[0.16]"
+
+function HeroAside({ items }: { items: Array<{ label: string; value: React.ReactNode }> }) {
+  return (
+    <div className="w-full rounded-2xl border border-cream/15 bg-cream/[0.08] p-4 backdrop-blur-md sm:min-w-[220px]">
+      <LiveBadge />
+      <dl className="mt-3.5 space-y-2.5">
+        {items.map((item) => (
+          <div className="flex items-baseline justify-between gap-4" key={item.label}>
+            <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-cream/60">{item.label}</dt>
+            <dd className="tnum text-right font-display text-[14px] font-bold text-cream">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
 function QuickLinks({ links }: { links: { href: string; label: string }[] }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
       {links.map((link) => (
-        <Link className={quickLinkCls} href={link.href} key={link.href}>
-          {link.label}
-        </Link>
+        <li key={link.href}>
+          <Link
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-surface/40 px-4 py-3 text-[12.5px] font-bold text-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-card hover:shadow-soft"
+            href={link.href}
+          >
+            <span className="truncate">{link.label}</span>
+            <ArrowUpRight
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-muted transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+            />
+          </Link>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 
@@ -764,19 +814,46 @@ export function OwnerOverviewPanel() {
   })
 
   const loading = properties.loading && !properties.data
+  const firstName = me.data?.user?.name?.split(" ")[0]
+  const published = listings.filter((p) => p.status === "published").length
+  const awaitingReview = listings.filter((p) => p.status === "pending_review").length
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <OverviewHero
+        actions={
+          <>
+            <Link className="ee-btn ee-btn-gold px-5 text-[12.5px]" href="/owner/add-property">
+              <Plus aria-hidden="true" className="h-4 w-4" /> Add a property
+            </Link>
+            <Link className={heroGhostCls} href="/owner/properties">
+              <Building2 aria-hidden="true" className="h-4 w-4" /> Manage listings
+            </Link>
+          </>
+        }
+        aside={
+          <HeroAside
+            items={[
+              { label: "Published", value: published },
+              { label: "In review", value: awaitingReview },
+              { label: "KYC", value: statusLabel(me.data?.user?.kycStatus ?? "none") },
+            ]}
+          />
+        }
+        description="Listings, inquiries, negotiation and viewings sync live from your EthioEstate portfolio."
+        eyebrow="Portfolio overview"
+        title={firstName ? `Welcome back, ${firstName}` : "Your portfolio, live"}
+      />
       <StateRow loading={loading} error={properties.error} onRetry={properties.reload} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Listings" value={listings.length} hint={`${listings.filter((p) => p.status === "published").length} published`} />
-        <StatCard label="New inquiries" value={newInquiries.length} />
-        <StatCard label="Open offers" value={openOffers.length} hint="Submitted or countered" />
-        <StatCard label="Pending viewings" value={pendingViewings.length} />
+        <StatCard hint={`${published} published`} icon={<Building2 className="h-[18px] w-[18px]" />} label="Listings" value={listings.length} />
+        <StatCard icon={<MessageSquare className="h-[18px] w-[18px]" />} label="New inquiries" tone="blue" value={newInquiries.length} />
+        <StatCard hint="Submitted or countered" icon={<FileSignature className="h-[18px] w-[18px]" />} label="Open offers" tone="gold" value={openOffers.length} />
+        <StatCard icon={<CalendarDays className="h-[18px] w-[18px]" />} label="Pending viewings" tone="blue" value={pendingViewings.length} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelFrame title="Needs your attention">
+        <PanelFrame icon={<Sparkles className="h-4 w-4" />} title="Needs your attention">
           {needsCheck.length === 0 && listings.filter((p) => p.status === "pending_review").length === 0 ? (
             <p className="py-2 text-[12.5px] text-muted">Nothing needs a confirmation or review right now.</p>
           ) : (
@@ -805,7 +882,7 @@ export function OwnerOverviewPanel() {
           )}
         </PanelFrame>
 
-        <PanelFrame title="Latest inquiries">
+        <PanelFrame icon={<MessageSquare className="h-4 w-4" />} title="Latest inquiries">
           {newInquiries.length === 0 ? (
             <p className="py-2 text-[12.5px] text-muted">No new inquiries yet.</p>
           ) : (
@@ -825,7 +902,7 @@ export function OwnerOverviewPanel() {
         </PanelFrame>
       </div>
 
-      <PanelFrame title="Quick links">
+      <PanelFrame icon={<LayoutDashboard className="h-4 w-4" />} title="Jump back in">
         <QuickLinks
           links={[
             { href: "/owner/properties", label: "Property management" },
@@ -862,21 +939,54 @@ export function WorkspaceOverviewPanel({ kind }: { kind: "agent" | "agency" }) {
   const openLeads = allLeads.filter((lead) => !["closed_won", "closed_lost"].includes(lead.stage))
   const openOffers = (offers.data?.offers ?? []).filter((offer) => offer.status === "submitted" || offer.status === "countered")
   const upcoming = (appointments.data?.appointments ?? []).filter((item) => item.status === "pending" || item.status === "confirmed")
+  const me = useApi<MeShape>("/api/auth/me")
+  const firstName = me.data?.user?.name?.split(" ")[0]
+  const published = listings.filter((p) => p.status === "published").length
+  const pendingApps = apps.filter((a) => a.status === "pending").length
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <OverviewHero
+        actions={
+          <>
+            <Link className="ee-btn ee-btn-gold px-5 text-[12.5px]" href={kind === "agency" ? "/agency/properties" : "/agent/properties"}>
+              <Building2 aria-hidden="true" className="h-4 w-4" /> {kind === "agency" ? "Agency listings" : "My listings"}
+            </Link>
+            <Link className={heroGhostCls} href={kind === "agency" ? "/agency/leads" : "/agent/leads"}>
+              <TrendingUp aria-hidden="true" className="h-4 w-4" /> Leads pipeline
+            </Link>
+          </>
+        }
+        aside={
+          <HeroAside
+            items={[
+              { label: "Published", value: published },
+              { label: "Open leads", value: openLeads.length },
+              { label: "Wallet", value: etb(wallet.data?.wallet.balanceEtb ?? 0) },
+            ]}
+          />
+        }
+        description="Your listings, lead pipeline, viewings and wallet update in real time as clients move."
+        eyebrow={kind === "agency" ? "Agency overview" : "Agent overview"}
+        title={firstName ? `Welcome back, ${firstName}` : "Your desk, live"}
+      />
       <StateRow loading={properties.loading && !properties.data} error={properties.error} onRetry={properties.reload} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="My listings" value={listings.length} hint={`${listings.filter((p) => p.status === "published").length} published`} />
-        <StatCard label="Applications pending" value={apps.filter((a) => a.status === "pending").length} />
-        <StatCard label="Open leads" value={openLeads.length} hint={`${allLeads.length} total`} />
-        <StatCard label="Open offers" value={openOffers.length} />
-        <StatCard label="Viewings booked" value={upcoming.length} />
-        <StatCard label="Wallet balance" value={etb(wallet.data?.wallet.balanceEtb ?? 0)} hint={`${etb(wallet.data?.wallet.pendingEtb ?? 0)} pending`} />
+        <StatCard hint={`${published} published`} icon={<Building2 className="h-[18px] w-[18px]" />} label="My listings" value={listings.length} />
+        <StatCard icon={<UserCheck className="h-[18px] w-[18px]" />} label="Applications pending" tone="gold" value={pendingApps} />
+        <StatCard hint={`${allLeads.length} total`} icon={<TrendingUp className="h-[18px] w-[18px]" />} label="Open leads" tone="blue" value={openLeads.length} />
+        <StatCard icon={<FileSignature className="h-[18px] w-[18px]" />} label="Open offers" tone="gold" value={openOffers.length} />
+        <StatCard icon={<CalendarDays className="h-[18px] w-[18px]" />} label="Viewings booked" tone="blue" value={upcoming.length} />
+        <StatCard
+          hint={`${etb(wallet.data?.wallet.pendingEtb ?? 0)} pending`}
+          icon={<Wallet className="h-[18px] w-[18px]" />}
+          label="Wallet balance"
+          value={etb(wallet.data?.wallet.balanceEtb ?? 0)}
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelFrame title="Pipeline by stage">
+        <PanelFrame icon={<TrendingUp className="h-4 w-4" />} title="Pipeline by stage">
           {openLeads.length === 0 ? (
             <p className="py-2 text-[12.5px] text-muted">No open leads yet.</p>
           ) : (
@@ -893,7 +1003,7 @@ export function WorkspaceOverviewPanel({ kind }: { kind: "agent" | "agency" }) {
             </ul>
           )}
         </PanelFrame>
-        <PanelFrame title="Pending representation requests">
+        <PanelFrame icon={<UserCheck className="h-4 w-4" />} title="Pending representation requests">
           {apps.filter((a) => a.status === "pending").length === 0 ? (
             <p className="py-2 text-[12.5px] text-muted">No requests awaiting a decision.</p>
           ) : (
@@ -912,7 +1022,7 @@ export function WorkspaceOverviewPanel({ kind }: { kind: "agent" | "agency" }) {
         </PanelFrame>
       </div>
 
-      <PanelFrame title="Quick links">
+      <PanelFrame icon={<LayoutDashboard className="h-4 w-4" />} title="Jump back in">
         <QuickLinks
           links={
             kind === "agency"
@@ -949,20 +1059,62 @@ export function CustomerOverviewPanel() {
   const myOffers = offers.data?.offers ?? []
   const myViewings = appointments.data?.appointments ?? []
   const unread = (notifications.data?.notifications ?? []).filter((item) => !item.read)
+  const firstName = me.data?.user?.name?.split(" ")[0]
+  const savedCount = favorites.data?.favorites.length ?? 0
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <OverviewHero
+        actions={
+          <>
+            <Link className="ee-btn ee-btn-gold px-5 text-[12.5px]" href="/search">
+              <Search aria-hidden="true" className="h-4 w-4" /> Browse listings
+            </Link>
+            <Link className={heroGhostCls} href="/customer/favorites">
+              <Heart aria-hidden="true" className="h-4 w-4" /> Saved homes
+            </Link>
+          </>
+        }
+        aside={
+          <HeroAside
+            items={[
+              { label: "Saved homes", value: savedCount },
+              { label: "Unread", value: unread.length },
+              { label: "KYC", value: statusLabel(me.data?.user?.kycStatus ?? "none") },
+            ]}
+          />
+        }
+        description="Saved homes, offers, viewings and payments stay in sync from your buyer account."
+        eyebrow="Account overview"
+        title={firstName ? `Welcome back, ${firstName}` : "Your next address, in motion"}
+      />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Saved homes" value={favorites.data?.favorites.length ?? 0} />
-        <StatCard label="Offers" value={myOffers.length} hint={`${myOffers.filter((o) => o.status === "submitted" || o.status === "countered").length} open`} />
-        <StatCard label="Viewings" value={myViewings.length} hint={`${myViewings.filter((a) => a.status === "pending").length} awaiting confirmation`} />
-        <StatCard label="Unread notifications" value={unread.length} />
-        <StatCard label="Wallet balance" value={etb(wallet.data?.wallet.balanceEtb ?? 0)} />
-        <StatCard label="KYC status" value={statusLabel(me.data?.user?.kycStatus ?? "none")} />
+        <StatCard icon={<Heart className="h-[18px] w-[18px]" />} label="Saved homes" tone="gold" value={savedCount} />
+        <StatCard
+          hint={`${myOffers.filter((o) => o.status === "submitted" || o.status === "countered").length} open`}
+          icon={<FileSignature className="h-[18px] w-[18px]" />}
+          label="Offers"
+          value={myOffers.length}
+        />
+        <StatCard
+          hint={`${myViewings.filter((a) => a.status === "pending").length} awaiting confirmation`}
+          icon={<CalendarDays className="h-[18px] w-[18px]" />}
+          label="Viewings"
+          tone="blue"
+          value={myViewings.length}
+        />
+        <StatCard icon={<Bell className="h-[18px] w-[18px]" />} label="Unread notifications" tone="red" value={unread.length} />
+        <StatCard icon={<Wallet className="h-[18px] w-[18px]" />} label="Wallet balance" value={etb(wallet.data?.wallet.balanceEtb ?? 0)} />
+        <StatCard
+          icon={<BadgeCheck className="h-[18px] w-[18px]" />}
+          label="KYC status"
+          tone="blue"
+          value={statusLabel(me.data?.user?.kycStatus ?? "none")}
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelFrame title="My offers">
+        <PanelFrame icon={<FileSignature className="h-4 w-4" />} title="My offers">
           {myOffers.length === 0 ? (
             <p className="py-2 text-[12.5px] text-muted">No offers yet — browse listings and make your first offer.</p>
           ) : (
@@ -984,7 +1136,7 @@ export function CustomerOverviewPanel() {
             </ul>
           )}
         </PanelFrame>
-        <PanelFrame title="Upcoming viewings">
+        <PanelFrame icon={<CalendarDays className="h-4 w-4" />} title="Upcoming viewings">
           {myViewings.length === 0 ? (
             <p className="py-2 text-[12.5px] text-muted">No viewings booked yet.</p>
           ) : (
@@ -1008,7 +1160,7 @@ export function CustomerOverviewPanel() {
         </PanelFrame>
       </div>
 
-      <PanelFrame title="Quick links">
+      <PanelFrame icon={<LayoutDashboard className="h-4 w-4" />} title="Jump back in">
         <QuickLinks
           links={[
             { href: "/customer/favorites", label: "Favorites" },
@@ -1033,18 +1185,44 @@ export function TenantOverviewPanel() {
   const unread = (notifications.data?.notifications ?? []).filter((item) => !item.read).length
   const allPayments = payments.data?.payments ?? []
   const due = allPayments.filter((payment) => payment.status && payment.status !== "paid")
+  const me = useApi<MeShape>("/api/auth/me")
+  const firstName = me.data?.user?.name?.split(" ")[0]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <OverviewHero
+        actions={
+          <>
+            <Link className="ee-btn ee-btn-gold px-5 text-[12.5px]" href="/tenant/payments">
+              <CreditCard aria-hidden="true" className="h-4 w-4" /> Rent payments
+            </Link>
+            <Link className={heroGhostCls} href="/tenant/lease">
+              <FileSignature aria-hidden="true" className="h-4 w-4" /> My lease
+            </Link>
+          </>
+        }
+        aside={
+          <HeroAside
+            items={[
+              { label: "Wallet", value: etb(wallet.data?.wallet.balanceEtb ?? 0) },
+              { label: "Due", value: due.length },
+              { label: "Unread", value: unread },
+            ]}
+          />
+        }
+        description="Rent schedule, payments and lease documents in one calm, live view of your tenancy."
+        eyebrow="Tenancy overview"
+        title={firstName ? `Welcome back, ${firstName}` : "Your tenancy, live"}
+      />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Wallet balance" value={etb(wallet.data?.wallet.balanceEtb ?? 0)} />
-        <StatCard label="Rent payments" value={allPayments.length} />
-        <StatCard label="Payments due" value={due.length} />
-        <StatCard label="Unread notifications" value={unread} />
+        <StatCard icon={<Wallet className="h-[18px] w-[18px]" />} label="Wallet balance" value={etb(wallet.data?.wallet.balanceEtb ?? 0)} />
+        <StatCard icon={<CalendarDays className="h-[18px] w-[18px]" />} label="Rent payments" tone="blue" value={allPayments.length} />
+        <StatCard icon={<CreditCard className="h-[18px] w-[18px]" />} label="Payments due" tone="gold" value={due.length} />
+        <StatCard icon={<Bell className="h-[18px] w-[18px]" />} label="Unread notifications" tone="grey" value={unread} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelFrame title="Rent payments due">
+        <PanelFrame icon={<CreditCard className="h-4 w-4" />} title="Rent payments due">
           {due.length === 0 ? (
             <p className="py-2 text-[12.5px] text-muted">No outstanding rent payments.</p>
           ) : (
@@ -1061,7 +1239,7 @@ export function TenantOverviewPanel() {
             </ul>
           )}
         </PanelFrame>
-        <PanelFrame title="Quick links">
+        <PanelFrame icon={<LayoutDashboard className="h-4 w-4" />} title="Jump back in">
           <QuickLinks
             links={[
               { href: "/tenant/lease", label: "My lease" },
@@ -1088,19 +1266,62 @@ export function AdminOverviewPanel() {
   const kycPending = (kyc.data?.submissions ?? []).filter((item) => item.status === "pending").length
   const openOffers = (offers.data?.offers ?? []).filter((offer) => offer.status === "submitted" || offer.status === "countered").length
   const pendingViewings = (appointments.data?.appointments ?? []).filter((item) => item.status === "pending").length
+  const me = useApi<MeShape>("/api/auth/me")
+  const firstName = me.data?.user?.name?.split(" ")[0]
+  const awaitingReview = pending.data?.properties.length ?? 0
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <OverviewHero
+        actions={
+          <>
+            <Link className="ee-btn ee-btn-gold px-5 text-[12.5px]" href="/admin/moderation">
+              <Sparkles aria-hidden="true" className="h-4 w-4" /> Moderation queue
+            </Link>
+            <Link className={heroGhostCls} href="/admin/security">
+              <ShieldCheck aria-hidden="true" className="h-4 w-4" /> Security &amp; audit
+            </Link>
+          </>
+        }
+        aside={
+          <HeroAside
+            items={[
+              { label: "Accounts", value: totalUsers },
+              { label: "In review", value: awaitingReview },
+              { label: "KYC pending", value: kycPending },
+            ]}
+          />
+        }
+        description="Moderation, KYC approvals, listings and platform health across EthioEstate — read live."
+        eyebrow="Platform overview"
+        title={firstName ? `Welcome back, ${firstName}` : "Platform command centre"}
+      />
       <StateRow loading={users.loading && !users.data} error={users.error} onRetry={users.reload} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Accounts" value={totalUsers} hint={`${counts.agent ?? 0} agents · ${counts.owner ?? 0} owners`} />
-        <StatCard label="Listings awaiting review" value={pending.data?.properties.length ?? 0} />
-        <StatCard label="KYC pending" value={kycPending} />
-        <StatCard label="Open offers" value={openOffers} hint={`${pendingViewings} viewings pending`} />
+        <StatCard
+          hint={`${counts.agent ?? 0} agents · ${counts.owner ?? 0} owners`}
+          icon={<Users className="h-[18px] w-[18px]" />}
+          label="Accounts"
+          value={totalUsers}
+        />
+        <StatCard
+          hint="Listings pending moderation"
+          icon={<Building2 className="h-[18px] w-[18px]" />}
+          label="Awaiting review"
+          tone="gold"
+          value={awaitingReview}
+        />
+        <StatCard icon={<BadgeCheck className="h-[18px] w-[18px]" />} label="KYC pending" tone="blue" value={kycPending} />
+        <StatCard
+          hint={`${pendingViewings} viewings pending`}
+          icon={<FileSignature className="h-[18px] w-[18px]" />}
+          label="Open offers"
+          value={openOffers}
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <PanelFrame title="Role distribution">
+        <PanelFrame icon={<Users className="h-4 w-4" />} title="Role distribution">
           <ul className="divide-y divide-line">
             {["buyer", "owner", "agent", "developer", "admin"].map((role) => (
               <li className="flex items-center justify-between gap-2 py-2" key={role}>
@@ -1110,7 +1331,7 @@ export function AdminOverviewPanel() {
             ))}
           </ul>
         </PanelFrame>
-        <PanelFrame className="lg:col-span-2" title="Quick links">
+        <PanelFrame className="lg:col-span-2" icon={<LayoutDashboard className="h-4 w-4" />} title="Jump back in">
           <QuickLinks
             links={[
               { href: "/admin/moderation", label: "Moderation queue" },

@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation"
 import { Bell, ChevronDown, LogOut, Menu, Search, Settings, X } from "lucide-react"
 import { Logo } from "@/components/ee/logo"
 import { PortalThemeProvider, ThemeToggle } from "@/components/ee/portal-theme"
-import { Avatar } from "@/components/ee/ui"
+import { useMarketplace } from "@/context/marketplace-context"
+import { useTranslation } from "@/i18n-context"
+import { useCurrency } from "@/components/ee/currency-preference"
 import {
   PORTAL_NAV,
   findActiveLeaf,
@@ -18,7 +20,8 @@ import { cn } from "@/lib/utils"
 export type { PortalKey }
 
 interface PortalConfig {
-  profile: { name: string; role: string; badge?: string; avatar: string; org?: string }
+  role: string
+  badge?: string
   promo?: { title: string; body: string; cta: string; href: string; image?: string }
   notificationsHref: string
   settingsHref: string
@@ -26,7 +29,8 @@ interface PortalConfig {
 
 const portals: Record<PortalKey, PortalConfig> = {
   owner: {
-    profile: { name: "Abebe Kebede", role: "Property Owner", badge: "Verified Owner", avatar: "/images/avatar-owner.png" },
+    role: "Property Owner",
+    badge: "Verified Owner",
     promo: {
       title: "List More Properties",
       body: "Reach verified buyers and tenants across Ethiopia.",
@@ -38,7 +42,8 @@ const portals: Record<PortalKey, PortalConfig> = {
     settingsHref: "/owner/settings",
   },
   agent: {
-    profile: { name: "Abebe Tesfaye", role: "Verified Agent", badge: "Professional", avatar: "/images/avatar-owner.png" },
+    role: "Verified Agent",
+    badge: "Professional",
     promo: {
       title: "Upgrade to SuperAgent",
       body: "Higher visibility, more leads and featured listings.",
@@ -49,7 +54,8 @@ const portals: Record<PortalKey, PortalConfig> = {
     settingsHref: "/agent/settings",
   },
   admin: {
-    profile: { name: "Eden Ibrahim", role: "Platform Admin", badge: "Super Admin", avatar: "/images/avatar-customer.png" },
+    role: "Platform Admin",
+    badge: "Super Admin",
     promo: {
       title: "Low-Bandwidth Mode",
       body: "Optimized for slow internet. Core features available offline.",
@@ -60,13 +66,8 @@ const portals: Record<PortalKey, PortalConfig> = {
     settingsHref: "/admin/settings",
   },
   agency: {
-    profile: {
-      name: "Tigist Bekele",
-      role: "Agency Account",
-      badge: "SuperAgent",
-      avatar: "/images/avatar-agent.png",
-      org: "Abyssinia Realty",
-    },
+    role: "Agency Account",
+    badge: "SuperAgent",
     promo: {
       title: "Upgrade & Grow",
       body: "Get more leads, higher visibility and priority support.",
@@ -77,7 +78,8 @@ const portals: Record<PortalKey, PortalConfig> = {
     settingsHref: "/agency/settings",
   },
   customer: {
-    profile: { name: "Daniel Bekele", role: "Customer Account", badge: "Verified Buyer", avatar: "/images/avatar-customer.png" },
+    role: "Customer Account",
+    badge: "Verified Buyer",
     promo: {
       title: "Need Help?",
       body: "Chat with a verified EthioEstate advisor about viewings, offers or payments.",
@@ -88,10 +90,32 @@ const portals: Record<PortalKey, PortalConfig> = {
     settingsHref: "/customer/settings",
   },
   tenant: {
-    profile: { name: "Selam Bekele", role: "Tenant", badge: "Active Lease", avatar: "/images/avatar-agent.png" },
+    role: "Tenant",
+    badge: "Active Lease",
     notificationsHref: "/tenant/payments",
     settingsHref: "/tenant/settings",
   },
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  buyer: "Customer Account",
+  owner: "Property Owner",
+  agent: "Verified Agent",
+  developer: "Developer",
+  admin: "Platform Admin",
+}
+
+function Monogram({ name, size = 44 }: { name?: string | null; size?: number }) {
+  const initial = name?.trim().slice(0, 1).toUpperCase()
+  return (
+    <span
+      aria-hidden="true"
+      className="grid shrink-0 place-items-center rounded-full ee-bg-gold font-display font-extrabold text-[#2a1c05] shadow-gold ring-2 ring-cream/15"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
+    >
+      {initial ?? "·"}
+    </span>
+  )
 }
 
 export function PortalShell({
@@ -105,9 +129,16 @@ export function PortalShell({
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const { user } = useMarketplace()
+  const { language, setLanguage } = useTranslation()
+  const { currency, setCurrency } = useCurrency()
   const config = portals[portal]
   const groups = PORTAL_NAV[portal]
   const activeLeaf = findActiveLeaf(portal, pathname)
+
+  const roleLabel = user ? (ROLE_LABELS[user.role] ?? config.role) : config.role
+  const badge =
+    user?.kycStatus === "verified" ? config.badge : user?.isVerified ? "Verified" : undefined
 
   const branchesContainingActive = groups
     .flatMap((group) => group.items)
@@ -132,19 +163,31 @@ export function PortalShell({
 
   return (
     <PortalThemeProvider>
-      <div className="portal-root min-h-screen bg-background lg:pl-[272px]">
+      <div className="portal-root min-h-screen bg-background lg:pl-[280px]">
         <aside
           aria-label={`${portal} navigation`}
           className={cn(
-            "fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col bg-gradient-to-b from-forest via-deep to-[#0b3024] text-cream transition-transform duration-200 lg:translate-x-0",
+            "fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col overflow-hidden ee-bg-brand text-cream shadow-lift transition-transform duration-300 ease-out lg:translate-x-0",
             open ? "translate-x-0" : "-translate-x-full"
           )}
         >
-          <div className="flex items-center justify-between px-5 pb-4 pt-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-60"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
+              backgroundSize: "48px 48px",
+              maskImage: "linear-gradient(to bottom, #000 0%, transparent 70%)",
+              WebkitMaskImage: "linear-gradient(to bottom, #000 0%, transparent 70%)",
+            }}
+          />
+
+          <div className="relative flex items-center justify-between px-5 pb-4 pt-6">
             <Logo tone="light" />
             <button
               aria-label="Close navigation"
-              className="grid h-9 w-9 place-items-center rounded-lg text-cream/70 hover:bg-cream/10 lg:hidden"
+              className="grid h-9 w-9 place-items-center rounded-full text-cream/70 transition hover:bg-cream/10 hover:text-cream lg:hidden"
               onClick={() => setOpen(false)}
               type="button"
             >
@@ -152,26 +195,28 @@ export function PortalShell({
             </button>
           </div>
 
-          <div className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border border-cream/10 bg-cream/[0.07] p-3">
-            <Avatar alt={config.profile.name} size={44} src={config.profile.avatar} ring={false} />
+          <div className="relative mx-4 mb-4 flex items-center gap-3 rounded-2xl border border-cream/10 bg-cream/[0.07] p-3 backdrop-blur-md">
+            <Monogram name={user?.name} size={44} />
             <div className="min-w-0">
-              {config.profile.org && (
-                <p className="truncate text-[11px] font-semibold text-gold">{config.profile.org}</p>
+              {user?.agency && <p className="truncate text-[11px] font-semibold text-gold-bright">{user.agency}</p>}
+              {user ? (
+                <p className="truncate text-[13.5px] font-bold leading-tight">{user.name}</p>
+              ) : (
+                <span aria-hidden="true" className="block h-3.5 w-24 animate-pulse rounded-full bg-cream/15" />
               )}
-              <p className="truncate text-[13.5px] font-bold leading-tight">{config.profile.name}</p>
-              <p className="truncate text-[11px] text-cream/65">{config.profile.role}</p>
-              {config.profile.badge && (
-                <span className="mt-1.5 inline-flex items-center rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold text-deep">
-                  {config.profile.badge}
+              <p className="truncate text-[11px] text-cream/60">{roleLabel}</p>
+              {badge && (
+                <span className="mt-1.5 inline-flex items-center rounded-full ee-bg-gold px-2 py-0.5 text-[10px] font-bold text-[#2a1c05]">
+                  {badge}
                 </span>
               )}
             </div>
           </div>
 
-          <nav aria-label={`${portal} primary`} className="ee-scroll flex-1 overflow-y-auto px-3 pb-3">
+          <nav aria-label={`${portal} primary`} className="ee-scroll relative flex-1 overflow-y-auto px-3 pb-3">
             {groups.map((group) => (
               <div className="mb-4" key={group.label}>
-                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-cream/40">
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cream/35">
                   {group.label}
                 </p>
                 <ul className="space-y-0.5">
@@ -184,10 +229,10 @@ export function PortalShell({
                           <Link
                             aria-current={isActive ? "page" : undefined}
                             className={cn(
-                              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition",
+                              "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200",
                               isActive
-                                ? "bg-gradient-to-r from-[#f3e4bd] to-[#e6c67f] text-deep shadow-[0_10px_24px_-14px_rgba(0,0,0,0.7)]"
-                                : "text-cream/75 hover:bg-cream/10 hover:text-cream"
+                                ? "ee-bg-gold font-semibold text-[#231706] shadow-gold"
+                                : "text-cream/70 hover:bg-cream/[0.08] hover:text-cream"
                             )}
                             href={item.href}
                           >
@@ -197,7 +242,7 @@ export function PortalShell({
                               <span
                                 className={cn(
                                   "rounded-full px-2 py-0.5 text-[10px] font-bold leading-4",
-                                  isActive ? "bg-deep/10 text-deep" : "bg-gold text-deep"
+                                  isActive ? "bg-[#231706]/10 text-[#231706]" : "bg-gold text-[#231706]"
                                 )}
                               >
                                 {item.badge}
@@ -218,10 +263,10 @@ export function PortalShell({
                           aria-controls={panelId}
                           aria-expanded={isOpen}
                           className={cn(
-                            "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition",
+                            "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium transition-all duration-200",
                             childActive
-                              ? "bg-cream/10 text-cream"
-                              : "text-cream/75 hover:bg-cream/10 hover:text-cream"
+                              ? "bg-cream/[0.1] text-cream"
+                              : "text-cream/70 hover:bg-cream/[0.08] hover:text-cream"
                           )}
                           onClick={() => toggleBranch(item.label)}
                           type="button"
@@ -230,11 +275,11 @@ export function PortalShell({
                           <span className="flex-1 truncate">{item.label}</span>
                           <ChevronDown
                             aria-hidden="true"
-                            className={cn("h-4 w-4 shrink-0 text-cream/50 transition-transform", isOpen && "rotate-180")}
+                            className={cn("h-4 w-4 shrink-0 text-cream/45 transition-transform duration-200", isOpen && "rotate-180")}
                           />
                         </button>
                         {isOpen && (
-                          <ul className="mt-0.5 space-y-0.5 border-l border-cream/10 pl-3 ml-5" id={panelId}>
+                          <ul className="ml-5 mt-1 space-y-0.5 border-l border-cream/10 pl-3" id={panelId}>
                             {item.children.map((child) => {
                               const isActive = activeLeaf?.href === child.href
                               const ChildIcon = child.icon
@@ -243,10 +288,10 @@ export function PortalShell({
                                   <Link
                                     aria-current={isActive ? "page" : undefined}
                                     className={cn(
-                                      "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] font-medium transition",
+                                      "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12.5px] font-medium transition-all duration-200",
                                       isActive
-                                        ? "bg-gradient-to-r from-[#f3e4bd] to-[#e6c67f] text-deep"
-                                        : "text-cream/70 hover:bg-cream/10 hover:text-cream"
+                                        ? "ee-bg-gold font-semibold text-[#231706]"
+                                        : "text-cream/65 hover:bg-cream/[0.08] hover:text-cream"
                                     )}
                                     href={child.href}
                                   >
@@ -256,7 +301,7 @@ export function PortalShell({
                                       <span
                                         className={cn(
                                           "rounded-full px-1.5 py-0.5 text-[9.5px] font-bold leading-3.5",
-                                          isActive ? "bg-deep/10 text-deep" : "bg-gold text-deep"
+                                          isActive ? "bg-[#231706]/10 text-[#231706]" : "bg-gold text-[#231706]"
                                         )}
                                       >
                                         {child.badge}
@@ -277,24 +322,21 @@ export function PortalShell({
           </nav>
 
           {config.promo && (
-            <div className="mx-4 mb-3 hidden overflow-hidden rounded-2xl border border-cream/10 bg-gradient-to-b from-white/10 to-transparent p-3 [@media(min-height:960px)]:block">
+            <div className="relative mx-4 mb-3 hidden overflow-hidden rounded-2xl border border-cream/10 bg-cream/[0.07] p-3 backdrop-blur-md [@media(min-height:960px)]:block">
               {config.promo.image && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img alt="" className="mb-2.5 h-24 w-full rounded-xl object-cover" src={config.promo.image} />
+                <img alt="" className="mb-3 h-24 w-full rounded-xl object-cover" src={config.promo.image} />
               )}
               <p className="font-display text-[14px] font-bold">{config.promo.title}</p>
               <p className="mt-1 text-[11.5px] leading-4 text-cream/65">{config.promo.body}</p>
-              <Link
-                className="mt-2.5 inline-flex h-9 w-full items-center justify-center rounded-xl bg-gold text-[12.5px] font-bold text-deep transition hover:bg-[#e2b053]"
-                href={config.promo.href}
-              >
+              <Link className="ee-btn ee-btn-gold mt-3 h-9 w-full text-[12.5px]" href={config.promo.href}>
                 {config.promo.cta}
               </Link>
             </div>
           )}
 
           <Link
-            className="mx-4 mb-4 flex items-center gap-2.5 rounded-xl px-2 py-2 text-[12.5px] font-medium text-cream/65 transition hover:bg-cream/10 hover:text-cream"
+            className="relative mx-4 mb-4 flex items-center gap-2.5 rounded-2xl px-2.5 py-2 text-[12.5px] font-medium text-cream/60 transition hover:bg-cream/[0.08] hover:text-cream"
             href="/"
           >
             <LogOut className="h-4 w-4" />
@@ -305,17 +347,17 @@ export function PortalShell({
         {open && (
           <button
             aria-label="Close navigation overlay"
-            className="fixed inset-0 z-40 bg-black/45 lg:hidden"
+            className="fixed inset-0 z-40 bg-forest/60 backdrop-blur-sm lg:hidden"
             onClick={() => setOpen(false)}
             type="button"
           />
         )}
 
-        <header className="sticky top-0 z-30 border-b border-line bg-card/95 backdrop-blur">
-          <div className="flex h-16 items-center gap-3 px-4 lg:px-8">
+        <header className="sticky top-0 z-30 border-b border-line/70 bg-card/80 backdrop-blur-xl">
+          <div className="flex h-[68px] items-center gap-2.5 px-4 lg:px-8">
             <button
               aria-label="Open navigation"
-              className="grid h-10 w-10 place-items-center rounded-xl border border-line text-foreground lg:hidden"
+              className="grid h-10 w-10 place-items-center rounded-full border border-line/70 bg-card text-foreground transition hover:border-primary/40 lg:hidden"
               onClick={() => setOpen(true)}
               type="button"
             >
@@ -323,7 +365,7 @@ export function PortalShell({
             </button>
             <form
               action="/search"
-              className="hidden h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-line bg-surface px-4 sm:flex sm:max-w-xl"
+              className="hidden h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-line/70 bg-surface/70 px-4 transition focus-within:border-primary/40 focus-within:bg-card sm:flex sm:max-w-xl"
               role="search"
             >
               <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-muted" />
@@ -335,32 +377,45 @@ export function PortalShell({
                 placeholder="Search properties, locations, or agents..."
               />
             </form>
-            <div className="ml-auto flex items-center gap-2">
-              <span className="hidden h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[12px] font-semibold sm:inline-flex">
-                EN
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              <button
+                aria-label={language === "en" ? "Switch to Amharic" : "Switch to English"}
+                className="hidden h-10 items-center gap-1 rounded-full border border-line/70 bg-card/70 px-3 text-[12px] font-semibold text-foreground transition hover:border-primary/40 sm:inline-flex"
+                onClick={() => setLanguage(language === "en" ? "am" : "en")}
+                type="button"
+              >
+                {language === "en" ? "EN" : "አማ"}
                 <ChevronDown className="h-3.5 w-3.5 text-muted" />
-              </span>
-              <span className="hidden h-9 items-center rounded-lg border border-line px-2.5 text-[12px] font-semibold sm:inline-flex">
-                ETB
-              </span>
-              <ThemeToggle />
+              </button>
+              <button
+                aria-label={`Display currency: ${currency}. Switch to ${currency === "ETB" ? "USD" : "ETB"}`}
+                className="hidden h-10 items-center gap-1 rounded-full border border-line/70 bg-card/70 px-3 text-[12px] font-semibold text-foreground transition hover:border-primary/40 sm:inline-flex"
+                onClick={() => setCurrency(currency === "ETB" ? "USD" : "ETB")}
+                type="button"
+              >
+                {currency}
+                <ChevronDown className="h-3.5 w-3.5 text-muted" />
+              </button>
+              <ThemeToggle className="h-10 w-10 rounded-full border-line/70 bg-card/70" />
               <Link
                 aria-label="Notifications"
-                className="relative grid h-9 w-9 place-items-center rounded-lg border border-line text-foreground hover:bg-surface"
+                className="relative grid h-10 w-10 place-items-center rounded-full border border-line/70 bg-card/70 text-foreground transition hover:border-primary/40 hover:text-primary"
                 href={config.notificationsHref}
               >
                 <Bell className="h-[18px] w-[18px]" />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger" />
+                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger ring-2 ring-card" />
               </Link>
               <Link
                 aria-label="Account settings"
-                className="ml-1 flex items-center gap-2.5"
+                className="ml-1 flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition hover:bg-surface"
                 href={config.settingsHref}
               >
-                <Avatar alt={config.profile.name} size={36} src={config.profile.avatar} ring={false} />
+                <Monogram name={user?.name} size={36} />
                 <span className="hidden leading-tight md:block">
-                  <span className="block text-[13px] font-bold text-foreground">{config.profile.name}</span>
-                  <span className="block text-[11px] text-muted">{config.profile.role}</span>
+                  <span className="block max-w-[140px] truncate text-[13px] font-bold text-foreground">
+                    {user?.name ?? "\u00a0"}
+                  </span>
+                  <span className="block text-[11px] text-muted">{roleLabel}</span>
                 </span>
                 <Settings aria-hidden="true" className="hidden h-4 w-4 text-muted md:block" />
               </Link>
@@ -368,7 +423,7 @@ export function PortalShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] px-4 py-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1360px] px-4 py-7 lg:px-8 lg:py-8">{children}</main>
       </div>
     </PortalThemeProvider>
   )

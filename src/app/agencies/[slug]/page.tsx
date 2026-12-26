@@ -101,7 +101,7 @@ export default async function AgencyProfilePage({ params }: { params: Promise<{ 
               <ul className="mt-3 grid gap-4 sm:grid-cols-3">
                 {sample.map((listing) => (
                   <li key={listing.slug}>
-                    <Link className="group block overflow-hidden rounded-2xl border border-line bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift" href={`/properties/${listing.slug}`}>
+                    <Link className="group block overflow-hidden rounded-2xl border border-line bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-lift" href={`/properties/${listing.slug}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img alt={listing.title} className="h-36 w-full object-cover" src={listing.image} />
                       <div className="p-4">

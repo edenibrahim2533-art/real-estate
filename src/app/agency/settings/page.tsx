@@ -28,7 +28,7 @@ export default function AgencySettingsPage() {
         title="Agency Settings"
       />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Panel icon={<Building2 className="h-4 w-4 text-primary" />} title="Agency Profile">
           <dl className="space-y-2.5 text-[12.5px]">
             {profile.map((row) => (
@@ -43,10 +43,10 @@ export default function AgencySettingsPage() {
             <Pill tone="gold">SuperAgent</Pill>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream" href="/agencies/abyssinia-realty">
+            <Link className="ee-btn ee-btn-primary h-10 px-4 text-[12px] font-bold" href="/agencies/abyssinia-realty">
               <Eye className="h-4 w-4" /> View public profile
             </Link>
-            <Link className="inline-flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-semibold" href="/agency/agents">
+            <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/agency/agents">
               <ShieldCheck className="h-4 w-4" /> Team roles
             </Link>
           </div>
@@ -59,7 +59,7 @@ export default function AgencySettingsPage() {
         <p className="min-w-0 flex-1">
           Changes to the agency name, registration number or public contact details are reviewed by EthioEstate before they appear on the marketplace.
         </p>
-        <Link className="inline-flex h-10 items-center rounded-xl border border-line px-4 font-semibold" href="/agency/plans">
+        <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/agency/plans">
           Billing &amp; plans
         </Link>
       </Card>

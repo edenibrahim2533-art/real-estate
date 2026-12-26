@@ -17,7 +17,9 @@ import {
   Eraser,
   FileText,
   Landmark,
+  Languages,
   Lock,
+  Mail,
   MapPin,
   PenLine,
   Ruler,
@@ -28,12 +30,44 @@ import {
 import { Card, IconBox, Pill } from "@/components/ee/ui"
 import { useMarketplace } from "@/context/marketplace-context"
 import { DEMO_ACCOUNTS } from "@/lib/constants"
-import type { ContractStatus, ContractView, PaymentMethod } from "@/lib/contract-store"
+import type { ContractKind, ContractStatus, ContractView, PaymentMethod } from "@/lib/contract-store"
 import { formatEthiopianDate, formatGregorianDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const STEPS = ["Review Contract", "Sign Contract", "Make Payment", "Completed"]
-const STATUS_STEP: Record<ContractStatus, number> = { review: 1, signature: 2, payment: 3, completed: 4 }
+const STEPS_BY_KIND: Record<ContractKind, string[]> = {
+  sale: ["Review Contract", "Sign Contract", "Make Payment", "Completed"],
+  lease: ["Review Lease", "Sign Lease", "Completed"],
+  mandate: ["Review Mandate", "Sign Mandate", "Completed"],
+}
+
+const KIND_META: Record<
+  ContractKind,
+  { label: string; party: { seller: string; buyer: string }; review: string; completedTitle: string }
+> = {
+  sale: {
+    label: "Sale Agreement",
+    party: { seller: "Seller", buyer: "Buyer" },
+    review: "I have reviewed the sale agreement, title (Carta) and terms.",
+    completedTitle: "Contract Completed Successfully",
+  },
+  lease: {
+    label: "Lease Agreement",
+    party: { seller: "Landlord", buyer: "Tenant" },
+    review: "I have reviewed the lease agreement and its terms.",
+    completedTitle: "Lease Agreement Signed Successfully",
+  },
+  mandate: {
+    label: "Agency Mandate",
+    party: { seller: "Owner", buyer: "Agent" },
+    review: "I have reviewed the agency mandate and its terms.",
+    completedTitle: "Agency Mandate Signed Successfully",
+  },
+}
+
+function stepNumberFor(kind: ContractKind, status: ContractStatus): number {
+  if (kind === "sale") return { review: 1, signature: 2, payment: 3, completed: 4 }[status] ?? 1
+  return { review: 1, signature: 2, payment: 3, completed: 3 }[status] ?? 1
+}
 
 const METHODS: { name: PaymentMethod; desc: string; icon: typeof Smartphone; chip: string }[] = [
   { name: "Telebirr", desc: "Pay instantly with Telebirr", icon: Smartphone, chip: "bg-[#1466b8]" },
@@ -44,7 +78,7 @@ const METHODS: { name: PaymentMethod; desc: string; icon: typeof Smartphone; chi
 
 const etb = (value: number) => `ETB ${value.toLocaleString("en-US")}`
 
-type OtpTicket = { phoneMasked: string; demoCode: string; expiresAt: number }
+type OtpTicket = { masked: string; channel: "email" | "sms"; demoCode?: string; expiresAt: number }
 
 export function ContractFlow({ initial }: { initial: ContractView }) {
   const { user, token, login } = useMarketplace()
@@ -68,7 +102,12 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
   const drawingRef = useRef(false)
   const activeStepRef = useRef<HTMLLIElement | null>(null)
 
-  const step = STATUS_STEP[contract.status]
+  const kind = contract.kind ?? "sale"
+  const meta = KIND_META[kind]
+  const steps = STEPS_BY_KIND[kind]
+  const isSale = kind === "sale"
+  const primaryDocId = contract.documents[0]?.id ?? "sale-agreement"
+  const step = stepNumberFor(kind, contract.status)
 
   useEffect(() => {
     activeStepRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" })
@@ -136,7 +175,13 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
   const sendOtp = async () => {
     const body = await request("otp")
     if (body?.ok) {
-      setOtpTicket({ phoneMasked: body.phoneMasked, demoCode: body.demoCode, expiresAt: body.expiresAt })
+      const channel = body.delivery === "email" ? "email" : "sms"
+      setOtpTicket({
+        masked: channel === "email" ? body.emailMasked : body.phoneMasked,
+        channel,
+        demoCode: body.demoCode,
+        expiresAt: body.expiresAt,
+      })
       setOtpCode("")
     }
   }
@@ -315,12 +360,16 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
           Complete Electronic Contract
         </h1>
         <p className="mt-1 text-[13px] leading-6 text-muted">
-          Review, sign and make the payment to finalize your real estate transaction.
+          {isSale
+            ? "Review, sign and make the payment to finalize your real estate transaction."
+            : kind === "lease"
+              ? "Review the lease agreement, sign it electronically and activate the tenancy."
+              : "Review the agency mandate, sign it electronically and authorise your agent."}
         </p>
       </div>
 
       <ol className="no-scrollbar flex items-center gap-2 overflow-x-auto rounded-2xl border border-line bg-card px-4 py-3 shadow-card sm:gap-4 sm:px-6">
-        {STEPS.map((label, index) => {
+        {steps.map((label, index) => {
           const number = index + 1
           const done = step > number
           const active = step === number
@@ -350,7 +399,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
               >
                 {label}
               </span>
-              {index < STEPS.length - 1 && (
+              {index < steps.length - 1 && (
                 <span aria-hidden="true" className={cn("h-[2px] min-w-3 flex-1 rounded-full", done ? "bg-ok" : "bg-line")} />
               )}
             </li>
@@ -377,7 +426,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
             </IconBox>
             <h2 className="font-display text-[16.5px] font-extrabold text-foreground">Contract Summary</h2>
             <Pill className="ml-auto" tone="green">
-              Sale Agreement
+              {meta.label}
             </Pill>
           </header>
 
@@ -408,10 +457,21 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
           <dl className="mt-3 px-4 text-[12px]">
             {[
               { label: "Contract No.", value: contract.id },
-              { label: "Seller", value: contract.seller },
-              { label: "Buyer", value: contract.buyerName },
-              { label: "Property Price", value: etb(contract.priceEtb) },
-              { label: "Reservation Paid", value: etb(contract.reservationEtb) },
+              { label: meta.party.seller, value: contract.seller },
+              { label: meta.party.buyer, value: contract.buyerName },
+              kind === "sale"
+                ? { label: "Property Price", value: etb(contract.priceEtb) }
+                : kind === "lease"
+                  ? { label: "Monthly Rent", value: etb(contract.priceEtb) }
+                  : { label: "Property Price", value: etb(contract.priceEtb) },
+              kind === "sale"
+                ? { label: "Reservation Paid", value: etb(contract.reservationEtb) }
+                : kind === "lease"
+                  ? { label: "Security Deposit", value: etb(contract.reservationEtb) }
+                  : {
+                      label: "Agency Fee",
+                      value: `${(contract.meta as { commissionPct?: number } | undefined)?.commissionPct ?? contract.commission.listingAgentPct}% of sale price`,
+                    },
             ].map((row) => (
               <div className="flex items-start justify-between gap-3 border-b border-line/70 py-2" key={row.label}>
                 <dt className="text-muted">{row.label}</dt>
@@ -419,10 +479,12 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
               </div>
             ))}
 
-            <div className="my-2 flex items-center justify-between gap-3 rounded-lg bg-goldsoft px-2.5 py-2">
-              <dt className="text-[12px] font-bold text-goldink">Amount to Pay (Now)</dt>
-              <dd className="font-display text-[14.5px] font-extrabold text-goldink">{etb(contract.amountDueEtb)}</dd>
-            </div>
+            {isSale && (
+              <div className="my-2 flex items-center justify-between gap-3 rounded-lg bg-goldsoft px-2.5 py-2">
+                <dt className="text-[12px] font-bold text-goldink">Amount to Pay (Now)</dt>
+                <dd className="font-display text-[14.5px] font-extrabold text-goldink">{etb(contract.amountDueEtb)}</dd>
+              </div>
+            )}
 
             <div className="flex items-start justify-between gap-3 border-b border-line/70 py-2">
               <dt className="text-muted">Payment Type</dt>
@@ -457,6 +519,16 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
                     <span className="block truncate text-[12px] font-bold text-foreground">{doc.name}</span>
                     <span className="block text-[10.5px] text-muted">{doc.size}</span>
                   </span>
+                  <a
+                    aria-label={`Open ${doc.name} in English and Amharic (printable)`}
+                    className="grid h-7 w-7 place-items-center rounded-lg text-primary hover:bg-brandsoft"
+                    href={`/api/contracts/${contract.id}/document?doc=${doc.id}&format=html`}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                    title="Bilingual EN / አማርኛ printable version"
+                  >
+                    <Languages className="h-4 w-4" />
+                  </a>
                   <button
                     aria-label={`Download ${doc.name}`}
                     className="grid h-7 w-7 place-items-center rounded-lg text-primary hover:bg-brandsoft disabled:opacity-50"
@@ -481,8 +553,8 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
                   type="checkbox"
                 />
                 <span>
-                  {"I have reviewed the sale agreement, title (Carta) and terms."}
-                  <span className="amharic mt-0.5 block text-muted">ስምምነቱን፣ የባለቤትነት ማስረጃውንና ውሉን አነብቤ ተቀብያለሁ።</span>
+                  {meta.review}
+                  <span className="amharic mt-0.5 block text-muted">ስምምነቱንና ውሉን አነብቤ ተቀብያለሁ።</span>
                 </span>
               </label>
               <button
@@ -585,12 +657,15 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
                 {otpTicket ? (
                   <div className="space-y-2">
                     <p className="text-[11.5px] text-muted">
-                      One-time code sent to <span className="font-bold text-foreground">{otpTicket.phoneMasked}</span>
+                      One-time code sent by {otpTicket.channel === "email" ? "email" : "SMS"} to{" "}
+                      <span className="font-bold text-foreground">{otpTicket.masked}</span>
                     </p>
-                    <div className="rounded-lg border border-dashed border-gold/60 bg-goldsoft px-2.5 py-2 text-[11px] leading-4 text-goldink">
-                      Demo delivery — no SMS gateway is connected in this environment. Use code{" "}
-                      <span className="font-display text-[13px] font-extrabold tracking-[0.2em]">{otpTicket.demoCode}</span>
-                    </div>
+                    {otpTicket.demoCode && (
+                      <div className="rounded-lg border border-dashed border-gold/60 bg-goldsoft px-2.5 py-2 text-[11px] leading-4 text-goldink">
+                        Demo delivery — no SMS or email provider is connected in this environment. Use code{" "}
+                        <span className="font-display text-[13px] font-extrabold tracking-[0.2em]">{otpTicket.demoCode}</span>
+                      </div>
+                    )}
                     <label className="block">
                       <span className="mb-1 block text-[11.5px] font-semibold text-foreground">6-digit code</span>
                       <input
@@ -606,8 +681,8 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
                   </div>
                 ) : (
                   <p className="text-[11.5px] leading-5 text-muted">
-                    Send a one-time code to the phone number on this contract, then enter it to sign. The code expires after
-                    5 minutes.
+                    Send a one-time code by email or SMS to the contact on this contract, then enter it to sign. The code
+                    expires after 5 minutes.
                   </p>
                 )}
                 <button
@@ -616,7 +691,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
                   onClick={() => void sendOtp()}
                   type="button"
                 >
-                  <Smartphone className="h-3.5 w-3.5" />
+                  {otpTicket?.channel === "email" ? <Mail className="h-3.5 w-3.5" /> : <Smartphone className="h-3.5 w-3.5" />}
                   {busy === "otp" ? "Sending…" : otpTicket ? "Resend code" : "Send code"}
                 </button>
               </div>
@@ -626,7 +701,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
           <div className="mt-3 flex items-center gap-3 px-4">
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-[13.5px] font-extrabold text-foreground">{contract.buyerName}</p>
-              <p className="text-[11px] text-muted">Buyer</p>
+              <p className="text-[11px] text-muted">{meta.party.buyer}</p>
             </div>
             {signed && (
               <span className="grid h-7 w-7 place-items-center rounded-full bg-ok text-white">
@@ -699,6 +774,35 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
           )}
         </Card>
 
+        {!isSale && (
+          <Card className="flex min-w-0 flex-col">
+            <header className="flex items-start gap-2.5 px-4 pb-2 pt-4">
+              <IconBox className="h-9 w-9" tone="gold">
+                <FileText className="h-4 w-4" />
+              </IconBox>
+              <div className="min-w-0">
+                <h2 className="font-display text-[16.5px] font-extrabold text-foreground">Completion</h2>
+                <p className="mt-0.5 text-[11.5px] leading-4 text-muted">
+                  {kind === "lease" ? "The lease starts once both parties have signed." : "Signing activates the agent's assignment on this property."}
+                </p>
+              </div>
+            </header>
+            <div className="px-4 text-[12px] leading-5 text-muted">
+              {kind === "lease"
+                ? "Rent and the security deposit stay on the lease payment schedule — nothing is paid inside this agreement."
+                : "The agency fee is settled from the sale proceeds when the sale completes. No payment is needed to sign the mandate."}
+            </div>
+            <div className="mt-auto px-4 pb-4 pt-3">
+              <p className="rounded-xl bg-brandsoft px-3 py-2.5 text-[11.5px] leading-5 text-foreground/80">
+                {contract.status === "completed"
+                  ? "All signatures are in. Download the signed copy from the summary card."
+                  : "No payment is required in this step. Sign to activate the agreement."}
+              </p>
+            </div>
+          </Card>
+        )}
+
+        {isSale && (
         <Card className="flex min-w-0 flex-col">
           <header className="flex items-start gap-2.5 px-4 pb-2 pt-4">
             <IconBox className="h-9 w-9" tone="gold">
@@ -808,9 +912,10 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
             </p>
           </div>
         </Card>
+        )}
       </div>
 
-      {contract.status === "completed" && contract.payment && (
+      {contract.status === "completed" && (contract.payment || !isSale) && (
         <section className="overflow-hidden rounded-2xl border border-ok/25 bg-gradient-to-r from-oksoft via-oksoft/70 to-card p-4 shadow-card sm:p-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
             <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -819,24 +924,33 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
               </span>
               <div className="min-w-0">
                 <h2 className="font-display text-[19px] font-extrabold text-foreground sm:text-[21px]">
-                  Contract Completed Successfully
+                  {meta.completedTitle}
                 </h2>
                 <p className="mt-0.5 text-[12.5px] leading-5 text-foreground/70">
-                  Your contract has been signed and the payment has been received.
+                  {isSale
+                    ? "Your contract has been signed and the payment has been received."
+                    : kind === "lease"
+                      ? "The lease agreement has been signed and is now active."
+                      : "The agency mandate has been signed and the agent is authorised to market this property."}
                 </p>
                 <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                  {["Contract Signed", "Payment Received", "Legally Valid"].map((item) => (
-                    <li key={item}>
-                      <Pill icon={<Check className="h-3 w-3" />} tone="green">
-                        {item}
-                      </Pill>
-                    </li>
-                  ))}
+                  {(isSale ? ["Contract Signed", "Payment Received", "Legally Valid"] : ["Contract Signed", "Now Active", "Legally Valid"]).map(
+                    (item) => (
+                      <li key={item}>
+                        <Pill icon={<Check className="h-3 w-3" />} tone="green">
+                          {item}
+                        </Pill>
+                      </li>
+                    ),
+                  )}
                 </ul>
-                <p className="mt-2 text-[11px] leading-4 text-muted">
-                  Four-party commission split on {etb(contract.priceEtb)}: owner {commission.ownerPct}% · listing agent{" "}
-                  {commission.listingAgentPct}% · buyer agent {commission.buyerAgentPct}% · platform {commission.platformPct}%.
-                </p>
+                {isSale && (
+                  <p className="mt-2 text-[11px] leading-4 text-muted">
+                    Four-party commission split on {etb(contract.priceEtb)}: owner {commission.ownerPct}% · listing agent{" "}
+                    {commission.listingAgentPct}% · buyer agent {commission.buyerAgentPct}% · platform {commission.platformPct}%.
+                    The split has been settled to the owner and agent wallets.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -848,18 +962,20 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
                 <div className="min-w-0">
                   <p className="truncate text-[12px] font-bold text-foreground">{contract.id} (Signed)</p>
                   <p className="text-[10.5px] text-muted">
-                    PDF · {contract.payment.method} · {contract.payment.reference}
+                    {contract.payment
+                      ? `PDF · ${contract.payment.method} · ${contract.payment.reference}`
+                      : `PDF · ${meta.label} · signed electronically`}
                   </p>
                 </div>
               </div>
               <button
                 className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream transition hover:bg-deep disabled:opacity-60"
-                disabled={busy === "download-sale-agreement"}
-                onClick={() => void download("sale-agreement")}
+                disabled={busy === `download-${primaryDocId}`}
+                onClick={() => void download(primaryDocId)}
                 type="button"
               >
                 <Download className="h-4 w-4" />
-                {busy === "download-sale-agreement" ? "Preparing…" : "Download Signed Contract"}
+                {busy === `download-${primaryDocId}` ? "Preparing…" : "Download Signed Contract"}
               </button>
             </div>
           </div>
@@ -884,7 +1000,8 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
                   Sign in to continue
                 </h2>
                 <p className="mt-1 text-[12.5px] leading-5 text-muted">
-                  Only {contract.buyerName}, the buyer named on this contract, can review, sign and pay it.
+                  Only {contract.buyerName}, the {meta.party.buyer.toLowerCase()} named on this contract, can review and sign
+                  it{isSale ? " and pay it" : ""}.
                 </p>
               </div>
               <button

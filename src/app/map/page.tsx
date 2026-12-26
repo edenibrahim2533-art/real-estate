@@ -41,7 +41,7 @@ export default async function MapSearchPage({ searchParams }: { searchParams: Se
             </p>
           </div>
           <Link
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[13px] font-semibold transition hover:border-primary/40"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-[13px] font-semibold transition hover:border-primary/40"
             href="/search"
           >
             <SlidersHorizontal className="h-4 w-4" /> Advanced filters
@@ -52,7 +52,7 @@ export default async function MapSearchPage({ searchParams }: { searchParams: Se
           <MapSearch initialPurpose={initialPurpose} listings={await listPublishedListings()} />
         </div>
 
-        <section className="mt-8 grid gap-4 rounded-2xl border border-line bg-white p-5 shadow-card sm:grid-cols-3">
+        <section className="mt-8 grid gap-4 rounded-2xl border border-line bg-card p-5 shadow-card sm:grid-cols-3">
           {[
             { title: "Verified pins only", body: "Listings with confirmed KYC owners and Carta-checked titles appear on the map." },
             { title: "Price labels", body: "Sale prices show in millions, rent in thousands per month, so clusters are easy to compare." },

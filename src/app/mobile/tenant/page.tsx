@@ -76,7 +76,7 @@ export default function TenantMobilePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[12.5px] font-semibold" href="/mobile">
+            <Link className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-card px-4 text-[12.5px] font-semibold" href="/mobile">
               Customer screens <ArrowRight className="h-4 w-4" />
             </Link>
             <Link className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream" href="/tenant">
@@ -113,14 +113,14 @@ export default function TenantMobilePage() {
                   { label: "Comparables", desc: "Similar properties", icon: Search },
                   { label: "Yield Calculator", desc: "Rental returns", icon: Wallet },
                 ].map(({ label, desc, icon: Icon }) => (
-                  <li className="rounded-2xl border border-line bg-white p-3 shadow-card" key={label}>
+                  <li className="rounded-2xl border border-line bg-card p-3 shadow-card" key={label}>
                     <Icon className="h-4 w-4 text-golddeep" />
                     <p className="mt-1.5 text-[11.5px] font-bold">{label}</p>
                     <p className="text-[9px] text-muted">{desc}</p>
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 rounded-2xl border border-line bg-white p-3 shadow-card">
+              <div className="mt-3 rounded-2xl border border-line bg-card p-3 shadow-card">
                 <p className="text-[11px] font-extrabold">Market Snapshot – Addis Ababa</p>
                 <div className="mt-2 flex gap-4">
                   <div className="flex-1">
@@ -143,10 +143,10 @@ export default function TenantMobilePage() {
           <PhoneFrame label="Price per Square Meter">
             <PhoneHeader title="Price per Square Meter" />
             <div className="grid grid-cols-2 gap-2 px-3 pt-3">
-              <span className="flex h-8 items-center justify-between rounded-lg border border-line bg-white px-2.5 text-[10px] font-semibold">
+              <span className="flex h-8 items-center justify-between rounded-lg border border-line bg-card px-2.5 text-[10px] font-semibold">
                 Addis Ababa <ChevronRight className="h-3 w-3 rotate-90 text-muted" />
               </span>
-              <span className="flex h-8 items-center justify-between rounded-lg border border-line bg-white px-2.5 text-[10px] font-semibold">
+              <span className="flex h-8 items-center justify-between rounded-lg border border-line bg-card px-2.5 text-[10px] font-semibold">
                 Bole <ChevronRight className="h-3 w-3 rotate-90 text-muted" />
               </span>
             </div>
@@ -157,7 +157,7 @@ export default function TenantMobilePage() {
               <p className="text-[9.5px] font-semibold text-ok">↑ +3.8% (vs. last 3 months)</p>
             </div>
             <div className="mt-3 px-3">
-              <div className="rounded-2xl border border-line bg-white p-3 shadow-card">
+              <div className="rounded-2xl border border-line bg-card p-3 shadow-card">
                 <div className="flex h-28 items-end gap-1.5">
                   {priceBars.map((bar) => (
                     <div className="flex flex-1 flex-col items-center justify-end gap-1" key={bar.month}>
@@ -193,7 +193,7 @@ export default function TenantMobilePage() {
           <PhoneFrame label="Comparable Properties">
             <PhoneHeader title="Comparable Properties" />
             <div className="px-3 pt-3">
-              <div className="flex gap-2.5 rounded-2xl border border-line bg-white p-2.5 shadow-card">
+              <div className="flex gap-2.5 rounded-2xl border border-line bg-card p-2.5 shadow-card">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img alt="" className="h-16 w-20 rounded-xl object-cover" src={IMG.apartment} />
                 <div className="min-w-0 flex-1">
@@ -224,7 +224,7 @@ export default function TenantMobilePage() {
               </div>
               <ul className="mt-2 space-y-2">
                 {comparables.map((item) => (
-                  <li className="flex items-center gap-2.5 rounded-xl border border-line bg-white p-2" key={item.area}>
+                  <li className="flex items-center gap-2.5 rounded-xl border border-line bg-card p-2" key={item.area}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img alt="" className="h-12 w-16 rounded-lg object-cover" src={item.image} />
                     <div className="min-w-0 flex-1">
@@ -252,7 +252,7 @@ export default function TenantMobilePage() {
               ].map(([label, value]) => (
                 <label className="block" key={label}>
                   <span className="mb-1 block text-[9.5px] font-semibold text-muted">{label}</span>
-                  <span className="flex h-9 items-center rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold">{value}</span>
+                  <span className="flex h-9 items-center rounded-lg border border-line bg-card px-2.5 text-[11px] font-bold">{value}</span>
                 </label>
               ))}
               <button className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-[11px] font-bold text-cream" type="button">
@@ -299,7 +299,7 @@ export default function TenantMobilePage() {
               </div>
             </div>
             <div className="px-3 pt-3">
-              <div className="rounded-2xl border border-line bg-white p-2.5 shadow-card">
+              <div className="rounded-2xl border border-line bg-card p-2.5 shadow-card">
                 <div className="flex gap-2.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img alt="Bole Apartment" className="h-14 w-20 rounded-xl object-cover" src={IMG.townhouse} />
@@ -327,7 +327,7 @@ export default function TenantMobilePage() {
               <p className="mt-4 text-[11.5px] font-extrabold">Quick Actions</p>
               <ul className="mt-2 grid grid-cols-2 gap-2">
                 {quickActions.map(({ label, icon: Icon }) => (
-                  <li className="flex items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-2.5 text-[9.5px] font-bold shadow-card" key={label}>
+                  <li className="flex items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-2.5 text-[9.5px] font-bold shadow-card" key={label}>
                     <Icon className="h-3.5 w-3.5 text-golddeep" /> {label}
                   </li>
                 ))}
@@ -341,7 +341,7 @@ export default function TenantMobilePage() {
             <PhoneHeader title="Tenant Management" />
             <PhoneTabs tabs={["Active (12)", "Expiring (3)", "All Tenants"]} />
             <div className="flex items-center gap-2 px-3 pt-3">
-              <span className="flex h-8 flex-1 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[9.5px] text-muted">
+              <span className="flex h-8 flex-1 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-[9.5px] text-muted">
                 <Search className="h-3 w-3" /> Search tenant, property...
               </span>
               <span className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
@@ -350,7 +350,7 @@ export default function TenantMobilePage() {
             </div>
             <ul className="mt-3 space-y-2.5 px-3">
               {tenants.map((tenant) => (
-                <li className="flex items-center gap-2.5 rounded-2xl border border-line bg-white p-2.5 shadow-card" key={tenant.name}>
+                <li className="flex items-center gap-2.5 rounded-2xl border border-line bg-card p-2.5 shadow-card" key={tenant.name}>
                   <Avatar alt={tenant.name} size={34} src={tenant.avatar} ring={false} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11.5px] font-bold">{tenant.name}</p>
@@ -375,7 +375,7 @@ export default function TenantMobilePage() {
             <PhoneHeader title="Rent Payments" />
             <PhoneTabs tabs={["Upcoming", "History"]} />
             <div className="px-3 pt-3">
-              <div className="rounded-2xl border border-line bg-white p-3 shadow-card">
+              <div className="rounded-2xl border border-line bg-card p-3 shadow-card">
                 <p className="text-[9.5px] text-muted">Next rent payment</p>
                 <p className="font-display text-[22px] font-extrabold">ETB 35,000</p>
                 <p className="text-[9.5px] text-muted">Due Jan 5, 2027 · Lease #L-1043</p>
@@ -389,7 +389,7 @@ export default function TenantMobilePage() {
                   ["Nov 2026 rent", "ETB 35,000", "Paid", "green"],
                   ["Oct 2026 rent", "ETB 35,000", "Paid", "green"],
                 ].map(([label, amount, status, tone]) => (
-                  <li className="flex items-center gap-2.5 rounded-2xl border border-line bg-white p-2.5 shadow-card" key={label}>
+                  <li className="flex items-center gap-2.5 rounded-2xl border border-line bg-card p-2.5 shadow-card" key={label}>
                     <span className="grid h-8 w-8 place-items-center rounded-xl bg-brandsoft text-primary">
                       <FileText className="h-3.5 w-3.5" />
                     </span>
@@ -408,7 +408,7 @@ export default function TenantMobilePage() {
           {/* 8. Landlord chat */}
           <PhoneFrame label="Landlord – Tenant Chat">
             <PhoneHeader title="Landlord – Tenant Chat" />
-            <div className="flex items-center gap-2 border-b border-line bg-white px-3 py-2">
+            <div className="flex items-center gap-2 border-b border-line bg-card px-3 py-2">
               <ChevronRight className="h-3 w-3 rotate-180 text-muted" />
               <Avatar alt="Ato Daniel Bekele" size={26} src={IMG.avatarOwner} ring={false} />
               <div className="min-w-0 flex-1">
@@ -420,7 +420,7 @@ export default function TenantMobilePage() {
             </div>
             <div className="space-y-2.5 bg-surface/60 px-3 py-3">
               {chat.map((message) => (
-                <div className={`max-w-[88%] rounded-2xl px-3 py-2 text-[9.5px] leading-4 ${message.me ? "ml-auto rounded-br-md bg-primary text-cream" : "rounded-bl-md bg-white shadow-card"}`} key={message.text}>
+                <div className={`max-w-[88%] rounded-2xl px-3 py-2 text-[9.5px] leading-4 ${message.me ? "ml-auto rounded-br-md bg-primary text-cream" : "rounded-bl-md bg-card shadow-card"}`} key={message.text}>
                   {message.text}
                   <span className={`mt-1 block text-right text-[8px] ${message.me ? "text-cream/70" : "text-muted"}`}>{message.time}</span>
                 </div>
@@ -433,7 +433,7 @@ export default function TenantMobilePage() {
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-2 border-t border-line bg-white px-3 py-2.5">
+            <div className="flex items-center gap-2 border-t border-line bg-card px-3 py-2.5">
               <Plus className="h-4 w-4 text-muted" />
               <span className="flex h-8 flex-1 items-center rounded-xl border border-line px-2.5 text-[9.5px] text-muted">Type a message...</span>
               <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-cream">
@@ -443,7 +443,7 @@ export default function TenantMobilePage() {
           </PhoneFrame>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-5 shadow-card">
+        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-card p-5 shadow-card">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-brandsoft text-primary">
             <ShieldCheck className="h-5 w-5" />
           </span>

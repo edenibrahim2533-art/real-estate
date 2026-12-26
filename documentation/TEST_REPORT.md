@@ -14,6 +14,77 @@ and removal of the out-of-scope tenant maintenance module.
 
 ---
 
+## 0b. Delivery, contract types, push, dispatch & live agent directory (26 Dec 2026)
+
+**Static checks**
+
+- `pnpm typecheck` — pass (tsc --noEmit).
+- `pnpm build` — pass (run with the dev server stopped; running `next build` while `next dev` is
+  writing `.next` produced a transient missing-chunk error, so stop dev before building and restart
+  it afterwards). New routes (`/owner/dispatch`, `/api/push`, `/api/agents/dispatch/[id]`,
+  `/api/auth/password/change`) compile into the build.
+- `pnpm test` — 14 files, **103 tests pass** (was 12 files / 94 tests). New files:
+  `tests/delivery.test.ts` (E.164 phone normalisation, email masking, fail-closed without
+  `RESEND_API_KEY`, currency parsing) and `tests/contract-document.test.ts` (lease/mandate/sale
+  document lines, bilingual HTML, HTML escaping of user-controlled contract text).
+
+**Schema** — `pnpm db:migrate` applied idempotently; 44 tables now exist (`app_settings`,
+`push_subscriptions`, `dispatch_tasks`, plus `contracts.kind` and `contracts.meta`).
+
+**API smoke (Node fetch script against the dev server, session cookies per role)**
+
+| Flow | Result |
+| --- | --- |
+| `POST /api/contracts {kind:"mandate"}` as owner | 201 `REA-MANDATE-…`, agent notified |
+| Agent `review` → `sign` (drawn) on the mandate | 200 `completed`; assignment activated (`agent_assignments`, commission 2.5%) |
+| Mandate document `?format=html` | 200, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`, Amharic content present |
+| `POST /api/contracts {kind:"lease", leaseId}` as owner | 201 `REA-LEASE-…`; owner review attempt → 403 (only the tenant may review/sign) |
+| Tenant `review` → `otp` → `sign` (OTP) | 200 `completed`; OTP delivery reported as `demo` (no provider connected); `pay` → 409 “does not require a completion payment” |
+| Lease document `?format=html` | 200 with CSP header and Amharic lease terms |
+| `POST /api/agents/dispatch {action:"create"}` as owner (agent available in the property's neighbourhood) | 201, offered to the top-ranked agent (`u-agent`); a second request is created after the first is accepted |
+| Agent `POST /api/agents/dispatch/[id] {action:"accept"}` | 200 `accepted` |
+| Second dispatch → agent `decline` | 200 `exhausted` (single candidate) |
+| `GET /api/cron/maintenance` | 200, `dispatchEscalated: 0`, `dispatchExhausted: 0`, `ok: true` |
+| Agent tries to create a dispatch | 403 (owner/admin only) |
+| Owner drafts a mandate/dispatch on another owner's property (`p-4`) | 403 “Only the property owner…” |
+| Buyer drafts a mandate | 403 |
+| Unauthenticated `POST /api/push`, `/api/contracts`, `/api/agents/dispatch/x`, `/api/auth/password/change`, `PATCH /api/auth/me` | 401 for all five |
+| Lease contract for an unknown lease (`L-9999`) | 404 |
+| `GET /api/push` (owner) | 200 with generated VAPID public key; `subscribed: false` |
+| `POST /api/push` valid subscription → `GET` → `DELETE` | 201 / subscriptions 1 / 200 `subscribed:false` |
+| `POST /api/push` with `http://` endpoint | 400 (subscription validation) |
+| `PATCH /api/auth/me` valid phone → invalid phone | 200 / 400 |
+| `POST /api/auth/password/change` wrong current → short new | 403 / 400 |
+
+**Browser verification (agent-browser, Chromium, 1280×900)**
+
+- `/agents` — live verified-agent directory renders (1 verified agent, 20 active listings, 10 areas
+  covered); copy no longer claims ratings. `/agents/[id]` renders the live profile with the agent's
+  published listings and coverage pills.
+- Logged in as the demo owner: `/contracts` shows the “Draft a new agreement” panel (Agency mandate
+  / Lease agreement tabs) and live contract cards with `Lease` / `Mandate` pills, kind-specific
+  step labels (“Step 1 of 3”) and amounts (monthly rent for leases, agency fee % for mandates).
+- `/owner/dispatch` (new sidebar item) lists the two dispatch requests created by the smoke run
+  (Accepted, Exhausted) with agent position and timestamps.
+- Logged in as the demo buyer: `/customer/settings` loads the live profile (Abebe Kebede, member
+  since August 2026) with Save profile, change-password form and the push toggle; `/customer/notifications`
+  shows the push toggle card above the stats.
+- Currency preference: clicking USD in Settings writes `ee_currency=USD`; `/search` listing cards
+  then render `$103,000` as the primary price with `≈ ETB 8,500,000` beneath, and the header switch
+  reflects the selection.
+
+**Not verified here (blocked on external providers)**
+
+- Real email/SMS delivery: no `RESEND_API_KEY` or SMS provider credentials are connected, so only
+  the fail-closed/demo branches were exercised. Code paths for Resend, Africa's Talking and Twilio
+  are implemented but untested against the live services.
+- Real push delivery: VAPID generation, subscription storage and pruning logic are verified, but
+  no browser push service delivery (FCM/APNs) was observed in this sandbox.
+- Timed escalation by clock: the cron path was invoked with nothing overdue; the decline path
+  covers the escalation/exhaustion state machine. The timeout path shares that code.
+
+---
+
 ## 0a. Ethiopian address fields on listings (26 Dec 2026)
 
 **Commands**

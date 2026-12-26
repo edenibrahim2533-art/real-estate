@@ -81,7 +81,7 @@ export default function LoginPage() {
           <aside className="space-y-4">
             <div className="rounded-2xl border border-line bg-goldsoft/60 p-5">
               <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-golddeep shadow-card">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-card text-golddeep shadow-card">
                   <CreditCard className="h-5 w-5" />
                 </span>
                 <h2 className="font-display text-[16px] font-extrabold">One Account, Every Portal</h2>
@@ -90,7 +90,7 @@ export default function LoginPage() {
                 {portals.map(({ label, href, icon: Icon }) => (
                   <li key={label}>
                     <Link
-                      className="flex items-center gap-2.5 rounded-xl border border-line bg-white px-3 py-2.5 text-[12.5px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
+                      className="flex items-center gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 text-[12.5px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
                       href={href}
                     >
                       <Icon className="h-4 w-4 text-primary" /> {label}
@@ -103,7 +103,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="h-5 w-5 text-primary" />
                 <h2 className="font-display text-[15px] font-bold">Two-Factor Authentication</h2>
@@ -116,7 +116,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
               <div className="flex items-center gap-2.5">
                 <CalendarDays className="h-5 w-5 text-golddeep" />
                 <h2 className="font-display text-[15px] font-bold">Ethiopian Calendar Support</h2>
@@ -129,7 +129,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
               <div className="flex items-center gap-2.5">
                 <WifiOff className="h-5 w-5 text-primary" />
                 <h2 className="font-display text-[15px] font-bold">Low-Bandwidth Ready</h2>

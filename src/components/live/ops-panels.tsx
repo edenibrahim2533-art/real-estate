@@ -1,7 +1,24 @@
 "use client"
 
 import { useState } from "react"
-import { Compass, Download, LocateFixed, MapPin, Phone, Radio, Send, TrendingUp, UserPlus } from "lucide-react"
+import { toast } from "sonner"
+import {
+  BarChart3,
+  Building2,
+  Compass,
+  Download,
+  Eye,
+  FileText,
+  LocateFixed,
+  MapPin,
+  Phone,
+  Radio,
+  Send,
+  Sparkles,
+  TrendingUp,
+  Trophy,
+  UserPlus,
+} from "lucide-react"
 import { Badge, Btn, PanelFrame, StateRow, StatCard, Td, Th, apiAction, dateLabel, etb, inputCls, useApi } from "./core"
 
 /* ------------------------------ availability ------------------------------- */
@@ -101,6 +118,7 @@ export function AvailabilityPanel({ canEdit = true }: { canEdit?: boolean }) {
               <Badge tone={current.status === "available" ? "green" : current.status === "busy" ? "gold" : "grey"}>{current.status}</Badge>
             ) : null
           }
+          icon={<Radio className="h-4 w-4" />}
           title="My field status"
         >
           <StateRow loading={loading && !data} error={error} onRetry={reload} />
@@ -120,7 +138,7 @@ export function AvailabilityPanel({ canEdit = true }: { canEdit?: boolean }) {
           </div>
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <div className="min-w-[220px] flex-1">
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="availability-areas">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="availability-areas">
                 Service areas (comma separated)
               </label>
               <input
@@ -150,11 +168,11 @@ export function AvailabilityPanel({ canEdit = true }: { canEdit?: boolean }) {
               Last check-in: {dateLabel(current.lastCheckInAt)} at {current.lat?.toFixed(4)}, {current.lng?.toFixed(4)}
             </p>
           )}
-          {message && <p className="mt-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+          {message && <p className="mt-2 rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
         </PanelFrame>
       )}
 
-      <PanelFrame title={`Available agents (${agents.length})`}>
+      <PanelFrame icon={<UserPlus className="h-4 w-4" />} title={`Available agents (${agents.length})`}>
         <StateRow loading={!agents.length && !directory} error={error} empty={agents.length === 0} />
         {agents.length > 0 && (
           <ul className="divide-y divide-line">
@@ -185,7 +203,7 @@ export function AvailabilityPanel({ canEdit = true }: { canEdit?: boolean }) {
       </PanelFrame>
 
       {canEdit && (
-        <PanelFrame title="Recent GPS check-ins">
+        <PanelFrame icon={<LocateFixed className="h-4 w-4" />} title="Recent GPS check-ins">
           <StateRow loading={!checkins && !error} error={error} empty={(checkins?.checkins.length ?? 0) === 0} onRetry={reloadCheckins} />
           {(checkins?.checkins.length ?? 0) > 0 && (
             <ul className="divide-y divide-line">
@@ -216,31 +234,172 @@ interface DispatchPlan {
   fallback: { window: string; minutes: number; note: string }
 }
 
-export function DispatchPanel() {
+interface DispatchTask {
+  id: string
+  propertyId: string
+  propertyTitle: string
+  candidateIds: string[]
+  currentIndex: number
+  currentAgentId: string | null
+  fallbackMinutes: number
+  status: string
+  nextEscalationAt: string | null
+  createdAt: string
+}
+
+const DISPATCH_STATUS_TONE: Record<string, "blue" | "green" | "red" | "grey" | "gold"> = {
+  offered: "blue",
+  accepted: "green",
+  exhausted: "red",
+  cancelled: "grey",
+}
+
+export function DispatchPanel({ canRequest = false }: { canRequest?: boolean }) {
   const { data: props } = useApi<{ properties: Array<{ id: string; title: string }> }>("/api/properties?mine=1&status=all")
+  const { data: me } = useApi<{ user: { id: string } | null }>("/api/auth/me")
   const [propertyId, setPropertyId] = useState("")
+  const [fallbackMinutes, setFallbackMinutes] = useState("10")
+  const [busy, setBusy] = useState<string | null>(null)
   const { data, loading, error, reload } = useApi<{ plan: DispatchPlan }>(propertyId ? `/api/agents/dispatch?propertyId=${encodeURIComponent(propertyId)}` : null)
+  const { data: tasksData, reload: reloadTasks } = useApi<{ tasks: DispatchTask[] }>("/api/agents/dispatch?mine=1", { refreshMs: 20000 })
   const properties = props?.properties ?? []
   const plan = data?.plan
+  const tasks = tasksData?.tasks ?? []
+  const meId = me?.user?.id
+
+  const createTask = async () => {
+    setBusy("create")
+    try {
+      await apiAction("/api/agents/dispatch", "POST", { action: "create", propertyId, fallbackMinutes: Number(fallbackMinutes) })
+      toast.success("Timed dispatch started — the top-ranked agent was notified.")
+      reloadTasks()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Unable to start the dispatch.")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const actOnTask = async (taskId: string, action: "accept" | "decline") => {
+    setBusy(`${action}-${taskId}`)
+    try {
+      await apiAction(`/api/agents/dispatch/${taskId}`, "POST", { action })
+      toast.success(action === "accept" ? "Assignment accepted — the owner was notified." : "Declined — the next agent has been offered the property.")
+      reloadTasks()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Unable to update the offer.")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const cancelTask = async (taskId: string) => {
+    setBusy(`cancel-${taskId}`)
+    try {
+      await apiAction("/api/agents/dispatch", "POST", { action: "cancel", taskId })
+      toast.success("Dispatch cancelled.")
+      reloadTasks()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Unable to cancel the dispatch.")
+    } finally {
+      setBusy(null)
+    }
+  }
 
   return (
     <div className="space-y-4">
-      <PanelFrame title="Dispatch a viewing">
-        <label className="mb-1 block text-[12px] font-semibold" htmlFor="dispatch-property">
-          Listing
-        </label>
-        <select className={inputCls} id="dispatch-property" onChange={(e) => setPropertyId(e.target.value)} value={propertyId}>
-          <option value="">Choose a listing to dispatch…</option>
-          {properties.map((property) => (
-            <option key={property.id} value={property.id}>
-              {property.title}
-            </option>
-          ))}
-        </select>
+      <PanelFrame icon={<Send className="h-4 w-4" />} title={canRequest ? "Dispatch an agent" : "Dispatch a viewing"}>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Listing</span>
+            <select className={inputCls} id="dispatch-property" onChange={(e) => setPropertyId(e.target.value)} value={propertyId}>
+              <option value="">Choose a listing to dispatch…</option>
+              {properties.map((property) => (
+                <option key={property.id} value={property.id}>
+                  {property.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Fallback after (min)</span>
+            <input
+              className={inputCls}
+              max={120}
+              min={1}
+              onChange={(event) => setFallbackMinutes(event.target.value)}
+              type="number"
+              value={fallbackMinutes}
+            />
+          </label>
+        </div>
         <p className="mt-2 text-[11.5px] leading-5 text-muted">
-          Candidates are ranked by service-area match, proximity, freshness of GPS check-in and track record.
+          Candidates are ranked by service-area match, proximity, freshness of GPS check-in and track record. If the top agent
+          does not respond within the window, the offer escalates to the next ranked agent automatically.
         </p>
+        {canRequest && (
+          <div className="mt-3">
+            <Btn disabled={busy === "create" || !propertyId} onClick={() => void createTask()}>
+              <Send className="h-4 w-4" /> {busy === "create" ? "Starting…" : "Start timed dispatch"}
+            </Btn>
+          </div>
+        )}
       </PanelFrame>
+
+      <PanelFrame
+        action={
+          <Btn onClick={reloadTasks} tone="outline">
+            Refresh
+          </Btn>
+        }
+        title={`Dispatch requests (${tasks.length})`}
+      >
+        {tasks.length === 0 ? (
+          <p className="py-3 text-[12.5px] text-muted">
+            {canRequest
+              ? "No dispatch requests yet. Pick a listing and start a timed dispatch."
+              : "No property offers right now. Offers appear here when an owner dispatches a listing you cover."}
+          </p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {tasks.map((task) => {
+              const offeredToMe = task.status === "offered" && task.currentAgentId === meId
+              return (
+                <li className="flex flex-wrap items-center gap-3 py-3" key={task.id}>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 text-[12.5px] font-bold">
+                      {task.propertyTitle}
+                      <Badge tone={DISPATCH_STATUS_TONE[task.status] ?? "grey"}>{task.status}</Badge>
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted">
+                      Agent {Math.min(task.currentIndex + 1, task.candidateIds.length)} of {task.candidateIds.length} ·{" "}
+                      {task.status === "offered" && task.nextEscalationAt
+                        ? `escalates ${dateLabel(task.nextEscalationAt)}`
+                        : `updated ${dateLabel(task.createdAt)}`}
+                    </p>
+                  </div>
+                  {offeredToMe && (
+                    <div className="flex gap-1.5">
+                      <Btn disabled={busy === `accept-${task.id}`} onClick={() => void actOnTask(task.id, "accept")}>
+                        {busy === `accept-${task.id}` ? "Accepting…" : "Accept"}
+                      </Btn>
+                      <Btn disabled={busy === `decline-${task.id}`} onClick={() => void actOnTask(task.id, "decline")} tone="outline">
+                        Decline
+                      </Btn>
+                    </div>
+                  )}
+                  {canRequest && task.status === "offered" && (
+                    <Btn disabled={busy === `cancel-${task.id}`} onClick={() => void cancelTask(task.id)} tone="outline">
+                      Cancel
+                    </Btn>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </PanelFrame>
+
       {propertyId && (
         <PanelFrame
           action={
@@ -317,10 +476,10 @@ export function ReferralsPanel() {
 
   return (
     <div className="space-y-4">
-      <PanelFrame title="Create a referral link">
+      <PanelFrame icon={<UserPlus className="h-4 w-4" />} title="Create a referral link">
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[200px] flex-1">
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="referral-label">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="referral-label">
               Campaign label
             </label>
             <input className={inputCls} id="referral-label" onChange={(e) => setLabel(e.target.value)} placeholder="Bole open-house flyer" value={label} />
@@ -329,12 +488,12 @@ export function ReferralsPanel() {
             <UserPlus className="h-4 w-4" /> Generate link
           </Btn>
         </div>
-        {message && <p className="mt-2 rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+        {message && <p className="mt-2 rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
       </PanelFrame>
-      <PanelFrame title="My referral performance">
+      <PanelFrame icon={<TrendingUp className="h-4 w-4" />} title="My referral performance">
         <StateRow loading={loading && !data} error={error} empty={!loading && referrals.length === 0} onRetry={reload} />
         {referrals.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[620px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>
@@ -399,10 +558,10 @@ export function PerformancePanel({ all = false }: { all?: boolean }) {
           <StatCard label="Pipeline" value={etb(me.pipelineValueEtb)} hint={`${etb(me.wonValueEtb)} closed`} />
         </div>
       )}
-      <PanelFrame title={all ? "Agent performance league" : "My performance"}>
+      <PanelFrame icon={<Trophy className="h-4 w-4" />} title={all ? "Agent performance league" : "My performance"}>
         <StateRow loading={loading && !data} error={error} empty={!loading && list.length === 0} onRetry={reload} />
         {list.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[600px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>
@@ -477,10 +636,10 @@ export function MarketPanel() {
 
   return (
     <div className="space-y-4">
-      <PanelFrame title="Price-per-m² & rental yield by sub-city">
+      <PanelFrame icon={<BarChart3 className="h-4 w-4" />} title="Price-per-m² & rental yield by sub-city">
         <StateRow loading={loading && !data} error={error} empty={!loading && summary.length === 0} onRetry={reload} />
         {summary.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[620px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>
@@ -511,8 +670,8 @@ export function MarketPanel() {
         )}
       </PanelFrame>
 
-      <PanelFrame title="Valuation check for a listing">
-        <label className="mb-1 block text-[12px] font-semibold" htmlFor="valuation-property">
+      <PanelFrame icon={<TrendingUp className="h-4 w-4" />} title="Valuation check for a listing">
+        <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="valuation-property">
           Listing
         </label>
         <select className={inputCls} id="valuation-property" onChange={(e) => setPropertyId(e.target.value)} value={propertyId}>
@@ -535,7 +694,7 @@ export function MarketPanel() {
                 hint={analysis.pricePositionPct > 10 ? "Above market" : analysis.pricePositionPct < -10 ? "Below market" : "In line"}
               />
             </div>
-            <p className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-[12.5px]">
+            <p className="flex items-center gap-2 rounded-2xl border border-primary/15 bg-brandsoft/70 px-3.5 py-2.5 text-[12.5px]">
               <TrendingUp className="h-4 w-4 text-primary" /> Estimated range: {etb(analysis.lowEstimateEtb)} – {etb(analysis.highEstimateEtb)} · suggested{" "}
               <strong>{etb(analysis.suggestedPriceEtb)}</strong>
             </p>
@@ -563,23 +722,35 @@ export function ReportsPanel() {
   const exportUrl = (dataset: string) => `/api/reports?dataset=${dataset}&format=csv`
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Listings" value={summary.listings ?? 0} hint={`${summary.published ?? 0} published`} />
-        <StatCard label="Leads" value={summary.leads ?? 0} />
-        <StatCard label="Active leases" value={summary.activeLeases ?? 0} hint={`${etb(summary.monthlyRentEtb ?? 0)} monthly`} />
-        <StatCard label="Total views" value={summary.totalViews ?? 0} />
+        <StatCard
+          hint={`${summary.published ?? 0} published`}
+          icon={<Building2 className="h-[18px] w-[18px]" />}
+          label="Listings"
+          value={summary.listings ?? 0}
+        />
+        <StatCard icon={<TrendingUp className="h-[18px] w-[18px]" />} label="Leads" tone="blue" value={summary.leads ?? 0} />
+        <StatCard
+          hint={`${etb(summary.monthlyRentEtb ?? 0)} monthly`}
+          icon={<FileText className="h-[18px] w-[18px]" />}
+          label="Active leases"
+          tone="gold"
+          value={summary.activeLeases ?? 0}
+        />
+        <StatCard icon={<Eye className="h-[18px] w-[18px]" />} label="Total views" tone="grey" value={summary.totalViews ?? 0} />
       </div>
       <PanelFrame
+        icon={<Sparkles className="h-4 w-4" />}
         action={
           <span className="flex flex-wrap gap-2">
-            <a className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[12px] font-bold hover:border-primary/40" href={exportUrl("listings")}>
+            <a className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-card px-3.5 py-1.5 text-[12px] font-bold shadow-soft transition hover:-translate-y-px hover:border-primary/40" href={exportUrl("listings")}>
               <Download className="h-3.5 w-3.5" /> Listings CSV
             </a>
-            <a className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[12px] font-bold hover:border-primary/40" href={exportUrl("leads")}>
+            <a className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-card px-3.5 py-1.5 text-[12px] font-bold shadow-soft transition hover:-translate-y-px hover:border-primary/40" href={exportUrl("leads")}>
               <Download className="h-3.5 w-3.5" /> Leads CSV
             </a>
-            <a className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[12px] font-bold hover:border-primary/40" href={exportUrl("leases")}>
+            <a className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-card px-3.5 py-1.5 text-[12px] font-bold shadow-soft transition hover:-translate-y-px hover:border-primary/40" href={exportUrl("leases")}>
               <Download className="h-3.5 w-3.5" /> Leases CSV
             </a>
           </span>
@@ -588,7 +759,7 @@ export function ReportsPanel() {
       >
         <StateRow loading={loading && !data} error={error} empty={!loading && Object.keys(pipeline).length === 0} onRetry={reload} />
         {Object.keys(pipeline).length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[420px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>

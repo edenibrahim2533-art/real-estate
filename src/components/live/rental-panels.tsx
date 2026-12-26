@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CalendarClock, CheckCircle2, FileText, RefreshCw } from "lucide-react"
+import { CalendarClock, CheckCircle2, FileText, RefreshCw, Wallet } from "lucide-react"
 import { Badge, Btn, PanelFrame, StateRow, StatCard, Td, Th, apiAction, dateLabel, etb, useApi } from "./core"
 
 interface LeasePayment {
@@ -59,14 +59,19 @@ export function LeaseListPanel({ mode }: { mode: "tenant" | "agent" | "admin" | 
   const totalMonthly = leases.filter((lease) => lease.status !== "ended").reduce((sum, lease) => sum + lease.rentEtb, 0)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Leases" value={leases.length} />
-        <StatCard label="Active" value={leases.filter((lease) => ["active", "expiring", "renewed"].includes(lease.status)).length} />
-        <StatCard label="Monthly rent" value={etb(totalMonthly)} />
+        <StatCard icon={<FileText className="h-[18px] w-[18px]" />} label="Leases" value={leases.length} />
+        <StatCard
+          icon={<CheckCircle2 className="h-[18px] w-[18px]" />}
+          label="Active"
+          tone="blue"
+          value={leases.filter((lease) => ["active", "expiring", "renewed"].includes(lease.status)).length}
+        />
+        <StatCard icon={<Wallet className="h-[18px] w-[18px]" />} label="Monthly rent" tone="gold" value={etb(totalMonthly)} />
       </div>
       <StateRow loading={loading && !data} error={error} empty={!loading && leases.length === 0} onRetry={reload} />
-      {message && <p className="rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+      {message && <p className="rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
       {leases.map((lease) => {
         const payments = lease.payments ?? []
         const paid = payments.filter((item) => item.status === "paid").length
@@ -75,6 +80,7 @@ export function LeaseListPanel({ mode }: { mode: "tenant" | "agent" | "admin" | 
         return (
           <PanelFrame
             action={<Badge tone={statusTone(lease.status)}>{lease.status}</Badge>}
+            icon={<FileText className="h-4 w-4" />}
             key={lease.id}
             title={`${lease.propertyTitle} · ${lease.unitLabel}`}
           >
@@ -106,20 +112,20 @@ export function LeaseListPanel({ mode }: { mode: "tenant" | "agent" | "admin" | 
                 </span>
                 <span>{progress}%</span>
               </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
+              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-line/60">
+                <div className="h-full rounded-full ee-bg-brand transition-[width] duration-500" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
             {next && (
-              <p className="mt-3 flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-[12px] text-foreground/80">
+              <p className="mt-3 flex items-center gap-2 rounded-2xl border border-line/70 bg-surface/50 px-3.5 py-2.5 text-[12px] text-foreground/80">
                 <CalendarClock className="h-4 w-4 text-primary" />
                 Next {next.kind}: {etb(next.amountEtb)} due {dateLabel(next.dueDate)} ({next.status})
               </p>
             )}
 
             {payments.length > 0 && (
-              <div className="mt-3 overflow-x-auto rounded-xl border border-line">
+              <div className="mt-3 ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
                 <table className="w-full min-w-[480px] border-collapse">
                   <thead className="bg-surface/60">
                     <tr>
@@ -218,11 +224,11 @@ export function PaymentsPanel() {
         <StatCard label="Outstanding" value={etb(outstanding)} />
         <StatCard label="Instalments" value={payments.length} />
       </div>
-      {message && <p className="rounded-lg bg-brandsoft px-3 py-2 text-[12.5px] font-medium text-primary">{message}</p>}
+      {message && <p className="rounded-2xl border border-primary/15 bg-brandsoft/80 px-3.5 py-2.5 text-[12.5px] font-medium text-primary">{message}</p>}
       <PanelFrame title="Rent schedule & receipts">
         <StateRow loading={loading && !data} error={error} empty={!loading && payments.length === 0} onRetry={reload} />
         {payments.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="ee-scroll overflow-x-auto rounded-2xl border border-line/80 bg-card">
             <table className="w-full min-w-[620px] border-collapse">
               <thead className="bg-surface/60">
                 <tr>

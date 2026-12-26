@@ -4,6 +4,20 @@ import Link from "next/link"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import {
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Eye,
+  FileSignature,
+  Handshake,
+  Heart,
+  MessageSquare,
+  Sparkles,
+  UserCheck,
+  XCircle,
+} from "lucide-react"
+import {
   Badge,
   Btn,
   PanelFrame,
@@ -53,14 +67,14 @@ function PillTabs({
   options: { key: string; label: string; count?: number }[]
 }) {
   return (
-    <div className="mb-3 flex flex-wrap gap-1.5">
+    <div className="mb-3.5 inline-flex max-w-full flex-wrap gap-1 rounded-full border border-line/70 bg-surface/60 p-1">
       {options.map((option) => (
         <button
           aria-pressed={value === option.key}
           className={
             value === option.key
-              ? "rounded-full bg-primary px-3 py-1.5 text-[11.5px] font-bold text-cream"
-              : "rounded-full border border-line bg-card px-3 py-1.5 text-[11.5px] font-semibold text-foreground hover:border-primary/40"
+              ? "rounded-full ee-bg-brand px-3.5 py-1.5 text-[11.5px] font-bold text-cream shadow-pill"
+              : "rounded-full px-3.5 py-1.5 text-[11.5px] font-semibold text-foreground/70 transition hover:bg-card hover:text-foreground"
           }
           key={option.key}
           onClick={() => onChange(option.key)}
@@ -76,7 +90,7 @@ function PillTabs({
 
 function TableWrap({ children }: { children: React.ReactNode }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <div className="ee-scroll -mx-5 overflow-x-auto px-5 sm:mx-0 sm:rounded-2xl sm:border sm:border-line/80 sm:bg-card sm:px-0">
       <table className="w-full min-w-[640px] border-collapse">{children}</table>
     </div>
   )
@@ -145,15 +159,31 @@ export function OffersPanel({ mode }: { mode: "customer" | "owner" | "agent" | "
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Open offers" value={count("submitted")} hint="Awaiting a response" />
-        <StatCard label="Countered" value={count("countered")} hint="Waiting on the buyer" />
-        <StatCard label="Accepted" value={count("accepted")} />
-        <StatCard label="Closed" value={count("declined") + count("withdrawn")} />
+        <StatCard
+          hint="Awaiting a response"
+          icon={<FileSignature className="h-[18px] w-[18px]" />}
+          label="Open offers"
+          value={count("submitted")}
+        />
+        <StatCard
+          hint="Waiting on the buyer"
+          icon={<Clock className="h-[18px] w-[18px]" />}
+          label="Countered"
+          tone="gold"
+          value={count("countered")}
+        />
+        <StatCard icon={<CheckCircle2 className="h-[18px] w-[18px]" />} label="Accepted" tone="blue" value={count("accepted")} />
+        <StatCard
+          icon={<XCircle className="h-[18px] w-[18px]" />}
+          label="Closed"
+          tone="grey"
+          value={count("declined") + count("withdrawn")}
+        />
       </div>
 
-      <PanelFrame title="Offers & negotiation">
+      <PanelFrame icon={<Handshake className="h-4 w-4" />} title="Offers & negotiation">
         <PillTabs
           onChange={(next) => setFilter(next as "all" | Offer["status"])}
           options={[
@@ -171,7 +201,7 @@ export function OffersPanel({ mode }: { mode: "customer" | "owner" | "agent" | "
 
         {offers.length > 0 && (
           <TableWrap>
-            <thead>
+            <thead className="bg-surface/60">
               <tr className="border-b border-line">
                 <Th>Property</Th>
                 <Th>{manager ? "Buyer" : "Listing"}</Th>
@@ -361,18 +391,29 @@ export function MyListingsPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Listings" value={all.length} />
-        <StatCard label="Published" value={count("published")} />
-        <StatCard label={mode === "admin" ? "Awaiting review" : "Pending review"} value={count("pending_review")} />
-        <StatCard label="Needs attention" value={all.filter((p) => freshness(p).tone === "red").length} hint="Overdue availability check" />
+        <StatCard icon={<Building2 className="h-[18px] w-[18px]" />} label="Listings" value={all.length} />
+        <StatCard icon={<Eye className="h-[18px] w-[18px]" />} label="Published" tone="blue" value={count("published")} />
+        <StatCard
+          icon={<Clock className="h-[18px] w-[18px]" />}
+          label={mode === "admin" ? "Awaiting review" : "Pending review"}
+          tone="gold"
+          value={count("pending_review")}
+        />
+        <StatCard
+          hint="Overdue availability check"
+          icon={<Sparkles className="h-[18px] w-[18px]" />}
+          label="Needs attention"
+          tone="red"
+          value={all.filter((p) => freshness(p).tone === "red").length}
+        />
       </div>
 
-      <PanelFrame title={`Listings (${rows.length})`}>
+      <PanelFrame icon={<Building2 className="h-4 w-4" />} title={`Listings (${rows.length})`}>
         <div className="mb-3 flex flex-wrap items-end gap-2">
           <div className="min-w-[200px] flex-1">
-            <label className="mb-1 block text-[11.5px] font-semibold text-muted" htmlFor="listing-search">
+            <label className="mb-1.5 block text-[11.5px] font-semibold text-muted" htmlFor="listing-search">
               Search listings
             </label>
             <input
@@ -385,7 +426,7 @@ export function MyListingsPanel({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11.5px] font-semibold text-muted" htmlFor="listing-status">
+            <label className="mb-1.5 block text-[11.5px] font-semibold text-muted" htmlFor="listing-status">
               Status
             </label>
             <select
@@ -409,7 +450,7 @@ export function MyListingsPanel({
 
         {rows.length > 0 && (
           <TableWrap>
-            <thead>
+            <thead className="bg-surface/60">
               <tr className="border-b border-line">
                 <Th>Listing</Th>
                 <Th>Price</Th>
@@ -497,13 +538,13 @@ export function MyListingsPanel({
                         ) : (
                           <>
                             <Link
-                              className="inline-flex items-center rounded-xl border border-line bg-card px-3.5 py-2 text-[12.5px] font-bold text-foreground transition hover:border-primary/40"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-card px-4 py-2 text-[12px] font-bold text-foreground shadow-soft transition hover:-translate-y-px hover:border-primary/40 hover:text-primary"
                               href={`${mode === "owner" ? "/owner" : "/agent"}/properties/${property.id}/edit`}
                             >
                               Edit
                             </Link>
                             <Link
-                              className="inline-flex items-center rounded-xl border border-line bg-card px-3.5 py-2 text-[12.5px] font-bold text-foreground transition hover:border-primary/40"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-card px-4 py-2 text-[12px] font-bold text-foreground shadow-soft transition hover:-translate-y-px hover:border-primary/40 hover:text-primary"
                               href={`${mode === "owner" ? "/owner" : "/agent"}/properties/${property.id}`}
                             >
                               Details
@@ -512,7 +553,7 @@ export function MyListingsPanel({
                         )}
                         {property.status === "published" && (
                           <Link
-                            className="inline-flex items-center rounded-xl border border-line bg-card px-3.5 py-2 text-[12.5px] font-bold text-primary transition hover:border-primary/40"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-card px-4 py-2 text-[12px] font-bold text-primary shadow-soft transition hover:-translate-y-px hover:border-primary/40"
                             href={publicHref}
                           >
                             View live
@@ -569,26 +610,37 @@ export function PropertyDetailPanel({ id }: { id: string }) {
   const location = formatEthiopianAddress(property.location ?? {})
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Price" value={etb(property.priceEtb)} hint={property.purpose === "rent" ? "For rent" : "For sale"} />
-        <StatCard label="Views" value={property.viewsCount} />
-        <StatCard label="Bedrooms / Baths" value={`${property.bedrooms} / ${property.bathrooms}`} />
-        <StatCard label="Area" value={`${property.areaSqm} m²`} />
+        <StatCard
+          hint={property.purpose === "rent" ? "For rent" : "For sale"}
+          icon={<FileSignature className="h-[18px] w-[18px]" />}
+          label="Price"
+          tone="gold"
+          value={etb(property.priceEtb)}
+        />
+        <StatCard icon={<Eye className="h-[18px] w-[18px]" />} label="Views" tone="blue" value={property.viewsCount} />
+        <StatCard
+          icon={<Heart className="h-[18px] w-[18px]" />}
+          label="Bedrooms / Baths"
+          value={`${property.bedrooms} / ${property.bathrooms}`}
+        />
+        <StatCard icon={<Building2 className="h-[18px] w-[18px]" />} label="Area" tone="grey" value={`${property.areaSqm} m²`} />
       </div>
 
       <PanelFrame
+        icon={<Building2 className="h-4 w-4" />}
         action={
           <div className="flex flex-wrap gap-1.5">
             <Link
-              className="inline-flex items-center rounded-xl border border-line bg-card px-3.5 py-2 text-[12.5px] font-bold text-foreground transition hover:border-primary/40"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-card px-4 py-2 text-[12px] font-bold text-foreground shadow-soft transition hover:-translate-y-px hover:border-primary/40 hover:text-primary"
               href={`/owner/properties/${property.id}/edit`}
             >
               Edit listing
             </Link>
             {property.status === "published" && (
               <Link
-                className="inline-flex items-center rounded-xl border border-line bg-card px-3.5 py-2 text-[12.5px] font-bold text-primary transition hover:border-primary/40"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-card px-4 py-2 text-[12px] font-bold text-primary shadow-soft transition hover:-translate-y-px hover:border-primary/40"
                 href={`/properties/${property.slug ?? property.id}`}
               >
                 View live
@@ -700,18 +752,18 @@ export function ApplicationsPanel({ mode }: { mode: "agent" | "owner" | "admin" 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Pending" value={count("pending")} />
-        <StatCard label="Approved" value={count("approved")} />
-        <StatCard label="Declined" value={count("rejected")} />
+        <StatCard icon={<Clock className="h-[18px] w-[18px]" />} label="Pending" tone="gold" value={count("pending")} />
+        <StatCard icon={<CheckCircle2 className="h-[18px] w-[18px]" />} label="Approved" value={count("approved")} />
+        <StatCard icon={<XCircle className="h-[18px] w-[18px]" />} label="Declined" tone="red" value={count("rejected")} />
       </div>
 
       {mode === "agent" && (
-        <PanelFrame title="Request to represent a listing">
+        <PanelFrame icon={<UserCheck className="h-4 w-4" />} title="Request to represent a listing">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="application-target">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="application-target">
                 Listing or project
               </label>
               <select className={inputCls} id="application-target" onChange={(event) => setTarget(event.target.value)} value={target}>
@@ -724,7 +776,7 @@ export function ApplicationsPanel({ mode }: { mode: "agent" | "owner" | "admin" 
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold" htmlFor="application-message">
+              <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="application-message">
                 Message to the owner
               </label>
               <input
@@ -744,7 +796,7 @@ export function ApplicationsPanel({ mode }: { mode: "agent" | "owner" | "admin" 
         </PanelFrame>
       )}
 
-      <PanelFrame title={`Applications (${rows.length})`}>
+      <PanelFrame icon={<UserCheck className="h-4 w-4" />} title={`Applications (${rows.length})`}>
         <PillTabs
           onChange={(next) => setFilter(next as "all" | AgentApplication["status"])}
           options={[
@@ -758,7 +810,7 @@ export function ApplicationsPanel({ mode }: { mode: "agent" | "owner" | "admin" 
         <StateRow loading={loading && !data} error={error} empty={!loading && rows.length === 0} onRetry={reload} />
         {rows.length > 0 && (
           <TableWrap>
-            <thead>
+            <thead className="bg-surface/60">
               <tr className="border-b border-line">
                 {mode !== "agent" && <Th>Agent</Th>}
                 <Th>Target</Th>
@@ -870,10 +922,10 @@ export function CollaborationsPanel() {
 
   return (
     <div className="space-y-4">
-      <PanelFrame title="Invite a co-agent">
+      <PanelFrame icon={<Handshake className="h-4 w-4" />} title="Invite a co-agent">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="collab-peer">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="collab-peer">
               Partner agent
             </label>
             <select
@@ -892,7 +944,7 @@ export function CollaborationsPanel() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="collab-property">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="collab-property">
               Listing (optional)
             </label>
             <select
@@ -910,7 +962,7 @@ export function CollaborationsPanel() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="collab-split">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="collab-split">
               Split to partner (%)
             </label>
             <input
@@ -922,7 +974,7 @@ export function CollaborationsPanel() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="collab-message">
+            <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="collab-message">
               Message
             </label>
             <input
@@ -941,11 +993,11 @@ export function CollaborationsPanel() {
         </div>
       </PanelFrame>
 
-      <PanelFrame title={`Collaborations (${all.length})`}>
+      <PanelFrame icon={<Handshake className="h-4 w-4" />} title={`Collaborations (${all.length})`}>
         <StateRow loading={loading && !data} error={error} empty={!loading && all.length === 0} onRetry={reload} />
         {all.length > 0 && (
           <TableWrap>
-            <thead>
+            <thead className="bg-surface/60">
               <tr className="border-b border-line">
                 <Th>From → To</Th>
                 <Th>Listing</Th>
@@ -1026,7 +1078,7 @@ export function AppointmentsPanel({ mode }: { mode: "customer" | "owner" | "agen
   }
 
   return (
-    <PanelFrame title={`Viewings (${rows.length})`}>
+    <PanelFrame icon={<CalendarDays className="h-4 w-4" />} title={`Viewings (${rows.length})`}>
       <PillTabs
         onChange={(next) => setFilter(next as "all" | Appointment["status"])}
         options={[
@@ -1041,7 +1093,7 @@ export function AppointmentsPanel({ mode }: { mode: "customer" | "owner" | "agen
       <StateRow loading={loading && !data} error={error} empty={!loading && rows.length === 0} onRetry={reload} />
       {rows.length > 0 && (
         <TableWrap>
-          <thead>
+          <thead className="bg-surface/60">
             <tr className="border-b border-line">
               <Th>Property</Th>
               {manager && <Th>Requested by</Th>}
@@ -1137,7 +1189,10 @@ export function InquiriesPanel({ mode }: { mode: "customer" | "owner" | "agent" 
   }
 
   return (
-    <PanelFrame title={`${mode === "customer" ? "My inquiries" : "Inquiries"} (${rows.length})`}>
+    <PanelFrame
+      icon={<MessageSquare className="h-4 w-4" />}
+      title={`${mode === "customer" ? "My inquiries" : "Inquiries"} (${rows.length})`}
+    >
       <PillTabs
         onChange={(next) => setFilter(next as "all" | Inquiry["status"])}
         options={[
@@ -1152,7 +1207,7 @@ export function InquiriesPanel({ mode }: { mode: "customer" | "owner" | "agent" 
       <StateRow loading={loading && !data} error={error} empty={!loading && rows.length === 0} onRetry={reload} />
       {rows.length > 0 && (
         <TableWrap>
-          <thead>
+          <thead className="bg-surface/60">
             <tr className="border-b border-line">
               <Th>Property</Th>
               {manager && <Th>From</Th>}

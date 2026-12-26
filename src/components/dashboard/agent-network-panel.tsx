@@ -213,7 +213,7 @@ export function AgentNetworkPanel({
       </div>
 
       {!isManager(user) || user.role === "agent" ? (
-        <section className="rounded-3xl border border-border bg-white p-5">
+        <section className="rounded-3xl border border-border bg-card p-5">
           <h3 className="text-sm font-bold text-secondary">Request to represent a listing</h3>
           <p className="mt-1 text-xs text-muted">
             Ask a listing owner for representation. Once approved, new leads for the listing are routed to you.
@@ -225,7 +225,7 @@ export function AgentNetworkPanel({
                 required
                 value={requestForm.propertyId}
                 onChange={(event) => setRequestForm((prev) => ({ ...prev, propertyId: event.target.value }))}
-                className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
               >
                 <option value="">Choose a live listing</option>
                 {listingOptions.map((property) => (
@@ -241,7 +241,7 @@ export function AgentNetworkPanel({
                 value={requestForm.message}
                 onChange={(event) => setRequestForm((prev) => ({ ...prev, message: event.target.value }))}
                 placeholder="Buyers you are already working with"
-                className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
               />
             </label>
             <div className="sm:col-span-2">
@@ -257,7 +257,7 @@ export function AgentNetworkPanel({
         </section>
       ) : null}
 
-      <section className="rounded-3xl border border-border bg-white p-5">
+      <section className="rounded-3xl border border-border bg-card p-5">
         <h3 className="flex items-center gap-2 text-sm font-bold text-secondary">
           <Inbox className="h-4 w-4 text-muted" />
           {user.role === "agent" ? "My representation requests" : "Incoming representation requests"}
@@ -316,7 +316,7 @@ export function AgentNetworkPanel({
       </section>
 
       {isManager(user) && user.role !== "agent" ? (
-        <section className="rounded-3xl border border-border bg-white p-5">
+        <section className="rounded-3xl border border-border bg-card p-5">
           <h3 className="text-sm font-bold text-secondary">Assign an agent</h3>
           <form onSubmit={assignAgent} className="mt-3 grid gap-3 sm:grid-cols-4">
             <label className="block sm:col-span-2">
@@ -325,7 +325,7 @@ export function AgentNetworkPanel({
                 required
                 value={assignForm.propertyId}
                 onChange={(event) => setAssignForm((prev) => ({ ...prev, propertyId: event.target.value }))}
-                className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
               >
                 <option value="">Choose your listing</option>
                 {properties.map((property) => (
@@ -341,7 +341,7 @@ export function AgentNetworkPanel({
                 required
                 value={assignForm.agentUserId}
                 onChange={(event) => setAssignForm((prev) => ({ ...prev, agentUserId: event.target.value }))}
-                className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
               >
                 <option value="">Choose an agent</option>
                 {directory.map((agent) => (
@@ -361,7 +361,7 @@ export function AgentNetworkPanel({
                 step="0.5"
                 value={assignForm.commissionPercent}
                 onChange={(event) => setAssignForm((prev) => ({ ...prev, commissionPercent: event.target.value }))}
-                className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
               />
             </label>
             <div className="sm:col-span-4">
@@ -377,7 +377,7 @@ export function AgentNetworkPanel({
         </section>
       ) : null}
 
-      <section className="rounded-3xl border border-border bg-white p-5">
+      <section className="rounded-3xl border border-border bg-card p-5">
         <h3 className="text-sm font-bold text-secondary">
           {user.role === "agent" ? "Listings I represent" : "Agents representing my listings"}
         </h3>
@@ -420,7 +420,7 @@ export function AgentNetworkPanel({
 
       {user.role === "agent" ? (
         <>
-          <section className="rounded-3xl border border-border bg-white p-5">
+          <section className="rounded-3xl border border-border bg-card p-5">
             <h3 className="flex items-center gap-2 text-sm font-bold text-secondary">
               <Handshake className="h-4 w-4 text-muted" /> Co-broke with another agent
             </h3>
@@ -431,7 +431,7 @@ export function AgentNetworkPanel({
                   required
                   value={collabForm.toAgentId}
                   onChange={(event) => setCollabForm((prev) => ({ ...prev, toAgentId: event.target.value }))}
-                  className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                  className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
                 >
                   <option value="">Choose an agent</option>
                   {directory.map((agent) => (
@@ -447,7 +447,7 @@ export function AgentNetworkPanel({
                 <select
                   value={collabForm.propertyId}
                   onChange={(event) => setCollabForm((prev) => ({ ...prev, propertyId: event.target.value }))}
-                  className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                  className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
                 >
                   <option value="">Open collaboration</option>
                   {publicListings.map((property) => (
@@ -465,7 +465,7 @@ export function AgentNetworkPanel({
                   max={99}
                   value={collabForm.splitPercent}
                   onChange={(event) => setCollabForm((prev) => ({ ...prev, splitPercent: event.target.value }))}
-                  className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                  className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
                 />
               </label>
               <label className="block">
@@ -474,7 +474,7 @@ export function AgentNetworkPanel({
                   value={collabForm.message}
                   onChange={(event) => setCollabForm((prev) => ({ ...prev, message: event.target.value }))}
                   placeholder="My client is looking in this area"
-                  className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+                  className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
                 />
               </label>
               <div className="sm:col-span-4">
@@ -489,7 +489,7 @@ export function AgentNetworkPanel({
             </form>
           </section>
 
-          <section className="rounded-3xl border border-border bg-white p-5">
+          <section className="rounded-3xl border border-border bg-card p-5">
             <h3 className="text-sm font-bold text-secondary">Collaborations</h3>
             {collaborations.length === 0 ? (
               <p className="mt-3 text-xs text-muted">No collaboration proposals yet.</p>

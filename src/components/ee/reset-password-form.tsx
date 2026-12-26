@@ -5,7 +5,7 @@ import Link from "next/link"
 import { CheckCircle2 } from "lucide-react"
 
 const fieldClass =
-  "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[13.5px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
+  "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13.5px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const [password, setPassword] = useState("")
@@ -47,7 +47,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   if (!token) {
     return (
-      <div className="rounded-3xl border border-line bg-white p-6 shadow-lift">
+      <div className="rounded-3xl border border-line bg-card p-6 shadow-lift">
         <h1 className="font-display text-[24px] font-extrabold">Invalid reset link</h1>
         <p className="mt-2 text-[13px] text-muted">This link is missing its token. Request a new one to continue.</p>
         <Link className="mt-4 inline-block text-[13px] font-semibold text-primary hover:underline" href="/forgot-password">
@@ -58,7 +58,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-white p-5 shadow-lift sm:p-7">
+    <div className="rounded-3xl border border-line bg-card p-5 shadow-lift sm:p-7">
       <h1 className="font-display text-[26px] font-extrabold leading-tight">Choose a new password</h1>
       <p className="mt-1.5 text-[13.5px] text-muted">Use at least 8 characters. All existing sessions will be signed out.</p>
 

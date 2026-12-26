@@ -420,6 +420,40 @@ const statements: string[] = [
      SET location = location || jsonb_build_object('region', 'Dire Dawa')
    WHERE location->>'region' IS NULL
      AND lower(trim(location->>'city')) = 'dire dawa'`,
+  /* ------------------------ Contract types · push · dispatch ----------------------- */
+  `ALTER TABLE contracts ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'sale'`,
+  `ALTER TABLE contracts ADD COLUMN IF NOT EXISTS meta jsonb`,
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    key text PRIMARY KEY,
+    value text NOT NULL,
+    updated_at text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id text PRIMARY KEY,
+    user_id text NOT NULL,
+    endpoint text NOT NULL UNIQUE,
+    p256dh text NOT NULL,
+    auth text NOT NULL,
+    user_agent text,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions (user_id)`,
+  `CREATE TABLE IF NOT EXISTS dispatch_tasks (
+    id text PRIMARY KEY,
+    property_id text NOT NULL,
+    lead_id text,
+    candidate_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+    current_index integer NOT NULL DEFAULT 0,
+    fallback_minutes integer NOT NULL DEFAULT 10,
+    status text NOT NULL DEFAULT 'pending',
+    created_by text NOT NULL,
+    accepted_by text,
+    next_escalation_at text,
+    history jsonb NOT NULL DEFAULT '[]'::jsonb,
+    created_at text NOT NULL,
+    updated_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS dispatch_tasks_status_idx ON dispatch_tasks (status, next_escalation_at)`,
 ]
 
 async function main() {

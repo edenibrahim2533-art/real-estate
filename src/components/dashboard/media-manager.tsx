@@ -234,7 +234,7 @@ export function MediaManager({
   }
 
   const uploadButtonClass =
-    "inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-white px-4 text-xs font-bold text-secondary transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+    "inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-xs font-bold text-secondary transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
 
   return (
     <div className="grid gap-4">
@@ -244,7 +244,7 @@ export function MediaManager({
         </p>
       )}
 
-      <section className="rounded-2xl border border-border bg-white p-4">
+      <section className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-secondary">{t("mediaPhotosTitle")}</h3>
@@ -315,7 +315,7 @@ export function MediaManager({
               }
             }}
             placeholder={t("addImageUrl")}
-            className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-white px-3.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-card px-3.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <button type="button" onClick={addImageUrl} className={uploadButtonClass}>
             <Plus className="h-4 w-4" /> {t("addUrl")}
@@ -323,7 +323,7 @@ export function MediaManager({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-white p-4">
+      <section className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-1.5 text-sm font-bold text-secondary">
@@ -373,7 +373,7 @@ export function MediaManager({
                   type="button"
                   aria-label={`${t("removePanorama")} ${index + 1}`}
                   onClick={() => onPanoramasChange(panoramas.filter((item) => item.id !== scene.id))}
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white hover:text-rose-600"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-card hover:text-rose-600"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -383,7 +383,7 @@ export function MediaManager({
         )}
       </section>
 
-      <section className="rounded-2xl border border-border bg-white p-4">
+      <section className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-1.5 text-sm font-bold text-secondary">

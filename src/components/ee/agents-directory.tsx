@@ -5,76 +5,21 @@ import Link from "next/link"
 import { ArrowRight, BadgeCheck, Building2, Mail, MapPin, Phone, Search, Star } from "lucide-react"
 import { Avatar, Card, IconBox, Metric, Pill } from "@/components/ee/ui"
 import { useTranslation } from "@/i18n-context"
-import { featuredAgents, listings } from "@/lib/ee-data"
+import type { PublicAgent } from "@/lib/directory-store"
 
-const agencyByAgent: Record<string, string> = {
-  "Selam A.": "Abyssinia Realty",
-  "Tsegay M.": "Addis Prime Realty",
-  "Meron K.": "Sheba Homes",
-  EthioBuild: "EthioBuild Developments",
-}
-
-const slugByAgent: Record<string, string> = {
-  "Mekdes Tesfaye": "mekdes-tesfaye",
-  "Tsegay M.": "tsegay-mekonnen",
-  "Meron K.": "meron-kebede",
-  "Selam A.": "selam-alemayehu",
-  EthioBuild: "ethiobuild-developments",
-}
-
-const phoneByAgent: Record<string, string> = {
-  "Selam A.": "+251 911 234 567",
-  "Tsegay M.": "+251 912 345 678",
-  "Meron K.": "+251 913 456 789",
-  EthioBuild: "+251 914 567 890",
-}
-
-interface AgentSummary {
-  name: string
-  agency: string
-  phone: string
-  email: string
-  avatar: string
-  listingCount: number
-  neighborhoods: string[]
-}
-
-function buildDirectory(): AgentSummary[] {
-  const map = new Map<string, AgentSummary>()
-  for (const listing of listings) {
-    const name = listing.agent.name
-    const current = map.get(name)
-    if (current) {
-      current.listingCount += 1
-      if (!current.neighborhoods.includes(listing.neighborhood)) current.neighborhoods.push(listing.neighborhood)
-    } else {
-      map.set(name, {
-        name,
-        agency: agencyByAgent[name] ?? "Independent Agent",
-        phone: phoneByAgent[name] ?? "+251 911 000 000",
-        email: `${name.split(" ")[0].toLowerCase()}@ethioestate.com`,
-        avatar: listing.agent.avatar,
-        listingCount: 1,
-        neighborhoods: [listing.neighborhood],
-      })
-    }
-  }
-  return [...map.values()].sort((a, b) => b.listingCount - a.listingCount)
-}
-
-const agents = buildDirectory()
-
-export function AgentsDirectory() {
+export function AgentsDirectory({ agents }: { agents: PublicAgent[] }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState("")
+
+  const totalListings = useMemo(() => agents.reduce((sum, agent) => sum + agent.listingCount, 0), [agents])
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
     if (!term) return agents
     return agents.filter((agent) =>
-      `${agent.name} ${agent.agency} ${agent.neighborhoods.join(" ")}`.toLowerCase().includes(term)
+      `${agent.name} ${agent.agency} ${agent.neighborhoods.join(" ")}`.toLowerCase().includes(term),
     )
-  }, [query])
+  }, [agents, query])
 
   return (
     <div>
@@ -87,7 +32,7 @@ export function AgentsDirectory() {
           <p className="mt-1.5 text-[13px] leading-6 text-muted">{t("agentsSubtitle")}</p>
         </div>
         <form
-          className="flex h-11 w-full items-center gap-2 rounded-xl border border-line bg-white px-3.5 sm:w-72"
+          className="flex h-11 w-full items-center gap-2 rounded-xl border border-line bg-card px-3.5 sm:w-72"
           onSubmit={(event) => event.preventDefault()}
           role="search"
         >
@@ -105,19 +50,19 @@ export function AgentsDirectory() {
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric icon={<BadgeCheck className="h-5 w-5" />} label={t("agentsMetricListed")} tone="green" value={agents.length} />
-        <Metric icon={<Building2 className="h-5 w-5" />} label={t("agentsMetricAgencies")} tone="gold" value={new Set(agents.map((agent) => agent.agency)).size} />
+        <Metric
+          icon={<Building2 className="h-5 w-5" />}
+          label={t("agentsMetricAgencies")}
+          tone="gold"
+          value={new Set(agents.map((agent) => agent.agency)).size}
+        />
         <Metric
           icon={<MapPin className="h-5 w-5" />}
           label={t("agentsMetricAreas")}
           tone="green"
           value={new Set(agents.flatMap((agent) => agent.neighborhoods)).size}
         />
-        <Metric
-          icon={<Star className="h-5 w-5" />}
-          label={t("agentsMetricListings")}
-          tone="gold"
-          value={listings.length}
-        />
+        <Metric icon={<Star className="h-5 w-5" />} label={t("agentsMetricListings")} tone="gold" value={totalListings} />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -145,8 +90,8 @@ export function AgentsDirectory() {
           ) : (
             <ul className="grid gap-5 sm:grid-cols-2">
               {filtered.map((agent) => (
-                <li key={agent.name}>
-                  <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
+                <li key={agent.id}>
+                  <article className="flex h-full flex-col rounded-2xl border border-line bg-card p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
                     <div className="flex items-start gap-3.5">
                       <Avatar alt={agent.name} size={56} src={agent.avatar} ring={false} />
                       <div className="min-w-0 flex-1">
@@ -170,7 +115,7 @@ export function AgentsDirectory() {
 
                     <div className="mt-4 flex items-start gap-2 rounded-xl bg-surface/70 px-3 py-2.5 text-[12px] text-foreground/80">
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
-                      <span className="min-w-0">{agent.neighborhoods.join(" · ")}</span>
+                      <span className="min-w-0">{agent.neighborhoods.join(" · ") || agent.agency}</span>
                     </div>
 
                     <div className="mt-4 grid grid-cols-2 gap-2">
@@ -180,16 +125,22 @@ export function AgentsDirectory() {
                       >
                         <Mail className="h-3.5 w-3.5" /> {t("agentsEmail")}
                       </a>
-                      <a
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line px-3 text-[12px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
-                        href={`tel:${agent.phone.replace(/\s/g, "")}`}
-                      >
-                        <Phone className="h-3.5 w-3.5" /> {t("agentsCall")}
-                      </a>
+                      {agent.phone ? (
+                        <a
+                          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line px-3 text-[12px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
+                          href={`tel:${agent.phone.replace(/\s/g, "")}`}
+                        >
+                          <Phone className="h-3.5 w-3.5" /> {t("agentsCall")}
+                        </a>
+                      ) : (
+                        <span className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-dashed border-line px-3 text-[12px] font-semibold text-muted">
+                          <Phone className="h-3.5 w-3.5" /> {t("agentsCall")}
+                        </span>
+                      )}
                     </div>
                     <Link
                       className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-[12.5px] font-bold text-cream transition hover:bg-deep"
-                      href={slugByAgent[agent.name] ? `/agents/${slugByAgent[agent.name]}` : `/search?location=${encodeURIComponent(agent.neighborhoods[0] ?? "")}`}
+                      href={`/agents/${agent.id}`}
                     >
                       {t("agentsViewProfile")} <ArrowRight className="h-4 w-4" />
                     </Link>
@@ -205,17 +156,17 @@ export function AgentsDirectory() {
             <h2 className="font-display text-[15px] font-bold">{t("agentsTopTitle")}</h2>
             <p className="mt-1 text-[11.5px] text-muted">{t("agentsTopBody")}</p>
             <ul className="mt-3 space-y-3">
-              {featuredAgents.map((agent) => (
-                <li className="flex items-center gap-3" key={agent.name}>
+              {agents.slice(0, 4).map((agent) => (
+                <li className="flex items-center gap-3" key={agent.id}>
                   <Avatar alt={agent.name} size={40} src={agent.avatar} ring={false} />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1 truncate text-[12.5px] font-bold">
                       {agent.name} <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-ok" />
                     </p>
-                    <p className="truncate text-[11px] text-muted">{agent.title}</p>
+                    <p className="truncate text-[11px] text-muted">{agent.agency}</p>
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-bold text-golddeep">
-                    <Star className="h-3.5 w-3.5 fill-gold text-gold" /> {agent.rating}
+                    <Star className="h-3.5 w-3.5 fill-gold text-gold" /> {agent.listingCount}
                   </span>
                 </li>
               ))}

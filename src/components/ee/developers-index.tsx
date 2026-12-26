@@ -37,7 +37,7 @@ export function DevelopersIndex() {
 
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
           {directoryDevelopers.map((developer) => (
-            <article className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-line bg-white p-5 shadow-card" key={developer.slug}>
+            <article className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-line bg-card p-5 shadow-card" key={developer.slug}>
               <div className="flex flex-wrap items-start gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img alt={developer.name} className="h-24 w-32 rounded-xl object-cover" src={developer.cover} />
@@ -78,7 +78,7 @@ export function DevelopersIndex() {
           ))}
         </div>
 
-        <section className="mt-8 rounded-2xl border border-line bg-white p-5 shadow-card">
+        <section className="mt-8 rounded-2xl border border-line bg-card p-5 shadow-card">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-display text-[20px] font-extrabold">{t("developersMarketplaceTitle")}</h2>

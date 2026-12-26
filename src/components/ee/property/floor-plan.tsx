@@ -79,7 +79,7 @@ export function FloorPlan({
                   </div>
                 </div>
               ))}
-              <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-white/85 px-1.5 py-0.5 text-[9.5px] font-bold text-[#5a4324]">
+              <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-card/85 px-1.5 py-0.5 text-[9.5px] font-bold text-[#5a4324]">
                 N ↑
               </span>
             </div>

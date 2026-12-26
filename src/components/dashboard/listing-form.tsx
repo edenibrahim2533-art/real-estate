@@ -166,7 +166,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
   }
 
   return (
-    <div className="rounded-3xl border border-border bg-white p-6 shadow-sm">
+    <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
       <div className="flex items-center justify-between gap-3 mb-5">
         <h2 className="text-lg font-bold text-secondary">
           {initial ? t("editListing") : t("newListing")}
@@ -191,7 +191,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
           <label className="block">
@@ -201,7 +201,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
             <select value={propertyType} onChange={(e) => {
               const selected = TYPES.find((item) => item.value === e.target.value)
               if (selected) setPropertyType(selected.value)
-            }} className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+            }} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
               {TYPES.map((item) => (
                 <option key={item.value} value={item.value}>
                   {t(item.labelKey)}
@@ -219,7 +219,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
-            className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </label>
 
@@ -231,7 +231,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
             <select value={purpose} onChange={(e) => {
               const selected = PURPOSES.find((item) => item.value === e.target.value)
               if (selected) setPurpose(selected.value)
-            }} className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+            }} className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
               {PURPOSES.map((item) => (
                 <option key={item.value} value={item.value}>
                   {t(item.labelKey)}
@@ -247,7 +247,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               type="number"
               value={priceEtb}
               onChange={(e) => setPriceEtb(Number(e.target.value))}
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
@@ -262,7 +262,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               value={priceUsd}
               onChange={(e) => setPriceUsd(e.target.value)}
               placeholder="Optional"
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
           <label className="block">
@@ -273,7 +273,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               required
               value={region}
               onChange={(e) => selectRegion(e.target.value)}
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="">{t("regionLabel")}</option>
               {ETHIOPIAN_REGIONS.map((item) => (
@@ -296,7 +296,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               disabled={chartered}
               required={!chartered}
               placeholder={chartered ? "—" : "e.g. East Shewa"}
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 disabled:text-slate-400"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 disabled:text-slate-400"
             />
           </label>
           <label className="block">
@@ -308,7 +308,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               onChange={(e) => setWoreda(e.target.value)}
               required
               placeholder="e.g. 03"
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
@@ -322,7 +322,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               value={city}
               onChange={(e) => setCity(e.target.value)}
               required
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
           <label className="block">
@@ -334,7 +334,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               onChange={(e) => setSubcity(e.target.value)}
               list={addisAbaba ? "addis-subcities" : undefined}
               required
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
@@ -357,7 +357,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               value={neighborhood}
               onChange={(e) => setNeighborhood(e.target.value)}
               required
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
           <label className="block">
@@ -369,7 +369,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               onChange={(e) => setKebele(e.target.value)}
               required
               placeholder="e.g. 05"
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
@@ -383,7 +383,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               value={houseNumber}
               onChange={(e) => setHouseNumber(e.target.value)}
               placeholder="e.g. New or 3/12"
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
           <label className="block">
@@ -394,7 +394,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Optional"
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
@@ -409,7 +409,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               type="number"
               value={bedrooms}
               onChange={(e) => setBedrooms(Number(e.target.value))}
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
           <label className="block">
@@ -420,7 +420,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               type="number"
               value={bathrooms}
               onChange={(e) => setBathrooms(Number(e.target.value))}
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
@@ -434,7 +434,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               type="number"
               value={areaSqm}
               onChange={(e) => setAreaSqm(Number(e.target.value))}
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
           <label className="block">
@@ -446,7 +446,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
               value={yearBuilt}
               onChange={(e) => setYearBuilt(e.target.value)}
               placeholder="Optional"
-              className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
         </div>
@@ -469,7 +469,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
             value={amenities}
             onChange={(e) => setAmenities(e.target.value)}
             placeholder="WiFi, Parking, Garden, Gym"
-            className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <span className="mt-1 block text-[11px] text-muted">{t("amenitiesHint")}</span>
         </label>
@@ -510,7 +510,7 @@ export function ListingForm({ initial, onSaved, onCancel }: ListingFormProps) {
             value={cartaId}
             onChange={(e) => setCartaId(e.target.value)}
             placeholder="Optional"
-            className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </label>
 

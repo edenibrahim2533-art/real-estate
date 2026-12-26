@@ -161,7 +161,7 @@ export function LeadsPanel({
           { label: "Pipeline value", value: formatPrice(metrics.pipelineValue) },
           { label: "Won value", value: formatPrice(metrics.wonValue), hint: `${metrics.wonRate}% win rate` },
         ].map((card) => (
-          <div key={card.label} className="rounded-2xl border border-border bg-white p-4">
+          <div key={card.label} className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{card.label}</p>
             <p className="mt-1 text-lg font-extrabold text-secondary">{card.value}</p>
             {card.hint && <p className="text-[11px] text-muted">{card.hint}</p>}
@@ -170,14 +170,14 @@ export function LeadsPanel({
       </div>
 
       {showForm && (
-        <form onSubmit={createLead} className="grid gap-3 rounded-3xl border border-border bg-white p-5 sm:grid-cols-2">
+        <form onSubmit={createLead} className="grid gap-3 rounded-3xl border border-border bg-card p-5 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Full name</span>
             <input
               required
               value={form.name}
               onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
             />
           </label>
           <label className="block">
@@ -185,7 +185,7 @@ export function LeadsPanel({
             <select
               value={form.source}
               onChange={(event) => setForm((prev) => ({ ...prev, source: event.target.value }))}
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
             >
               {SOURCES.map((source) => (
                 <option key={source} value={source}>
@@ -200,7 +200,7 @@ export function LeadsPanel({
               type="email"
               value={form.email}
               onChange={(event) => setForm((prev) => ({ ...prev, email: event.target.value }))}
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
             />
           </label>
           <label className="block">
@@ -208,7 +208,7 @@ export function LeadsPanel({
             <input
               value={form.phone}
               onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
             />
           </label>
           <label className="block">
@@ -216,7 +216,7 @@ export function LeadsPanel({
             <select
               value={form.propertyId}
               onChange={(event) => setForm((prev) => ({ ...prev, propertyId: event.target.value }))}
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
             >
               <option value="">No specific listing</option>
               {properties.map((property) => (
@@ -233,7 +233,7 @@ export function LeadsPanel({
               min={0}
               value={form.valueEtb}
               onChange={(event) => setForm((prev) => ({ ...prev, valueEtb: event.target.value }))}
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
             />
           </label>
           <label className="block sm:col-span-2">
@@ -242,7 +242,7 @@ export function LeadsPanel({
               rows={2}
               value={form.notes}
               onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))}
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+              className="h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
             />
           </label>
           <div className="sm:col-span-2">
@@ -263,7 +263,7 @@ export function LeadsPanel({
           onClick={() => setStageFilter("all")}
           className={cn(
             "rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors",
-            stageFilter === "all" ? "bg-secondary text-white" : "border border-border bg-white text-slate-600 hover:border-primary",
+            stageFilter === "all" ? "bg-secondary text-white" : "border border-border bg-card text-slate-600 hover:border-primary",
           )}
         >
           All ({leads.length})
@@ -277,7 +277,7 @@ export function LeadsPanel({
               onClick={() => setStageFilter(stage.key)}
               className={cn(
                 "rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors",
-                stageFilter === stage.key ? "bg-secondary text-white" : "border border-border bg-white text-slate-600 hover:border-primary",
+                stageFilter === stage.key ? "bg-secondary text-white" : "border border-border bg-card text-slate-600 hover:border-primary",
               )}
             >
               {stage.label} ({count})
@@ -298,7 +298,7 @@ export function LeadsPanel({
             const meta = stageMeta(lead.stage as LeadStage)
             const busy = busyId === lead.id
             return (
-              <article key={lead.id} className="rounded-3xl border border-border bg-white p-4 shadow-sm">
+              <article key={lead.id} className="rounded-3xl border border-line/80 bg-card p-4 shadow-soft">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -344,7 +344,7 @@ export function LeadsPanel({
                     value={lead.stage}
                     disabled={busy}
                     onChange={(event) => moveStage(lead, event.target.value as LeadStage)}
-                    className="rounded-full border border-border bg-white px-3 py-1.5 text-xs font-bold text-secondary outline-none focus:border-primary disabled:opacity-60"
+                    className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold text-secondary outline-none focus:border-primary disabled:opacity-60"
                   >
                     {STAGES.map((stage) => (
                       <option key={stage.key} value={stage.key}>

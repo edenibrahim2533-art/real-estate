@@ -42,7 +42,7 @@ export default function OwnersPage() {
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {directoryOwners.map((owner) => (
-            <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-card" key={owner.id}>
+            <article className="flex h-full flex-col rounded-2xl border border-line bg-card p-5 shadow-card" key={owner.id}>
               <div className="flex items-start gap-4">
                 <Avatar alt={owner.name} size={56} src={owner.avatar} ring={false} />
                 <div className="min-w-0 flex-1">

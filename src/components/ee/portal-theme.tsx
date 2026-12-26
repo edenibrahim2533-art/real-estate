@@ -70,7 +70,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={label}
       aria-pressed={isDark}
       className={cn(
-        "grid h-9 w-9 place-items-center rounded-lg border border-line text-foreground hover:bg-surface",
+        "grid h-9 w-9 place-items-center rounded-full border border-line/70 bg-card/70 text-foreground transition hover:border-primary/40 hover:text-primary",
         className
       )}
       onClick={toggleTheme}

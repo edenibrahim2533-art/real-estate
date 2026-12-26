@@ -69,7 +69,7 @@ export default async function DeveloperProfilePage({ params }: { params: Promise
                 <ul className="mt-3 grid gap-5 sm:grid-cols-2">
                   {developerProjects.map((project) => (
                     <li key={project.slug}>
-                      <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+                      <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img alt={project.name} className="h-40 w-full object-cover" src={project.image} />
                         <div className="flex flex-1 flex-col p-5">

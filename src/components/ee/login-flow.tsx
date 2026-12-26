@@ -13,7 +13,7 @@ import { DEMO_ACCOUNTS } from "@/lib/constants"
 import { cn } from "@/lib/utils"
 
 const fieldClass =
-  "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[13.5px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
+  "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13.5px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
 
 const roleLabels: Record<string, string> = {
   buyer: "Buyer",
@@ -92,8 +92,8 @@ export function LoginFlow() {
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-white p-5 shadow-lift sm:p-7">
-      <h1 className="font-display text-[28px] font-extrabold leading-tight">Welcome Back</h1>
+    <div className="rounded-3xl border border-line/70 bg-card/85 p-6 shadow-card backdrop-blur-xl sm:p-8">
+      <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-[-0.035em]">Welcome Back</h1>
       <p className="mt-1.5 text-[13.5px] text-muted">
         Sign in to manage your saved homes, inquiries, contracts and payments.
       </p>
@@ -223,7 +223,7 @@ export function LoginFlow() {
                 aria-pressed={selected}
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition",
-                  selected ? "border-primary bg-brandsoft" : "border-line bg-white hover:border-primary/40"
+                  selected ? "border-primary bg-brandsoft" : "border-line bg-card hover:border-primary/40"
                 )}
                 key={account.role}
                 onClick={() => fillDemo(account.email, account.password)}

@@ -96,6 +96,7 @@ const owner: NavGroup[] = [
         ],
       },
       { label: "Agents & Permissions", href: "/owner/agents", icon: Users, badge: 3 },
+      { label: "Timed Dispatch", href: "/owner/dispatch", icon: RefreshCw },
       { label: "KYC & Verification", href: "/owner/verification", icon: BadgeCheck, badge: "100%" },
       { label: "Intelligence & Analytics", href: "/owner/intelligence", icon: BarChart3 },
       { label: "Security & Backup", href: "/owner/security", icon: ShieldCheck },

@@ -39,7 +39,7 @@ export function AgenciesIndex() {
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {directoryAgencies.map((agency) => (
-            <article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card" key={agency.slug}>
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card" key={agency.slug}>
               <div className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img alt={agency.name} className="h-40 w-full object-cover" src={agency.cover} />
