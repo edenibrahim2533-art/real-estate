@@ -554,3 +554,42 @@ inquiry panel and project sub-pages.
 - Phase 2: ~87%.
 - Phase 3: ~80%.
 - Overall: ~88%. Not 100%: external payment/email/SMS credentials, mobile builds and UAT remain.
+
+---
+
+## 20. Property-shell localization, language switch and mobile check (29 December 2026)
+
+**What changed in code**
+
+- `property-shell.tsx`: full localization (`ps*` keys, 37 new; dictionaries 843 keys each) and a
+  visible EN/አማ switcher in the header (including mobile).
+- `site-header.tsx`: language switcher visible on mobile; register button fixed with
+  `!hidden sm:!inline-flex` so `.ee-btn` no longer forces it visible at 390px.
+
+**Browser verification (Chromium, local dev server)**
+
+- `/properties/luxury-villa-ayat` in English: sidebar = Home / Properties / Agents / Map View.
+- Clicked the language switch: cookie `ee_lang=am`; sidebar = መነሻ / ንብረቶች / ወኪሎች / የካርታ እይታ;
+  agent panel = ደውል / ውይይት / የመመልከቻ ጊዜ ያዝ / ቀጥታ የቪዲዮ ጉብኝት / ጥያቄ አስገባ / አቅርቦት አቅርብ / አስቀምጥ / አጋራ.
+- Navigated to `/agencies/abyssinia-realty`: Amharic persisted (h1, ኤጀንሲ page text loaded).
+- 390×844 viewport: language switch visible, switched am → en (`ee_lang=en`), no horizontal overflow
+  (`scrollWidth` 375 ≤ 390).
+- Not checked: project sub-pages in browser, other routes, logged-in flows in both languages.
+
+**Mobile shells found**
+
+- `android/`, `ios/`, `capacitor.config.ts` exist on `main` (commit `dca8ea8`). No build run.
+
+**Remaining gaps**
+
+- `/projects/*` sub-page inner copy, older prototype components and some global strings are still English.
+- Telebirr, CBE Birr and SantimPay clients need official specs and merchant credentials (framework
+  and signed webhook route exist; no initialize/verify clients).
+- Email/SMS/push keys, RSA signing keystore, Xcode signing and UAT are external.
+
+**Updated estimate (verified work only)**
+
+- Phase 1: ~92%
+- Phase 2: ~87%
+- Phase 3: ~81%
+- Overall: ~89% — not 100%.

@@ -27,11 +27,12 @@ import {
 import { Logo, LogoMark } from "@/components/ee/logo"
 import { PortalThemeProvider, ThemeToggle } from "@/components/ee/portal-theme"
 import { useMarketplace } from "@/context/marketplace-context"
+import { useTranslation } from "@/i18n-context"
 import { notifications } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
 interface NavItem {
-  label: string
+  labelKey: string
   href: string
   icon: LucideIcon
   badge?: number
@@ -39,27 +40,27 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: "Home", href: "/", icon: House, isActive: (pathname) => pathname === "/" },
+  { labelKey: "psHome", href: "/", icon: House, isActive: (pathname) => pathname === "/" },
   {
-    label: "Properties",
+    labelKey: "psProperties",
     href: "/search",
     icon: Building2,
     isActive: (pathname) => pathname === "/search" || pathname.startsWith("/properties"),
   },
-  { label: "Agents", href: "/agents", icon: Users, isActive: (pathname) => pathname.startsWith("/agents") },
-  { label: "Map View", href: "/map", icon: MapPin, isActive: () => false },
-  { label: "Favorites", href: "/saved", icon: Heart, isActive: (pathname) => pathname.startsWith("/saved") },
+  { labelKey: "psAgents", href: "/agents", icon: Users, isActive: (pathname) => pathname.startsWith("/agents") },
+  { labelKey: "psMapView", href: "/map", icon: MapPin, isActive: () => false },
+  { labelKey: "psFavorites", href: "/saved", icon: Heart, isActive: (pathname) => pathname.startsWith("/saved") },
   {
-    label: "Messages",
+    labelKey: "psMessages",
     href: "/messages",
     icon: MessageSquare,
     badge: 2,
     isActive: (pathname) => pathname.startsWith("/messages"),
   },
-  { label: "Contracts", href: "/contracts", icon: FileSignature, isActive: (pathname) => pathname.startsWith("/contracts") },
-  { label: "Payments", href: "/customer/transactions", icon: CreditCard, isActive: () => false },
-  { label: "Profile", href: "/customer", icon: UserRound, isActive: (pathname) => pathname === "/customer" },
-  { label: "Settings", href: "/customer/settings", icon: Settings, isActive: () => false },
+  { labelKey: "psContracts", href: "/contracts", icon: FileSignature, isActive: (pathname) => pathname.startsWith("/contracts") },
+  { labelKey: "psPayments", href: "/customer/transactions", icon: CreditCard, isActive: () => false },
+  { labelKey: "psProfile", href: "/customer", icon: UserRound, isActive: (pathname) => pathname === "/customer" },
+  { labelKey: "psSettings", href: "/customer/settings", icon: Settings, isActive: () => false },
 ]
 
 const cities = ["Addis Ababa", "Adama", "Bishoftu", "Hawassa", "Bahir Dar"]
@@ -67,6 +68,7 @@ const cities = ["Addis Ababa", "Adama", "Bishoftu", "Hawassa", "Bahir Dar"]
 type MenuKey = "city" | "notifications" | "account" | null
 
 export function PropertyShell({ children }: { children: ReactNode }) {
+  const { language, setLanguage, t } = useTranslation()
   const pathname = usePathname()
   const { user, logout } = useMarketplace()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -109,7 +111,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
     <PortalThemeProvider>
       <div className="portal-root min-h-screen bg-background lg:pl-[248px]">
         <aside
-          aria-label="EthioEstate navigation"
+          aria-label={t("psNavLabel")}
           className={cn(
             "fixed inset-y-0 left-0 z-[70] flex w-[248px] flex-col bg-gradient-to-b from-[#0f3d2d] via-[#0b3024] to-[#082419] text-cream transition-transform duration-200 lg:translate-x-0",
             drawerOpen ? "translate-x-0" : "-translate-x-full"
@@ -117,17 +119,17 @@ export function PropertyShell({ children }: { children: ReactNode }) {
           id="property-sidebar"
         >
           <div className="flex items-start justify-between px-4 pb-3 pt-5">
-            <Link aria-label="EthioEstate home" className="flex items-center gap-2.5" href="/">
+            <Link aria-label={t("psNavLabel")} className="flex items-center gap-2.5" href="/">
               <LogoMark className="h-11 w-11 shrink-0" />
               <span className="leading-none">
                 <span className="block font-display text-[22px] font-extrabold tracking-tight text-cream">EthioEstate</span>
                 <span className="mt-1 block text-[10px] font-medium tracking-wide text-cream/65">
-                  Find. Buy. Rent. Invest.
+                  {t("psTagline")}
                 </span>
               </span>
             </Link>
             <button
-              aria-label="Close navigation"
+              aria-label={t("psCloseNav")}
               className="grid h-9 w-9 place-items-center rounded-lg text-cream/70 hover:bg-cream/10 lg:hidden"
               onClick={() => setDrawerOpen(false)}
               type="button"
@@ -143,23 +145,23 @@ export function PropertyShell({ children }: { children: ReactNode }) {
           >
             <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-cream/70" />
             <label className="sr-only" htmlFor="drawer-search">
-              Search properties
+              {t("psSearchProperties")}
             </label>
             <input
               className="w-full bg-transparent text-[13px] text-cream outline-none placeholder:text-cream/55"
               id="drawer-search"
               name="q"
-              placeholder="Search properties..."
+              placeholder={t("psSearchPlaceholder")}
             />
           </form>
 
-          <nav aria-label="Primary" className="ee-scroll flex-1 overflow-y-auto px-3 pb-3 pt-2">
+          <nav aria-label={t("psPrimary")} className="ee-scroll flex-1 overflow-y-auto px-3 pb-3 pt-2">
             <ul className="space-y-1">
               {navItems.map((item) => {
                 const active = item.isActive(pathname)
                 const Icon = item.icon
                 return (
-                  <li key={item.label}>
+                  <li key={item.labelKey}>
                     <Link
                       aria-current={active ? "page" : undefined}
                       className={cn(
@@ -172,7 +174,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                       onClick={() => setDrawerOpen(false)}
                     >
                       <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                      <span className="flex-1">{item.label}</span>
+                      <span className="flex-1">{t(item.labelKey)}</span>
                       {item.badge ? (
                         <span className="grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[10.5px] font-bold text-white">
                           {item.badge}
@@ -191,21 +193,21 @@ export function PropertyShell({ children }: { children: ReactNode }) {
               <img alt="" className="h-[92px] w-full object-cover" src="/properties/bole/exterior.webp" />
             </div>
             <p className="mt-2.5 font-display text-[14.5px] font-extrabold leading-snug text-cream">
-              Your Dream Property Awaits
+              {t("psDreamTitle")}
             </p>
             <Link
               className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-gold text-[12.5px] font-bold text-deep transition hover:bg-[#e2b053]"
               href="/search"
               onClick={() => setDrawerOpen(false)}
             >
-              Explore More <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+              {t("psExploreMore")} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
           </div>
         </aside>
 
         {drawerOpen && (
           <button
-            aria-label="Close navigation overlay"
+            aria-label={t("psCloseOverlay")}
             className="fixed inset-0 z-[65] bg-black/45 lg:hidden"
             onClick={() => setDrawerOpen(false)}
             type="button"
@@ -218,7 +220,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
               <button
                 aria-controls="property-sidebar"
                 aria-expanded={drawerOpen}
-                aria-label="Open navigation"
+                aria-label={t("psOpenNav")}
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line text-foreground lg:hidden"
                 onClick={() => setDrawerOpen(true)}
                 type="button"
@@ -234,13 +236,13 @@ export function PropertyShell({ children }: { children: ReactNode }) {
               >
                 <Search aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-muted" />
                 <label className="sr-only" htmlFor="property-search">
-                  Search properties, areas, or agents
+                  {t("psSearchLong")}
                 </label>
                 <input
                   className="w-full bg-transparent text-[13.5px] text-foreground outline-none placeholder:text-muted/80"
                   id="property-search"
                   name="q"
-                  placeholder="Search properties, areas, or agents..."
+                  placeholder={t("psSearchLongPlaceholder")}
                 />
               </form>
 
@@ -262,7 +264,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                   {openMenu === "city" && (
                     <div className="absolute right-0 top-[46px] z-50 w-48 rounded-2xl border border-line bg-card p-1.5 shadow-lift" role="menu">
                       <p className="px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-wider text-muted">
-                        Browse by city
+                        {t("psBrowseCity")}
                       </p>
                       {cities.map((city) => (
                         <Link
@@ -284,7 +286,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                 </div>
 
                 <Link
-                  aria-label="Saved properties"
+                  aria-label={t("psSavedProps")}
                   className="hidden h-10 w-10 place-items-center rounded-full text-foreground transition hover:bg-surface sm:grid"
                   href="/saved"
                 >
@@ -295,7 +297,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                   <button
                     aria-expanded={openMenu === "notifications"}
                     aria-haspopup="menu"
-                    aria-label={`Notifications, ${unread} unread`}
+                    aria-label={t("psNotifUnread", { count: unread })}
                     className="relative grid h-10 w-10 place-items-center rounded-full text-foreground transition hover:bg-surface"
                     onClick={() => setOpenMenu(openMenu === "notifications" ? null : "notifications")}
                     type="button"
@@ -310,7 +312,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                   {openMenu === "notifications" && (
                     <div className="absolute right-0 top-[46px] z-50 w-[300px] rounded-2xl border border-line bg-card p-1.5 shadow-lift sm:w-[330px]">
                       <p className="flex items-center justify-between px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-wider text-muted">
-                        Notifications <span className="text-golddeep">{unread} unread</span>
+                        {t("psNotifications")} <span className="text-golddeep">{t("psUnread", { count: unread })}</span>
                       </p>
                       <ul>
                         {notifications.map((item) => (
@@ -324,7 +326,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                               <span className="min-w-0">
                                 <span className="flex items-center gap-1.5">
                                   <span className="text-[12.5px] font-bold text-foreground">{item.title}</span>
-                                  {item.unread && <span className="sr-only">(unread)</span>}
+                                  {item.unread && <span className="sr-only">{t("psUnreadSr")}</span>}
                                 </span>
                                 <span className="mt-0.5 block text-[11.5px] leading-4 text-muted">{item.body}</span>
                                 <span className="mt-1 block text-[10.5px] font-medium text-muted/80">{item.time}</span>
@@ -338,19 +340,28 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                         href="/customer/notifications"
                         onClick={() => setOpenMenu(null)}
                       >
-                        View all notifications
+                        {t("psViewAllNotif")}
                       </Link>
                     </div>
                   )}
                 </div>
 
+                <button
+                  aria-label={t("psSwitchLanguage", { language: language === "en" ? t("amharic") : t("english") })}
+                  className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line px-2.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40"
+                  onClick={() => setLanguage(language === "en" ? "am" : "en")}
+                  type="button"
+                >
+                  {language === "en" ? "EN" : "አማ"}
+                  <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-muted" />
+                </button>
                 <ThemeToggle className="hidden h-10 w-10 rounded-full border-0 sm:grid" />
 
                 <div className="relative">
                   <button
                     aria-expanded={openMenu === "account"}
                     aria-haspopup="menu"
-                    aria-label="Account menu"
+                    aria-label={t("psAccountMenu")}
                     className="inline-flex h-10 items-center gap-1 rounded-full pl-0.5 pr-1 text-foreground transition hover:bg-surface"
                     onClick={() => setOpenMenu(openMenu === "account" ? null : "account")}
                     type="button"
@@ -372,16 +383,16 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                   {openMenu === "account" && (
                     <div className="absolute right-0 top-[46px] z-50 w-56 rounded-2xl border border-line bg-card p-1.5 shadow-lift" role="menu">
                       <div className="px-2.5 pb-2 pt-1.5">
-                        <p className="truncate text-[13px] font-bold text-foreground">{user ? user.name : "Guest visitor"}</p>
+                        <p className="truncate text-[13px] font-bold text-foreground">{user ? user.name : t("psGuest")}</p>
                         <p className="truncate text-[11.5px] text-muted">
-                          {user ? user.email : "Sign in to save, chat and book viewings"}
+                          {user ? user.email : t("psSignInHint")}
                         </p>
                       </div>
                       {[
-                        { href: "/customer", label: "Customer dashboard" },
-                        { href: "/saved", label: "Favorites" },
-                        { href: "/messages", label: "Messages" },
-                        { href: "/contracts", label: "Contracts" },
+                        { href: "/customer", labelKey: "psCustomerDashboard" },
+                        { href: "/saved", labelKey: "psFavorites" },
+                        { href: "/messages", labelKey: "psMessages" },
+                        { href: "/contracts", labelKey: "psContracts" },
                       ].map((entry) => (
                         <Link
                           className="flex h-9 items-center rounded-xl px-2.5 text-[12.5px] font-semibold text-foreground/85 hover:bg-surface"
@@ -390,7 +401,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                           onClick={() => setOpenMenu(null)}
                           role="menuitem"
                         >
-                          {entry.label}
+                          {t(entry.labelKey)}
                         </Link>
                       ))}
                       <div className="my-1 border-t border-line" />
@@ -404,7 +415,7 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                           role="menuitem"
                           type="button"
                         >
-                          <LogOut aria-hidden="true" className="h-4 w-4" /> Sign out
+                          <LogOut aria-hidden="true" className="h-4 w-4" /> {t("psSignOut")}
                         </button>
                       ) : (
                         <div className="grid grid-cols-2 gap-1.5 p-1">
@@ -413,14 +424,14 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                             href="/login"
                             onClick={() => setOpenMenu(null)}
                           >
-                            Sign in
+                            {t("psSignIn")}
                           </Link>
                           <Link
                             className="inline-flex h-9 items-center justify-center rounded-xl bg-primary text-[12px] font-bold text-cream"
                             href="/register"
                             onClick={() => setOpenMenu(null)}
                           >
-                            Register
+                            {t("psRegister")}
                           </Link>
                         </div>
                       )}

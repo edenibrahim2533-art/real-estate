@@ -137,6 +137,26 @@ shells that load the hosted web app.
 
 ## 7. Change log
 
+### 29 December 2026 — property-shell localized, language switcher, mobile layout fix
+
+- **`property-shell.tsx` localized.** Sidebar nav, tagline, search, city menu, notifications,
+  account menu, sign in/register/sign out and promo card now use `ps*` keys (37 keys added;
+  dictionaries at 843 keys each).
+- **Language switcher on the property page and mobile.** Added a visible EN/አማ switch in the
+  property-shell header (was missing). In `site-header.tsx` the language switch is now visible
+  below `sm` too, and the register button uses `!hidden sm:!inline-flex` (`.ee-btn` overrode
+  `hidden`, which caused a 450px-wide header at 390px).
+- **Browser check (Chromium):** on `/properties/luxury-villa-ayat`, clicking the switch changed the
+  sidebar to መነሻ / ንብረቶች / ወኪሎች / የካርታ እይታ and the agent panel buttons to ደውል / ውይይት /
+  የመመልከቻ ጊዜ ያዝ / ቀጥታ የቪዲዮ ጉብኝት / ጥያቄ አስገባ / አቅርቦት አቅርብ / አስቀምጥ / አጋራ.
+  Cookie became `ee_lang=am`. After navigation to `/agencies/abyssinia-realty` Amharic stayed.
+  At 390px viewport the switch was visible, worked, and `scrollWidth` was 375 (no overflow).
+- **Mobile shells:** `android/`, `ios/`, `capacitor.config.ts` exist on `main` since commit `dca8ea8`.
+  No native build was run (toolchain missing).
+- **Not completed in this pass:** inner copy of `/projects/*` sub-pages, older prototype
+  components, Telebirr/CBE Birr/SantimPay clients (no official specs/credentials).
+- **Checks:** tsc clean; Vitest 14 files / 103 tests pass.
+
 ### 29 December 2026 — agent inquiry panel and project tabs bilingual; external setup guide
 
 - **Agent inquiry panel localized.** `src/components/ee/property/agent-panel.tsx` now uses `useTranslation()`

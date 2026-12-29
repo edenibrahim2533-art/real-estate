@@ -72,7 +72,7 @@ export function SiteHeader() {
             aria-label={t("switchLanguageLabel", {
               language: language === "en" ? t("english") : t("amharic"),
             })}
-            className="hidden h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line/80 bg-card/70 px-2.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40 sm:inline-flex"
+            className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line/80 bg-card/70 px-2.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40"
             onClick={() => setLanguage(language === "en" ? "am" : "en")}
             type="button"
           >
@@ -121,7 +121,7 @@ export function SiteHeader() {
               >
                 {t("signIn")}
               </Link>
-              <Link className="ee-btn ee-btn-primary hidden h-10 px-4 text-[12.5px] sm:inline-flex" href="/register">
+              <Link className="ee-btn ee-btn-primary !hidden h-10 px-4 text-[12.5px] sm:!inline-flex" href="/register">
                 {t("createAccount")}
               </Link>
             </>

@@ -5,6 +5,26 @@ Each item says clearly: **code ready** or **not built**, and gives exact steps.
 
 Status date: 29 December 2026.
 
+## Update after code review (29 Dec 2026)
+
+- **Android and iOS shells exist on `main`** (commit `dca8ea8`: `android/`, `ios/`, `capacitor.config.ts`).
+  They load `CAPACITOR_SERVER_URL` (default `https://ethioestate.vercel.app`). No native Gradle/Xcode
+  build was run here (no JDK/Android Studio/Xcode on this machine).
+- **Payment framework exists:** `src/lib/payment-providers.ts`, `src/lib/payments.ts`,
+  `src/app/api/payments/*` (intents, credentials admin, `webhook/[provider]` signed route, Chapa
+  callback + verify). Chapa is implemented end to end. Telebirr, CBE Birr and SantimPay have provider
+  definitions and credential fields only; their initialize/verify clients are not built because the
+  official merchant specs are not in the repo. Exact env names are in `payment-providers.ts`:
+  `TELEBIRR_MERCHANT_ID`, `TELEBIRR_APP_KEY`, `TELEBIRR_API_URL`, `TELEBIRR_WEBHOOK_SECRET`;
+  `CBE_BIRR_MERCHANT_ID`, `CBE_BIRR_API_KEY`, `CBE_BIRR_API_URL`, `CBE_BIRR_WEBHOOK_SECRET`;
+  `SANTIMPAY_MERCHANT_ID`, `SANTIMPAY_PRIVATE_KEY`, `SANTIMPAY_WEBHOOK_SECRET`;
+  `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`.
+- **Email/SMS:** `src/lib/delivery.ts` implements Resend email (`RESEND_API_KEY`, `EMAIL_FROM`) and
+  SMS via Africa's Talking (`AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID`) or Twilio
+  (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`).
+- **Push:** `src/lib/push-store.ts` and `src/app/api/push/route.ts` exist for in-app/web push records.
+- **UAT checklist:** see `documentation/TRAINING_GUIDE.md` and the test plan.
+
 ## Status summary
 
 | Integration | Code status | What is missing |
@@ -16,8 +36,8 @@ Status date: 29 December 2026.
 | Email (Resend) | **Code complete** (Otp + notification helpers); fails closed in production without key | `RESEND_API_KEY`, verified sender domain |
 | SMS (Africa's Talking / Twilio) | **Code complete** (provider adapter); fails closed in production without key | Provider username / API key / sender ID |
 | Live video (Jitsi Meet) | **Code complete** (link sent in appointment flow) | Public `JITSI_DOMAIN` (default is a public instance) |
-| Android build | **Not built** (web app only, no native project in the repo) | Android Studio on a build machine + signing keystore |
-| iOS build | **Not built** (web app only, no native project in the repo) | macOS with Xcode + Apple Developer account + signing |
+| Android build | **Capacitor shell exists** in `android/` (commit `dca8ea8`) | No JDK/Android Studio on this machine; no `.aab`/`.apk` build run |
+| iOS build | **Capacitor shell exists** in `ios/` (commit `dca8ea8`) | No macOS/Xcode; no `.ipa` build run |
 | UAT / acceptance | **Not started** | Client testers and sign-off |
 
 ## 1. Chapa
@@ -87,17 +107,11 @@ Code: SMS provider adapter exists; it fails closed without credentials.
 
 ## 7. Android build
 
-The repository is a Next.js web app. No native Android project is in the repo yet.
-Recommended path: Capacitor shell around the production URL.
+The Capacitor shell already exists in `android/` (app id `et.ethioestate.app`). Do not re-create it.
 
-1. On a machine with Android Studio (JDK 17), run:
-   ```bash
-   npm install @capacitor/core @capacitor/cli @capacitor/android
-   npx cap init EthioEstate com.ethioestate.app --web-dir=out
-   npx cap add android
-   ```
-   (Requires adding `output: "export"` or serving the production URL inside the shell.)
-2. In Android Studio set the app name, icon, splash screen and the production URL.
+1. Set `CAPACITOR_SERVER_URL=https://<your-production-domain>` before syncing.
+2. Run `npx cap sync android` (dependencies `@capacitor/android` etc. are in `package.json`).
+3. On a machine with Android Studio (JDK 17), open `android/` and set the app URL, icon and splash screen.
 3. Create a signing keystore:
    ```bash
    keytool -genkey -v -keystore ethioestate-release.keystore -alias ethioestate -keyalg RSA -keysize 2048 -validity 10000
@@ -108,7 +122,7 @@ Recommended path: Capacitor shell around the production URL.
 ## 8. iOS build
 
 1. On a Mac with Xcode 15+, install CocoaPods.
-2. After the Capacitor project exists: `npx cap add ios`, then `npx cap open ios`.
+2. Run `CAPACITOR_SERVER_URL=https://<your-production-domain> npx cap sync ios`, then `npx cap open ios`.
 3. In Xcode set the bundle ID, team, icons, launch screen and the production URL.
 4. TestFlight: archive, upload, add internal testers, then submit for App Store review.
 5. An Apple Developer Program membership (99 USD/year) is required.
