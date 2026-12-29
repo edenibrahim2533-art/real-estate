@@ -653,3 +653,50 @@ covers the routed project pages but is not a full-app translation guarantee.
 
 **Credentials still needed:** `SENTDM_API_KEY` and `SENTDM_WEBHOOK_SECRET` (plus active SMS sender and
 Ethiopia coverage on the Sent account).
+
+---
+
+## 23. Final alignment pass — reconciliation with current code (29 December 2026)
+
+Several line items marked 🟡 or ❌ in §2–§12 were already built in passes recorded in
+`PROJECT_STATUS.md` §7 but were not re-scored above. This section re-scores them against the
+current tree (47 tables, 947 EN / 947 AM keys, 15 Vitest files / 109 tests).
+
+### Re-statused line items
+
+| # | Item | Was | Now | Evidence |
+| --- | --- | --- | --- | --- |
+| C15 / E5 | ETB / USD toggles | 🟡 | ✅ | `useCurrency()` + `CurrencyToggle` (`ee_currency` cookie): site header, portal header, Settings, and (this pass) the site header mobile menu and portal sidebar on phones. Listing cards show the selected currency first and the other as an approximate line. |
+| C18 / F6 | Timed fallback routing | 🟡 | ✅ | `dispatch_tasks` + `src/lib/dispatch-store.ts`: owners create a timed offer, the top-ranked agent is notified, and `/api/cron/maintenance` (`runDispatchEscalations`) re-offers unaccepted tasks to the next candidate. Lead-level 24h fallback (`escalateUnansweredLeads`) also live. |
+| C26 / F15 / F17 | Commission splitting | 🟡 | ✅ (single-shot on completion) | Four configurable parties (`owner`, `listing_agent`, `buyer_agent`, `platform`) with largest-remainder rounding; `settleContractCommission()` creates and settles the split automatically and idempotently when a sale contract completion payment is recorded. Manual `/api/commissions` still available. Split is one payout at completion, not per construction milestone. |
+| C32 | Measurable SLAs (≥ 99.5% uptime) | 🟡 | 🟡 | `/api/health`, `.github/workflows/uptime.yml` (10-minute probe) and `SLA_MONITORING.md` exist; probe must run on the production URL and the client must accept the SLA and receive monthly reports. |
+| D3 / E16 | Android & iOS apps | 🟡 | 🟡 (Android debug APK built) | Debug APK built 29 Dec 2026 at `android/app/build/outputs/apk/debug/app-debug.apk` (5.8 MB, `et.ethioestate.app`, compileSdk/targetSdk 37), loads `CAPACITOR_SERVER_URL`. Release signing, store upload and iOS (needs macOS/Xcode) still external. |
+| D11 / F26 | Email notifications | ❌ | 🟡 | Resend adapter code-complete in `src/lib/delivery.ts`; awaiting `RESEND_API_KEY` and verified sender. |
+| F27 | SMS notifications | ❌ | 🟡 | Sent.dm integrated (REST v3, webhook signature verified locally, EN/AM templates, `/admin/messaging`); awaiting `SENTDM_API_KEY`, webhook secret and +251 coverage confirmation. |
+| F28 | Push notifications | ❌ | ✅ (code) | Web Push (VAPID auto-generated and stored in `app_settings`), `push_subscriptions`, `/api/push`, `PushToggle`, service-worker `push`/`notificationclick` handlers. Real browser push delivery was not observed in this environment. |
+| D15 / F32 | E-contracts (mandate, offer, lease, sale) | 🟡 | ✅ (OTP delivery ⛔ in production) | All four contract kinds are stored in Postgres with EN/AM HTML and PDF documents; drawn signature works. Production one-time-code delivery awaits SMS/email keys. |
+| E26 | Backups | 🟡 | ✅ | Restore drill run 29 Dec 2026: 87,789-byte dump restored into a fresh Postgres database, 47 tables and matching row counts (5 users, 22 properties, 3 projects, 0 contracts); temp DB dropped. Steps and Neon PITR notes in `documentation/BACKUP_RESTORE_DRILL.md`. Production Neon branch restore still needs console access. |
+| A1 | Web + Android + iOS clients | 🟡 | 🟡 (Android debug APK built) | Web complete; Android debug APK built; iOS shell unbuilt. |
+| A7 / E19 / F19 | Dashboards, reports, notifications | 🟡 | 🟡 (channels code-complete) | In-app notifications live; push, email and Sent.dm SMS paths are coded and fail closed without provider keys. |
+
+### Still open (external or human — no code change can close these)
+
+- **⛔ Credentials:** `CHAPA_SECRET_KEY` (checkout code-complete); Telebirr / CBE Birr / SantimPay
+  official merchant specs and credentials; `RESEND_API_KEY` + `EMAIL_FROM`; `SENTDM_API_KEY` +
+  `SENTDM_WEBHOOK_SECRET` + Ethiopia +251 coverage; custom TURN relay if required.
+- **External authority:** Carta/registry integration (moderator flag stays manual).
+- **Mobile release:** Android release keystore and Play Store upload; iOS build and App Store
+  (macOS/Xcode, Apple Developer account).
+- **Human sign-off:** UAT session and per-phase approval (`UAT_TEST_CASES.md`), training delivery
+  (`TRAINING_GUIDE.md`), SLA acceptance and monthly reports, production Neon restore drill,
+  expanded-scope pricing and maintenance-portal scope confirmation.
+- **Partial code items:** full Amharic copy for remaining portal chrome and older global strings;
+  low-bandwidth/offline behaviour measured under throttling (manifest, service worker and offline
+  page exist); commission split is single-shot at completion rather than milestone-based.
+
+### Completion estimate (verified code + tests, excludes blocked externals)
+
+- Phase 1: ~96%
+- Phase 2: ~90%
+- Phase 3: ~85%
+- Overall: ~92% — not 100%.

@@ -172,7 +172,29 @@ export function SiteHeader() {
               {t("dashboard")}
             </Link>
           </nav>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line/70 pt-3">
+          <div className="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
+            <button
+              aria-label={t("switchLanguageLabel", {
+                language: language === "en" ? t("english") : t("amharic"),
+              })}
+              className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-full border border-line/80 bg-card/70 px-3 text-xs font-semibold text-foreground"
+              onClick={() => setLanguage(language === "en" ? "am" : "en")}
+              type="button"
+            >
+              {language === "en" ? "EN" : "አማ"}
+              <ChevronDown className="h-3.5 w-3.5 text-muted" />
+            </button>
+            <button
+              aria-label={`Display currency: ${currency}. Switch to ${currency === "ETB" ? "USD" : "ETB"}`}
+              className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-full border border-line/80 bg-card/70 px-3 text-xs font-semibold text-foreground"
+              onClick={() => setCurrency(currency === "ETB" ? "USD" : "ETB")}
+              type="button"
+            >
+              {currency}
+              <ChevronDown className="h-3.5 w-3.5 text-muted" />
+            </button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <Link
               className="ee-btn ee-btn-ghost h-11 text-sm"
               href="/login"

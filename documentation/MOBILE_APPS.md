@@ -72,6 +72,26 @@ server-rendered — see "Release checklist" below.
    (`applinks:<host>`) in Xcode, which requires a signing team.
 3. Update `deep_link_host` in `strings.xml` and `CAPACITOR_SERVER_URL` whenever the host changes.
 
+## Local Android debug build (29 December 2026)
+
+A debug APK was built on this workstation with:
+
+- Android SDK Platform 37.0 (`%LOCALAPPDATA%\Android\Sdk\platforms\android-37.0`) and build-tools 36.0.0 / 37.0.0
+- JDK 21 (Zulu) and Gradle 9.8.2
+- `android/capacitor.settings.gradle` resolves Capacitor plugins from npm
+  `node_modules` first and falls back to the pnpm store (commit `2a0da2e`)
+
+```bash
+cd android
+export JAVA_HOME=<path to JDK 21>
+<gradle-9.8.2>/bin/gradle assembleDebug --no-daemon
+```
+
+Result: `BUILD SUCCESSFUL`, APK at `android/app/build/outputs/apk/debug/app-debug.apk`
+(5.8 MB, `et.ethioestate.app`, version 1.0, compileSdk/targetSdk 37).
+This is a debug-signed build that loads `CAPACITOR_SERVER_URL`; a store release
+still needs a release keystore and `assembleRelease` / Xcode signing.
+
 ## Store release checklist
 
 - [ ] `CAPACITOR_SERVER_URL` set to the production domain, `npm run mobile:sync` re-run.

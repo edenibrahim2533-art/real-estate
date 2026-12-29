@@ -335,6 +335,27 @@ export function PortalShell({
             </div>
           )}
 
+          <div className="relative mx-4 mb-3 flex items-center gap-2 sm:hidden">
+            <button
+              aria-label={language === "en" ? "Switch to Amharic" : "Switch to English"}
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-full border border-cream/15 bg-cream/[0.07] px-3 text-[12px] font-semibold text-cream"
+              onClick={() => setLanguage(language === "en" ? "am" : "en")}
+              type="button"
+            >
+              {language === "en" ? "EN" : "አማ"}
+              <ChevronDown className="h-3.5 w-3.5 text-cream/50" />
+            </button>
+            <button
+              aria-label={`Display currency: ${currency}. Switch to ${currency === "ETB" ? "USD" : "ETB"}`}
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-full border border-cream/15 bg-cream/[0.07] px-3 text-[12px] font-semibold text-cream"
+              onClick={() => setCurrency(currency === "ETB" ? "USD" : "ETB")}
+              type="button"
+            >
+              {currency}
+              <ChevronDown className="h-3.5 w-3.5 text-cream/50" />
+            </button>
+          </div>
+
           <Link
             className="relative mx-4 mb-4 flex items-center gap-2.5 rounded-2xl px-2.5 py-2 text-[12.5px] font-medium text-cream/60 transition hover:bg-cream/[0.08] hover:text-cream"
             href="/"

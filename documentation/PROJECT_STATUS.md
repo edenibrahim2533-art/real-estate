@@ -17,12 +17,12 @@ Postgres** backend (Drizzle ORM), S3-compatible object storage, and **Capacitor 
 shells that load the hosted web app.
 
 - **126 pages**, **76 API route handlers**, **8 layouts**.
-- **41 database tables** (see `DATABASE_SCHEMA.md`).
+- **47 database tables** (see `DATABASE_SCHEMA.md`).
 - **All six role portals (owner, agent, agency, admin, customer, tenant) now read live Postgres
   data** — zero fixture pages remain under `/owner`, `/agent`, `/agency`, `/admin`, `/customer`,
   `/tenant`; the public `/projects/*` off-plan pages read the database too.
 - **Phase 1: complete** except externally blocked Carta registry access. The public marketing
-  and discovery surfaces are bilingual (EN/አማ) with full dictionary parity (556 keys), listing
+  and discovery surfaces are bilingual (EN/አማ) with full dictionary parity (947 keys per language), listing
   media (photos, 360° panoramas, video walkthroughs) is uploaded from the dashboard form, and
   the Content-Security-Policy is enforced with per-request nonces.
 - **Phase 2: complete** except live checkout for Telebirr / CBE Birr / SantimPay (blocked on
@@ -55,15 +55,15 @@ shells that load the hosted web app.
 | Requirement | Status | Evidence / remaining gap |
 | --- | --- | --- |
 | Responsive website on one unified backend | **Implemented** | Public catalogue, auth, dashboards and APIs share Neon Postgres via Drizzle. |
-| Android and iOS applications on the same backend | **Implemented (scaffold)** | `capacitor.config.ts`, `android/`, `ios/`, icons/splash, deep links, `/.well-known` endpoints. Store builds need Android Studio / Xcode or CI. |
+| Android and iOS applications on the same backend | **Android debug APK built; iOS blocked** | `capacitor.config.ts`, `android/`, `ios/`, icons/splash, deep links, `/.well-known` endpoints. Android debug APK built on 29 Dec 2026 (`android/app/build/outputs/apk/debug/app-debug.apk`, compileSdk/targetSdk 37, loads `CAPACITOR_SERVER_URL`); release signing/store upload and the iOS build (needs macOS + Xcode) are still external. See `MOBILE_APPS.md`. |
 | Property search, filters, map-first discovery, listing pages | **Implemented** | `/search`, `/map` (MapLibre), `/properties/[id]` read published API rows; server-side filters/sorting. |
 | Owner registration, KYC and Carta verification, dashboards | **Partial** | Registration, KYC submit and moderator review API-backed. Carta is a moderator flag — external registry integration **Blocked**. |
 | Property management (create/edit/delete, moderation) | **Implemented** | Owner/agent/dashboard listing CRUD with allowlists; new listings start `pending_review`; admin approve/reject/publish/feature. |
 | Duplicate-listing detection | **Implemented** | Normalised title + price + coordinates (≤75 m) + image-set fingerprint + listing fingerprint (`src/lib/listing-fingerprint.ts`, `findDuplicateProperties`). |
 | 14/30-day listing freshness & proof-of-life timers | **Implemented** | `POST /api/properties/[id]/proof-of-life`; scheduled sweeps via `vercel.json` crons → `/api/cron/maintenance` and `/api/cron/proof-of-life`. |
-| Bilingual UX (Amharic / English) | **Implemented** | `I18nProvider` with EN/AM dictionaries — **556/556 keys translated** (parity enforced by `tests/locales.test.ts`); language choice persists via `ee_lang` cookie + `localStorage` and sets `<html lang>`. Localized: site header/footer, landing page, hero search, listing cards, search, map, agents, projects, agencies and developers index pages, plus dashboard/auth panels. Long-form detail pages (`/properties/[id]`, `/projects/[slug]`, agency/developer/agent profiles) still render curated English fixture copy and user-entered listing content. Ethiopian glyphs fall back to Noto Sans Ethiopic across all font stacks. |
+| Bilingual UX (Amharic / English) | **Implemented (core flows)** | `I18nProvider` with EN/AM dictionaries — **947/947 keys translated** (parity enforced by `tests/locales.test.ts`); language choice persists via `ee_lang` cookie + `localStorage` and sets `<html lang>`. Localized: site header/footer, landing page, hero search, listing cards, search, map, agents, projects, agencies and developers index pages, property detail chrome, agent inquiry panel, project pages (overview, units, progress, floor plans, developer, location), agent/agency/developer profile chrome, auth and dashboard panels. Some portal chrome and older global strings are still English; user-entered listing content stays as entered. Ethiopian glyphs fall back to Noto Sans Ethiopic across all font stacks. |
 | Ethiopian calendar & address compatibility | **Implemented** | `formatEthiopianDate` shown alongside Gregorian dates in all live panels. Listings store a structured Ethiopian address in `properties.location` — `region` (14 regions + Addis Ababa/Dire Dawa chartered cities), `zone` (required outside chartered cities), `woreda`, `kebele` and optional `houseNumber` — validated/normalised by `src/lib/ethiopian-address.ts` on create/update (`parsePropertyLocation`), edited in the dashboard listing form (bilingual labels, Addis Ababa sub-city suggestions, zone disabled for chartered cities), and formatted on public detail rows, the location card, property cards and portal listing tables (`formatEthiopianAddress`/`formatEthiopianLocality`). `pnpm db:migrate` infers `region` for legacy Addis Ababa/Dire Dawa rows; the 10 seeded listings and demo rows carry full structure. 2 new API validation cases + `tests/ethiopian-address.test.ts` (8 tests). |
-| ETB / USD display | **Implemented** | `priceEtb`/`priceUsd` shown across listings. |
+| ETB / USD display | **Implemented** | `priceEtb`/`priceUsd` shown across listings. Interactive ETB/USD switch in the site header, portal header, mobile menu, portal sidebar (mobile) and Settings (`ee_currency` cookie); listing cards show the chosen currency first with the other as an approximate line. |
 | Favorites, inquiries, viewing requests | **Implemented** | `/api/favorites`, `/api/inquiries`, `/api/appointments` with scoped mutations and duplicate-slot rejection. |
 | Notifications | **Implemented** | `/api/notifications` written on lease, payment, reservation, review, chat, commission, subscription and agent events. |
 | Basic CRM (leads, attribution) | **Implemented** | `/api/leads`, `/api/leads/[id]`, dashboard `LeadsPanel`, referral attribution on registration. |
@@ -121,12 +121,14 @@ shells that load the hosted web app.
    add `RESEND_API_KEY` (and `EMAIL_FROM`) and password-reset links, notification emails and
    contract signing codes are delivered automatically. Without it, dev/preview still returns the
    reset link and the demo OTP; production fails closed.
-3. **SMS OTP provider credentials** — Africa's Talking (`AT_USERNAME`, `AT_API_KEY`,
-   `AT_SENDER_ID`) or Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`) activate
-   SMS delivery for signing codes and notification SMS. Production refuses OTP issuance (503)
-   until email or SMS is configured; drawn signatures always work.
+3. **SMS provider credentials** — Sent.dm is integrated (`src/lib/sentdm.ts`, `/admin/messaging`):
+   add `SENTDM_API_KEY` and `SENTDM_WEBHOOK_SECRET`, then confirm an active sender and Ethiopia
+   +251 coverage on the Sent account. Africa's Talking / Twilio adapters remain as fallbacks.
+   Production refuses OTP issuance (503) until email or SMS is configured; drawn signatures
+   always work.
 4. **Carta / registry verification** — external authority access; moderator approval remains manual.
-5. **Mobile store builds** — Android Studio/JDK and macOS/Xcode (or CI signing) not available in sandbox.
+5. **Mobile store builds** — Android debug APK is built locally. Release signing (keystore),
+   Play Store upload and the iOS build (macOS/Xcode, Apple Developer account) remain external.
 6. **TURN relay for calls (optional)** — calls use public STUN servers for NAT traversal. Networks
    with symmetric NAT / restrictive firewalls may need a TURN service (external, e.g. Metered or
    Twilio); add its credentials to the `ICE_SERVERS` list in `src/components/live/call-panel.tsx`.
@@ -136,6 +138,23 @@ shells that load the hosted web app.
 ---
 
 ## 7. Change log
+
+### 29 December 2026 — backup restore drill, mobile currency switch, docs reconciled
+
+- **Backup restore drill:** `pg_dump` of the local Postgres 16 database (87,789 bytes) restored
+  into a fresh database with `pg_restore --exit-on-error`. Both databases had 47 public tables
+  and the same row counts (users 5, properties 22, projects 3, contracts 0). Temp database and
+  dump deleted. Procedure and Neon PITR notes in `documentation/BACKUP_RESTORE_DRILL.md`.
+- **Currency switch on mobile:** the ETB/USD switch is now in the site header mobile menu and in
+  the portal sidebar (visible below `sm`), matching the header, Settings and listing-card
+  behaviour.
+- **Android debug APK built:** `android/app/build/outputs/apk/debug/app-debug.apk` (5.8 MB,
+  `et.ethioestate.app`, compileSdk/targetSdk 37) with SDK Platform 37.0, JDK 21 and Gradle 9.8.2.
+  `android/capacitor.settings.gradle` now resolves npm and pnpm plugin layouts (commit `2a0da2e`).
+- **Docs reconciled with the code:** `PROPOSAL_STATUS_EVALUATION.md` §23 records the line items that
+  were already built in earlier passes (interactive ETB/USD switch, Web Push, automatic timed
+  dispatch escalation, automatic commission settlement on sale, mandate/lease/offer contracts) and
+  the items still blocked on credentials or sign-off.
 
 ### 29 December 2026 — UAT test cases added
 
