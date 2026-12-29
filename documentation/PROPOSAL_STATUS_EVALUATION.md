@@ -626,3 +626,30 @@ covers the routed project pages but is not a full-app translation guarantee.
 - Phase 2: ~88%
 - Phase 3: ~82%
 - Overall: ~90% — not 100%.
+
+---
+
+## 22. Sent.dm SMS provider (29 December 2026)
+
+**Implemented in code**
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| REST v3 integration | Done | `src/lib/sentdm.ts` (`x-api-key`, `POST /v3/messages`, envelope unwrap) per docs.sent.dm |
+| Server-side credentials | Done | Env only (`SENTDM_API_KEY`, `SENTDM_WEBHOOK_SECRET`, `SENTDM_BASE_URL`, `SENTDM_SANDBOX`); never sent to browser |
+| OTP verification | Done | `POST/PUT /api/otp`, `otp_codes` table, 6-digit code, 5-min TTL, 5 attempts |
+| Contract OTP | Done | `contract-store.ts` uses `contract_otp` template with EN/AM from `ee_lang` |
+| Appointment reminders | Done | `runAppointmentReminders` in `/api/cron/maintenance`, dedupe per appointment/date |
+| Payment/reservation SMS | Done | `payments.ts`, `finance-store.ts`, appointments route |
+| EN/AM templates | Done | `src/lib/sms-templates.ts`, 7 templates |
+| Delivery tracking | Done | `sms_messages` log; webhook updates status; admin log view |
+| Webhook signature validation | Done | Svix scheme verifier; live local test: valid 200, duplicate flagged, tampered 400, missing headers 400 |
+| Admin configuration page | Done | `/admin/messaging`, `/api/admin/messaging` |
+| Email/push preserved | Done | `delivery.ts` keeps Resend and push code; Sent.dm only SMS |
+| Sandbox test with Sent account | Pending credentials | Sandbox flag implemented; needs `SENTDM_API_KEY` |
+| Ethiopia +251 coverage | Pending verification | Public docs do not list country coverage; must confirm in the Sent account and by a test send to +251 Ethio Telecom / Safaricom numbers |
+
+**Tests:** tsc clean; Vitest 15 files / 109 tests pass (new `tests/sentdm.test.ts`); `next build` exit 0.
+
+**Credentials still needed:** `SENTDM_API_KEY` and `SENTDM_WEBHOOK_SECRET` (plus active SMS sender and
+Ethiopia coverage on the Sent account).

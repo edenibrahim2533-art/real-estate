@@ -10,10 +10,14 @@
  *        or Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`).
  */
 
+import { sendSentSms, sentdmConfigured } from "@/lib/sentdm"
+
 export interface DeliveryResult {
   delivered: boolean
   provider?: string
   error?: string
+  /** Provider message id when the provider returns one (used for delivery tracking). */
+  id?: string
 }
 
 const DEFAULT_FROM = "EthioEstate <onboarding@resend.dev>"
@@ -25,7 +29,8 @@ export function emailConfigured(): boolean {
 
 export function smsConfigured(): boolean {
   return Boolean(
-    (process.env.AT_USERNAME && process.env.AT_API_KEY) ||
+    sentdmConfigured() ||
+      (process.env.AT_USERNAME && process.env.AT_API_KEY) ||
       (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM),
   )
 }
@@ -93,6 +98,12 @@ export async function sendSms(input: { to: string; text: string }): Promise<Deli
   const to = normalizePhone(input.to.trim())
   if (!/^\+\d{9,15}$/.test(to)) return { delivered: false, error: "invalid-recipient" }
   if (!smsConfigured()) return { delivered: false, error: "not-configured" }
+
+  // Sent.dm is the preferred SMS provider when SENTDM_API_KEY is set.
+  if (sentdmConfigured()) {
+    const result = await sendSentSms({ to, text: input.text })
+    return { delivered: result.delivered, provider: "sentdm", error: result.error, id: result.id }
+  }
 
   if (process.env.AT_USERNAME && process.env.AT_API_KEY) {
     try {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createAppointment, createAudit, listAppointments, notify, userFromRequest, type Appointment } from "@/lib/data-store"
 import { manageablePropertyKeys, resolvePublicPropertyTarget } from "@/lib/catalogue"
+import { sendUserSms } from "@/lib/sms-delivery"
 
 const MAX_ADVANCE_DAYS = 180
 
@@ -102,6 +103,11 @@ export async function POST(request: Request) {
       `${user.name} requested a ${type === "virtual-tour" ? "video tour" : "viewing"} of ${target.propertyTitle} on ${date} (${timeSlot}).`,
       "appointment",
     )
+    await sendUserSms(target.ownerId, "appointment_request", {
+      property: target.propertyTitle,
+      date,
+      slot: timeSlot,
+    }).catch(() => null)
   }
 
   return NextResponse.json({ appointment }, { status: 201 })

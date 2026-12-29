@@ -4,6 +4,7 @@ import { runLeaseReminders } from "@/lib/rental-store"
 import { expireReservations } from "@/lib/finance-store"
 import { expireBoosts } from "@/lib/monetisation-store"
 import { runDispatchEscalations } from "@/lib/dispatch-store"
+import { runAppointmentReminders } from "@/lib/sms-delivery"
 
 /**
  * Scheduled housekeeping: 14-day proof-of-life flags, 30-day freshness expiry,
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
   ])
   const sessions = await pruneExpiredSessions()
   const dispatch = await runDispatchEscalations()
+  const smsReminders = await runAppointmentReminders().catch(() => ({ reminded: 0, failed: 0 }))
   return NextResponse.json({
     ok: true,
     ranAt: new Date().toISOString(),
@@ -40,6 +42,7 @@ export async function GET(request: Request) {
     leaseReminders: reminders,
     expiredReservations: reservations,
     expiredBoosts: boosts,
+    appointmentReminders: smsReminders,
     prunedSessions: sessions,
   })
 }

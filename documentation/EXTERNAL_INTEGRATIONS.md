@@ -96,6 +96,40 @@ Code: email helpers exist; production sends fail closed without a key.
    ```
 4. Restart and trigger a registration OTP or an inquiry to confirm delivery in the Resend log.
 
+## 5b. Sent.dm SMS (integrated, 29 December 2026)
+
+Sent.dm is now the primary SMS provider for EthioEstate. Code: `src/lib/sentdm.ts` (REST v3 client
++ Svix-style webhook verifier), `src/lib/sms-templates.ts` (EN/AM templates), `src/lib/sms-delivery.ts`
+(delivery log, reminders, phone OTP), `src/app/api/webhooks/sentdm/route.ts`,
+`src/app/api/otp/route.ts`, `src/app/api/admin/messaging/route.ts`, admin page `/admin/messaging`.
+Legacy Africa's Talking / Twilio code is kept as a fallback in `src/lib/delivery.ts`.
+
+Environment variables (server only, never commit them):
+```env
+SENTDM_API_KEY=sntdm_live_xxxxxxxx
+SENTDM_WEBHOOK_SECRET=whsec_xxxxxxxx
+# optional
+SENTDM_BASE_URL=https://api.sent.dm
+SENTDM_SANDBOX=true   # force sandbox sends (no delivery, no charge)
+```
+
+Setup after you receive the key:
+1. In Sent.dm create an API key (starts with `sntdm_live_`). Set `SENTDM_API_KEY` in the server env.
+2. Register the webhook endpoint `https://<your-domain>/api/webhooks/sentdm` with event types
+   `message` (delivered, failed, blocked, filtered, cancelled, scheduled, read), copy the
+   `whsec_` signing secret into `SENTDM_WEBHOOK_SECRET`.
+3. Confirm an active SMS sender/number and SMS coverage for Ethiopia (+251, Ethio Telecom and
+   Safaricom Ethiopia) in the Sent dashboard. If free-form SMS is not enabled on the account,
+   ask Sent to approve the EthioEstate templates or enable free-form SMS.
+4. Open `/admin/messaging` as an admin, keep **Sandbox** ticked, send a test OTP in English and
+   Amharic to a +251 9… / +251 7… number. Uncheck Sandbox for a real delivery test.
+5. Trigger the webhook by checking the delivery log status changes from `sent` to `delivered`.
+
+Code status: delivery tracking, signature verification (tested live against the local route:
+valid 200, duplicate flagged, tampered 400, missing headers 400), EN/AM templates, OTP, contract
+OTP, appointment reminders (maintenance cron), reservation and payment SMS hooks, admin page.
+Awaiting: real `SENTDM_API_KEY` and `SENTDM_WEBHOOK_SECRET` for live sandbox and +251 delivery tests.
+
 ## 6. SMS notifications
 
 Code: SMS provider adapter exists; it fails closed without credentials.

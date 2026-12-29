@@ -12,6 +12,7 @@ import {
   type ChapaVerificationOutcome,
 } from "@/lib/chapa"
 import { loadCredentialValues } from "@/lib/payment-credentials"
+import { sendUserSms } from "@/lib/sms-delivery"
 import {
   getProvider,
   maskCredentialValue,
@@ -379,6 +380,11 @@ async function markIntentPaid(
         : `${providerName} confirmed your payment of ETB ${intent.amountEtb.toLocaleString("en-US")}.`,
       "payment",
     )
+    await sendUserSms(
+      intent.userId,
+      intent.purpose === "wallet_topup" ? "wallet_topup_confirmed" : "payment_confirmed",
+      { provider: providerName, amount: intent.amountEtb.toLocaleString("en-US") },
+    ).catch(() => null)
     await createAudit(null, "payment.paid", intent.reference, {
       provider: intent.provider,
       amountEtb: intent.amountEtb,

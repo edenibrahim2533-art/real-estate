@@ -53,7 +53,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
         )
       }
-      const result = await requestSignatureOtp(id, user)
+      const lang = request.headers.get("cookie")?.includes("ee_lang=am") ? "am" : "en"
+      const result = await requestSignatureOtp(id, user, lang)
       return result.ok
         ? NextResponse.json(result)
         : NextResponse.json({ error: result.error }, { status: result.status ?? 400 })

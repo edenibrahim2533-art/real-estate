@@ -137,6 +137,27 @@ shells that load the hosted web app.
 
 ## 7. Change log
 
+### 29 December 2026 — Sent.dm SMS provider integrated
+
+- `src/lib/sentdm.ts`: Sent.dm REST v3 client (`POST /v3/messages`, `GET /v3/me`,
+  `GET /v3/messages/{id}`) and Svix-style webhook verifier (HMAC over `id.timestamp.body`,
+  `whsec_` base64 key, 300s tolerance, multiple signatures, constant-time compare).
+- `src/lib/sms-templates.ts`: EN/AM templates for OTP, contract signing code, appointment reminder
+  and request, reservation held, payment and wallet top-up confirmation.
+- `src/lib/sms-delivery.ts` + tables `sms_messages`, `sms_webhook_events`, `otp_codes`: delivery log,
+  idempotent webhook event handling, appointment reminder job, phone OTP create/verify.
+- Hooks: contract signing OTP (with `ee_lang` language), payment/wallet top-up SMS, reservation SMS,
+  viewing-request SMS to owner, appointment reminders in `/api/cron/maintenance`.
+- API: `POST/PUT /api/otp`, `POST /api/webhooks/sentdm`, `GET/POST /api/admin/messaging`.
+- Admin page `/admin/messaging` + panel (env status without values, template previews, sandbox test
+  send, delivery log), linked from `/admin/settings`.
+- `delivery.ts` prefers Sent.dm when `SENTDM_API_KEY` is set; email and push unchanged.
+- **Verified:** tsc clean; Vitest 15 files / 109 tests pass; `next build` exit 0; live route test of
+  webhook signature (valid 200, duplicate detected, tampered 400, missing headers 400) against the
+  local server, test rows cleaned.
+- **Awaiting credentials:** `SENTDM_API_KEY`, `SENTDM_WEBHOOK_SECRET`; Ethiopian +251 coverage check
+  and sandbox/live delivery test cannot run without the account.
+
 ### 29 December 2026 — off-plan project pages localized (EN / አማ)
 
 - `live-project.tsx` (hero, overview, units, progress, floor plans, location, developer) and

@@ -457,6 +457,43 @@ const statements: string[] = [
     updated_at text NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS dispatch_tasks_status_idx ON dispatch_tasks (status, next_escalation_at)`,
+  /* ----------------------------- Sent.dm SMS · OTP ------------------------------ */
+  `CREATE TABLE IF NOT EXISTS sms_messages (
+    id text PRIMARY KEY,
+    provider text NOT NULL DEFAULT 'sentdm',
+    provider_message_id text,
+    to_phone text NOT NULL,
+    template text NOT NULL,
+    language text NOT NULL DEFAULT 'en',
+    body text NOT NULL,
+    status text NOT NULL DEFAULT 'queued',
+    error text,
+    last_event text,
+    dedupe_key text UNIQUE,
+    sandbox boolean NOT NULL DEFAULT false,
+    created_at text NOT NULL,
+    updated_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS sms_messages_provider_id_idx ON sms_messages (provider_message_id)`,
+  `CREATE INDEX IF NOT EXISTS sms_messages_created_idx ON sms_messages (created_at)`,
+  `CREATE TABLE IF NOT EXISTS sms_webhook_events (
+    id text PRIMARY KEY,
+    event text,
+    message_id text,
+    created_at text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS otp_codes (
+    id text PRIMARY KEY,
+    user_id text NOT NULL,
+    phone text NOT NULL,
+    purpose text NOT NULL,
+    code_hash text NOT NULL,
+    expires_at text NOT NULL,
+    attempts integer NOT NULL DEFAULT 0,
+    consumed_at text,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS otp_codes_user_idx ON otp_codes (user_id, purpose, created_at)`,
 ]
 
 async function main() {

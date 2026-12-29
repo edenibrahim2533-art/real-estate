@@ -78,6 +78,9 @@ export default function AdminSettingsPage() {
               <p className="font-display text-[14px] font-bold">Security, roles &amp; audit log</p>
               <p className="text-[12px] text-muted">RBAC, MFA and the privileged action log have their own page.</p>
             </div>
+            <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/admin/messaging">
+              Messaging provider
+            </Link>
             <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[12px] font-bold" href="/admin/security">
               Open security
             </Link>

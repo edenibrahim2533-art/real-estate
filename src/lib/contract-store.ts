@@ -4,7 +4,9 @@ import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
 import { createAudit, findUserById, getOffer, getPropertyByKey, notify, nextId, nowIso, type UserRecord } from "@/lib/data-store"
 import { defaultCommission, draftAmounts, maskPhone, type CommissionSplit } from "@/lib/contract-math"
-import { emailConfigured, maskEmail, sendEmail, sendSms, smsConfigured } from "@/lib/delivery"
+import { emailConfigured, maskEmail, sendEmail, smsConfigured } from "@/lib/delivery"
+import { sendTransactionalSms } from "@/lib/sms-delivery"
+import { normalizeSmsLanguage, type SmsLanguage } from "@/lib/sms-templates"
 import { createCommissionSplit, settleCommissionSplit } from "@/lib/finance-store"
 
 export { commissionAmounts, maskPhone } from "@/lib/contract-math"
@@ -711,7 +713,8 @@ export async function markReviewed(contractId: string, user: UserRecord): Promis
   return { ok: true, contract: await hydrate(updated) }
 }
 
-export async function requestSignatureOtp(contractId: string, user: UserRecord): Promise<SignatureOtpResult> {
+export async function requestSignatureOtp(contractId: string, user: UserRecord, langInput?: SmsLanguage | string): Promise<SignatureOtpResult> {
+  const lang = normalizeSmsLanguage(langInput)
   const contract = await getContract(contractId)
   if (!contract) return fail(404, "Contract not found.")
   if (!isBuyer(user, contract)) return fail(403, "Only the buyer named on this contract can sign it.")
@@ -727,7 +730,7 @@ export async function requestSignatureOtp(contractId: string, user: UserRecord):
     if (result.delivered) delivery = "email"
   }
   if (delivery === "demo" && contract.buyerPhone && smsConfigured()) {
-    const result = await sendSms({ to: contract.buyerPhone, text: message })
+    const result = await sendTransactionalSms({ to: contract.buyerPhone, template: "contract_otp", lang, params: { code } })
     if (result.delivered) delivery = "sms"
   }
   // Production fails closed when no provider could deliver the code; local and preview runs

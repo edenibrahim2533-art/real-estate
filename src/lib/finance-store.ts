@@ -3,6 +3,7 @@ import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
 import { createAudit, nextId, notify, nowIso, type UserRecord } from "@/lib/data-store"
 import { splitAmount, type CommissionParty } from "@/lib/commission-math"
+import { sendUserSms } from "@/lib/sms-delivery"
 
 export { splitAmount, type CommissionParty } from "@/lib/commission-math"
 
@@ -447,6 +448,12 @@ export async function createReservation(
     })
     .returning()
   await notify(input.userId, "Reservation held", `${title}${unitLabel ? ` (${unitLabel})` : ""} is held until ${expiresAt.slice(0, 16).replace("T", " ")} UTC.`, "reservation")
+  await sendUserSms(
+    input.userId,
+    "reservation_held",
+    { title: `${title}${unitLabel ? ` (${unitLabel})` : ""}`, until: expiresAt.slice(0, 16).replace("T", " ") },
+    { dedupeKey: `reservation-held:${row.id}` },
+  ).catch(() => null)
   await createAudit(actor, "reservation.created", title, { reservationId: row.id, unitId: input.unitId ?? null })
   return toReservation(row)
 }

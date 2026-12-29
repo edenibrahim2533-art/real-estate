@@ -631,6 +631,45 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   createdAt: text("created_at").notNull(),
 })
 
+/** Sent.dm SMS delivery records, updated by signed webhooks (message.delivered, message.failed, …). */
+export const smsMessages = pgTable("sms_messages", {
+  id: text("id").primaryKey(),
+  provider: text("provider").notNull().default("sentdm"),
+  providerMessageId: text("provider_message_id"),
+  toPhone: text("to_phone").notNull(),
+  template: text("template").notNull(),
+  language: text("language").notNull().default("en"),
+  body: text("body").notNull(),
+  status: text("status").notNull().default("queued"),
+  error: text("error"),
+  lastEvent: text("last_event"),
+  dedupeKey: text("dedupe_key").unique(),
+  sandbox: boolean("sandbox").notNull().default(false),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+})
+
+/** Processed Sent.dm webhook events; primary key is the `webhook-id` header for dedupe. */
+export const smsWebhookEvents = pgTable("sms_webhook_events", {
+  id: text("id").primaryKey(),
+  event: text("event"),
+  messageId: text("message_id"),
+  createdAt: text("created_at").notNull(),
+})
+
+/** One-time codes sent by SMS (phone verification). */
+export const otpCodes = pgTable("otp_codes", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  phone: text("phone").notNull(),
+  purpose: text("purpose").notNull(),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  consumedAt: text("consumed_at"),
+  createdAt: text("created_at").notNull(),
+})
+
 /**
  * Timed agent dispatch: one row per property assignment request. The top-ranked candidate
  * is notified first; if they do not accept within `fallback_minutes` the cron escalates to
