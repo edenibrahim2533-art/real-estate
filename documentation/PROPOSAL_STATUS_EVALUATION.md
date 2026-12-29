@@ -593,3 +593,36 @@ inquiry panel and project sub-pages.
 - Phase 2: ~87%
 - Phase 3: ~81%
 - Overall: ~89% — not 100%.
+
+---
+
+## 21. Off-plan project pages localized (29 December 2026)
+
+**What changed in code**
+
+- `live-project.tsx` and `installment-calculator.tsx` localized (`pr*` keys; dictionaries 947 keys each).
+- New `project-subpage-head.tsx` and `project-breadcrumb.tsx` client components; all 5 project
+  sub-pages and the layout use them.
+
+**Evidence**
+
+- `curl` with `Cookie: ee_lang=am`: `/projects/sheba-heights-residences` 200, `/units` 200,
+  `/floor-plans` 200. HTML contains ክፍሎችና ክምችት, የቅድመ-ግንባታ የክፍያ ካልኩሌተር, የግንባታ ሂደት,
+  የፎቅ እቅዶች, የፕሮጀክት ክፍሎች, አጠቃላይ እይታ.
+- EN HTML contains "Off-plan instalment calculator".
+- tsc clean; 103 tests pass.
+
+**Why 100% cannot be claimed**
+
+Percentages stay estimates because these items are blocked by facts outside the codebase:
+Telebirr / CBE Birr / SantimPay official merchant specs and credentials; Chapa, Resend, SMS and
+push keys; Android JDK/Android Studio and macOS/Xcode for signed builds; client UAT sign-off.
+Older prototype components and some global strings were not audited line by line; the `pr*` work
+covers the routed project pages but is not a full-app translation guarantee.
+
+**Revised estimate**
+
+- Phase 1: ~94%
+- Phase 2: ~88%
+- Phase 3: ~82%
+- Overall: ~90% — not 100%.

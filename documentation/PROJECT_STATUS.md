@@ -137,6 +137,22 @@ shells that load the hosted web app.
 
 ## 7. Change log
 
+### 29 December 2026 — off-plan project pages localized (EN / አማ)
+
+- `live-project.tsx` (hero, overview, units, progress, floor plans, location, developer) and
+  `installment-calculator.tsx` now use `useTranslation()` with new `pr*` keys (104 added; dictionaries
+  at 947 keys each).
+- New client components `project-subpage-head.tsx` (localized h1 + intro on all 5 `/projects/*`
+  sub-pages) and `project-breadcrumb.tsx` (localized breadcrumb in the project layout).
+- All 5 sub-pages (`units`, `floor-plans`, `progress`, `developer`, `location`) and the project
+  layout now render localized headings.
+- **Verified:** `/projects/sheba-heights-residences` returned 200 in EN and AM; `/units` and
+  `/floor-plans` returned 200 with Amharic text (ክፍሎችና ክምችት, የቅድመ-ግንባታ የክፍያ ካልኩሌተር,
+  የግንባታ ሂደት, የፎቅ እቅዶች, የፕሮጀክት ክፍሎች).
+- Still English by design or data: project names, descriptions, unit numbers, and the
+  `UNIT_STATUS_LABELS` filter text.
+- **Checks:** tsc clean; Vitest 14 files / 103 tests pass.
+
 ### 29 December 2026 — property-shell localized, language switcher, mobile layout fix
 
 - **`property-shell.tsx` localized.** Sidebar nav, tagline, search, city menu, notifications,
