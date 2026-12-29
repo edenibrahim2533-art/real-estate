@@ -137,6 +137,14 @@ shells that load the hosted web app.
 
 ## 7. Change log
 
+### 29 December 2026 — UAT test cases added
+
+- `documentation/UAT_TEST_CASES.md`: acceptance cases A–K covering accounts, property lifecycle,
+  agent/viewing workflow, offers and contracts, payments/wallet/commissions, rentals, off-plan
+  projects, Sent.dm messaging, bilingual UI, mobile shells, security and audit, plus a sign-off sheet.
+- Android build attempt started with the local Android Studio JDK 17 and Android SDK 34/35;
+  see `documentation/MOBILE_APPS.md` for toolchain notes.
+
 ### 29 December 2026 — Sent.dm SMS provider integrated
 
 - `src/lib/sentdm.ts`: Sent.dm REST v3 client (`POST /v3/messages`, `GET /v3/me`,

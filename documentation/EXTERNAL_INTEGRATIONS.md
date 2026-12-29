@@ -165,7 +165,7 @@ The Capacitor shell already exists in `android/` (app id `et.ethioestate.app`). 
 
 1. Deploy the staging build to the staging URL with real Postgres and the keys above.
 2. Load demo data and create one user per role: buyer, owner, agent, developer, admin.
-3. Use the UAT script in `documentation/UAT_CHECKLIST.md` (or the test cases in `documentation/TEST_PLAN.md`).
+3. Use the UAT script in `documentation/UAT_TEST_CASES.md` (sections A–K with sign-off sheet).
 4. Record pass/fail per case, attach screenshots for failures, log defects in the tracker.
 5. Client signs the acceptance sheet. Only then schedule production cutover.
 
