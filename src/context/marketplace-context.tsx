@@ -28,6 +28,8 @@ interface RegisterData {
   phone?: string
   password: string
   role: User["role"]
+  accountType?: "individual" | "company"
+  companyName?: string
   referralCode?: string
 }
 

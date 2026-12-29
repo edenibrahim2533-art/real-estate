@@ -30,6 +30,9 @@ export async function POST(request: Request) {
   const role = SELF_SERVE_ROLES.includes(body.role)
     ? (body.role as (typeof SELF_SERVE_ROLES)[number])
     : null
+  const wantsCompany = body.accountType === "company"
+  const companyName = typeof body.companyName === "string" ? body.companyName.trim().replace(/\s+/g, " ") : ""
+  const accountType: "individual" | "company" = wantsCompany ? "company" : "individual"
 
   if (!firstName || !lastName || !email || !password) {
     return NextResponse.json(
@@ -53,6 +56,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "One of the details you entered is too long." }, { status: 400 })
   }
 
+  if (wantsCompany) {
+    if (role !== "owner" && role !== "developer") {
+      return NextResponse.json({ error: "Company accounts are for property owners and developers." }, { status: 400 })
+    }
+    if (companyName.length < 2 || companyName.length > 120) {
+      return NextResponse.json({ error: "Enter your company name (2–120 characters)." }, { status: 400 })
+    }
+  }
+
   if (password.length < 6 || password.length > 200) {
     return NextResponse.json(
       { error: "Password must be at least 6 characters" },
@@ -74,6 +86,8 @@ export async function POST(request: Request) {
     phone,
     password,
     role,
+    accountType,
+    companyName: wantsCompany ? companyName : null,
     referredByCode: referralCode || null,
   })
 

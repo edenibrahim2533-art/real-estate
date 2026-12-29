@@ -4,6 +4,7 @@ import { Box, Compass, FileText } from "lucide-react"
 import { Card, Pill } from "@/components/ee/ui"
 import type { PropertyModel, RoomKind } from "@/lib/property-details"
 import { cn } from "@/lib/utils"
+import { useTranslation } from "@/i18n-context"
 
 const ROOM_TONES: Record<RoomKind, string> = {
   living: "border-[#d9c19b] bg-[#efe1c8] text-[#5a4324]",
@@ -27,6 +28,7 @@ export function FloorPlan({
   totalAreaLabel: string
   has360: boolean
 }) {
+  const { t } = useTranslation()
   const carpetArea = Math.round(model.rooms.reduce((sum, room) => sum + room.w * room.d, 0))
 
   return (
@@ -37,10 +39,10 @@ export function FloorPlan({
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-brandsoft text-primary">
               <FileText aria-hidden="true" className="h-4 w-4" />
             </span>
-            Floor Plan
+            {t("pdFloorPlan")}
           </h2>
           <div className="flex flex-wrap items-center gap-2">
-            <Pill tone="green">{totalAreaLabel} listed</Pill>
+            <Pill tone="green">{t("pdAreaListed", { area: totalAreaLabel })}</Pill>
             <Pill tone="grey">{model.floorLabel}</Pill>
           </div>
         </div>
@@ -84,7 +86,7 @@ export function FloorPlan({
               </span>
             </div>
             <p className="mt-3 text-center text-[11px] text-muted">
-              Indicative layout drawn to scale ({model.width} m × {model.depth} m footprint)
+              {t("pdIndicativeLayout", { width: model.width, depth: model.depth })}
             </p>
           </div>
 
@@ -99,15 +101,15 @@ export function FloorPlan({
             </ul>
             <dl className="mt-3 space-y-1.5 text-[12px] text-muted">
               <div className="flex items-center justify-between gap-3">
-                <dt>Carpet area (rooms)</dt>
+                <dt>{t("pdCarpetArea")}</dt>
                 <dd className="font-semibold text-foreground">{carpetArea} m²</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt>Building floors</dt>
+                <dt>{t("pdBuildingFloors")}</dt>
                 <dd className="font-semibold text-foreground">{model.buildingFloors}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt>This unit</dt>
+                <dt>{t("pdThisUnit")}</dt>
                 <dd className="font-semibold text-foreground">{model.floorLabel}</dd>
               </div>
             </dl>
@@ -117,7 +119,7 @@ export function FloorPlan({
                 onClick={() => openMode("3d")}
                 type="button"
               >
-                <Box aria-hidden="true" className="h-4 w-4" /> Open in 3D
+                <Box aria-hidden="true" className="h-4 w-4" /> {t("pdOpenIn3d")}
               </button>
               {has360 && (
                 <button
@@ -125,7 +127,7 @@ export function FloorPlan({
                   onClick={() => openMode("360")}
                   type="button"
                 >
-                  <Compass aria-hidden="true" className="h-4 w-4 text-primary" /> Explore 360° tour
+                  <Compass aria-hidden="true" className="h-4 w-4 text-primary" /> {t("pdExplore360")}
                 </button>
               )}
             </div>

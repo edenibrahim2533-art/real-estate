@@ -16,6 +16,8 @@ interface MeUser {
   isVerified: boolean
   kycStatus: string
   agency?: string | null
+  accountType?: "individual" | "company"
+  companyName?: string | null
   createdAt: string
 }
 
@@ -31,6 +33,7 @@ export function AccountProfilePanel() {
   const { data, loading, reload } = useApi<{ user: MeUser | null }>("/api/auth/me")
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
+  const [companyName, setCompanyName] = useState("")
   const [savingProfile, setSavingProfile] = useState(false)
 
   const [currentPassword, setCurrentPassword] = useState("")
@@ -44,6 +47,7 @@ export function AccountProfilePanel() {
     if (!me) return
     setName(me.name)
     setPhone(me.phone ?? "")
+    setCompanyName(me.companyName ?? "")
   }, [me])
 
   const saveProfile = async (event: React.FormEvent) => {
@@ -53,7 +57,7 @@ export function AccountProfilePanel() {
       const response = await fetch("/api/auth/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone }),
+        body: JSON.stringify(me?.accountType === "company" ? { name, phone, companyName } : { name, phone }),
       })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(body.error ?? "Unable to save your profile.")
@@ -109,11 +113,24 @@ export function AccountProfilePanel() {
                   {me.kycStatus === "verified" ? "KYC verified" : `KYC ${me.kycStatus}`}
                 </Pill>
                 {me.agency && <Pill tone="grey">{me.agency}</Pill>}
+                <Pill tone="grey">{me.accountType === "company" ? "Company account" : "Individual account"}</Pill>
               </div>
               <label className="block">
                 <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Full name</span>
                 <input className={inputCls} maxLength={80} onChange={(event) => setName(event.target.value)} required value={name} />
               </label>
+              {me.accountType === "company" && (
+                <label className="block">
+                  <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Company name</span>
+                  <input
+                    className={inputCls}
+                    maxLength={120}
+                    onChange={(event) => setCompanyName(event.target.value)}
+                    required
+                    value={companyName}
+                  />
+                </label>
+              )}
               <label className="block">
                 <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Phone</span>
                 <input

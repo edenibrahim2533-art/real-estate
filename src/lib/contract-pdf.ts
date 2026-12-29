@@ -38,7 +38,7 @@ function wrap(text: string, width: number): string[] {
  * Builds a single-page, text-only PDF (A4) using the two standard Helvetica fonts.
  * Enough for generated contract summaries without pulling in a PDF dependency.
  */
-export function buildTextPdf(title: string, lines: string[]): Uint8Array {
+export function buildTextPdf(title: string, lines: string[]): Uint8Array<ArrayBuffer> {
   const heading = wrap(title, 58).slice(0, 2)
   const body = lines.flatMap((line) => (line ? wrap(line, 92) : [""])).slice(0, MAX_BODY_LINES)
 

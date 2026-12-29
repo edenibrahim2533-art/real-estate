@@ -1,0 +1,130 @@
+# External Integrations — Setup Instructions
+
+This file lists every integration that needs external accounts or credentials.
+Each item says clearly: **code ready** or **not built**, and gives exact steps.
+
+Status date: 29 December 2026.
+
+## Status summary
+
+| Integration | Code status | What is missing |
+| --- | --- | --- |
+| Chapa | **Code complete** (init + verify + webhook) | `CHAPA_SECRET_KEY` |
+| SantimPay | **Partial** — payment record flow exists; provider client not built | Merchant account, API keys, provider spec |
+| Telebirr | **Partial** — provider hook exists; signature/encryption not built | Merchant number, app ID, private key, public key, spec from Ethio Telecom |
+| CBE Birr | **Partial** — provider hook exists; provider client not built | Merchant ID, API credentials, provider spec |
+| Email (Resend) | **Code complete** (Otp + notification helpers); fails closed in production without key | `RESEND_API_KEY`, verified sender domain |
+| SMS (Africa's Talking / Twilio) | **Code complete** (provider adapter); fails closed in production without key | Provider username / API key / sender ID |
+| Live video (Jitsi Meet) | **Code complete** (link sent in appointment flow) | Public `JITSI_DOMAIN` (default is a public instance) |
+| Android build | **Not built** (web app only, no native project in the repo) | Android Studio on a build machine + signing keystore |
+| iOS build | **Not built** (web app only, no native project in the repo) | macOS with Xcode + Apple Developer account + signing |
+| UAT / acceptance | **Not started** | Client testers and sign-off |
+
+## 1. Chapa
+
+Code: `src/lib/payments/chapa.ts` (or the provider referenced by `/api/payments/*`), env keys below.
+
+1. Create a merchant account at https://dashboard.chapa.co.
+2. Open **Developer → API Keys** and copy the secret key.
+3. Set in `.env.development.local` and in the production host:
+   ```env
+   CHAPA_SECRET_KEY=CHASECK-xxxxxxxxxxxxxxxx
+   PAYMENT_CALLBACK_URL=https://<your-domain>/api/payments/chapa/callback
+   PAYMENT_WEBHOOK_URL=https://<your-domain>/api/payments/webhook
+   ```
+4. Restart the server. Run a test payment with the Chapa test card under **Transactions**.
+
+## 2. Telebirr
+
+Code: a payment provider entry exists; the HMAC/RSA signature and payload encryption
+must be finished against the current Telebirr merchant spec.
+
+1. Sign the merchant agreement with Ethio Telecom and get:
+   `TELEBIRR_MERCHANT_NUMBER`, `TELEBIRR_APP_ID`, `TELEBIRR_PRIVATE_KEY`, `TELEBIRR_PUBLIC_KEY`, `TELEBIRR_API_URL`.
+2. Add those values to the server env file.
+3. Finish the provider adapter (sign request, verify callback) against the spec PDF from Ethio Telecom.
+4. Test with the sandbox endpoint before switching `TELEBIRR_API_URL` to production.
+
+## 3. CBE Birr
+
+Code: a provider entry exists; the provider client is not built.
+
+1. Apply for CBE Birr merchant API access at the Commercial Bank of Ethiopia.
+2. Collect `CBE_MERCHANT_ID`, `CBE_API_KEY`, `CBE_API_URL`, callback URL rules.
+3. Implement the adapter (payment request + callback verification) when the spec arrives.
+4. Test in the sandbox with a CBE Birr test wallet.
+
+## 4. SantimPay
+
+Code: payments are recorded in the ledger; the SantimPay client is not built.
+
+1. Create a merchant account at https://santimpay.com and request API access.
+2. Collect `SANTIMPAY_MERCHANT_ID`, `SANTIMPAY_PRIVATE_KEY`, `SANTIMPAY_API_URL`.
+3. Implement the adapter and webhook verification from the SantimPay developer docs.
+4. Test a sandbox payment and confirm the ledger marks the order paid.
+
+## 5. Email notifications (Resend)
+
+Code: email helpers exist; production sends fail closed without a key.
+
+1. Create a Resend account at https://resend.com and verify a sending domain (add DNS records).
+2. Create an API key.
+3. Set:
+   ```env
+   RESEND_API_KEY=re_xxxxxxxx
+   EMAIL_FROM="EthioEstate <no-reply@your-domain>"
+   ```
+4. Restart and trigger a registration OTP or an inquiry to confirm delivery in the Resend log.
+
+## 6. SMS notifications
+
+Code: SMS provider adapter exists; it fails closed without credentials.
+
+1. Open an account with Africa's Talking (https://africastalking.com) or Twilio.
+2. For Africa's Talking set `SMS_PROVIDER=africastalking`, `AFRICASTALKING_USERNAME`, `AFRICASTALKING_API_KEY`, `SMS_SENDER_ID`.
+3. For Twilio set `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`.
+4. Restart and send a test OTP to an Ethiopian number.
+
+## 7. Android build
+
+The repository is a Next.js web app. No native Android project is in the repo yet.
+Recommended path: Capacitor shell around the production URL.
+
+1. On a machine with Android Studio (JDK 17), run:
+   ```bash
+   npm install @capacitor/core @capacitor/cli @capacitor/android
+   npx cap init EthioEstate com.ethioestate.app --web-dir=out
+   npx cap add android
+   ```
+   (Requires adding `output: "export"` or serving the production URL inside the shell.)
+2. In Android Studio set the app name, icon, splash screen and the production URL.
+3. Create a signing keystore:
+   ```bash
+   keytool -genkey -v -keystore ethioestate-release.keystore -alias ethioestate -keyalg RSA -keysize 2048 -validity 10000
+   ```
+4. Build: `./gradlew bundleRelease`. Upload the `.aab` to Google Play Console.
+5. Keep the keystore password in the team password manager — it is required for every update.
+
+## 8. iOS build
+
+1. On a Mac with Xcode 15+, install CocoaPods.
+2. After the Capacitor project exists: `npx cap add ios`, then `npx cap open ios`.
+3. In Xcode set the bundle ID, team, icons, launch screen and the production URL.
+4. TestFlight: archive, upload, add internal testers, then submit for App Store review.
+5. An Apple Developer Program membership (99 USD/year) is required.
+
+## 9. User Acceptance Testing (UAT)
+
+1. Deploy the staging build to the staging URL with real Postgres and the keys above.
+2. Load demo data and create one user per role: buyer, owner, agent, developer, admin.
+3. Use the UAT script in `documentation/UAT_CHECKLIST.md` (or the test cases in `documentation/TEST_PLAN.md`).
+4. Record pass/fail per case, attach screenshots for failures, log defects in the tracker.
+5. Client signs the acceptance sheet. Only then schedule production cutover.
+
+## What is ready now without credentials
+
+- All core marketplace flows run on the local Postgres seed data: register/login, search,
+  property detail, masking, inquiries, viewings, offers, e-contracts (sale/lease/offer), payments
+  ledger with manual/bank-transfer confirmation, projects, wallets/admin, bilingual UI.
+- Health endpoint `/api/health` and uptime workflow are live.
+- Test suite: 14 files / 103 tests passing; production build passes.

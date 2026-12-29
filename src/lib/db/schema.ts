@@ -24,6 +24,8 @@ export const users = pgTable("users", {
   isVerified: boolean("is_verified").notNull().default(false),
   kycStatus: text("kyc_status").notNull().default("none"),
   agency: text("agency"),
+  accountType: text("account_type").notNull().default("individual"),
+  companyName: text("company_name"),
   createdAt: text("created_at").notNull(),
   passwordHash: text("password_hash").notNull(),
   mfaEnabled: boolean("mfa_enabled").notNull().default(false),

@@ -19,6 +19,14 @@ interface DraftAgent {
   role: string
 }
 
+interface DraftOffer {
+  id: string
+  propertyTitle: string
+  userName: string
+  amountEtb: number
+  status: string
+}
+
 interface DraftLease {
   id: string
   propertyTitle: string
@@ -33,7 +41,7 @@ type ContractView = { id: string }
 /** Owner tools to draft an agency mandate (owner → agent) or a lease agreement (landlord → tenant). */
 export function ContractDraftPanel() {
   const router = useRouter()
-  const [tab, setTab] = useState<"mandate" | "lease">("mandate")
+  const [tab, setTab] = useState<"mandate" | "lease" | "offer">("mandate")
   const [busy, setBusy] = useState(false)
 
   const [propertyId, setPropertyId] = useState("")
@@ -42,14 +50,17 @@ export function ContractDraftPanel() {
   const [durationMonths, setDurationMonths] = useState("6")
 
   const [leaseId, setLeaseId] = useState("")
+  const [offerId, setOfferId] = useState("")
 
   const { data: propertiesData } = useApi<{ properties: DraftProperty[] }>("/api/properties?mine=1&status=all")
   const { data: agentsData } = useApi<{ agents: DraftAgent[] }>("/api/agents/directory")
   const { data: leasesData } = useApi<{ leases: DraftLease[] }>("/api/leases")
+  const { data: offersData } = useApi<{ offers: DraftOffer[] }>(tab === "offer" ? "/api/offers" : null)
 
   const properties = propertiesData?.properties ?? []
   const agents = (agentsData?.agents ?? []).filter((agent) => agent.role === "agent")
   const leases = (leasesData?.leases ?? []).filter((lease) => lease.status === "active" || lease.status === "expiring")
+  const acceptedOffers = (offersData?.offers ?? []).filter((offer) => offer.status === "accepted")
 
   const submit = async () => {
     setBusy(true)
@@ -57,9 +68,17 @@ export function ContractDraftPanel() {
       const payload =
         tab === "mandate"
           ? { kind: "mandate", propertyId, agentUserId, commissionPct: Number(commissionPct), durationMonths: Number(durationMonths) }
-          : { kind: "lease", leaseId }
+          : tab === "lease"
+            ? { kind: "lease", leaseId }
+            : { kind: "offer", offerId }
       const result = await apiAction<{ contract: ContractView }>("/api/contracts", "POST", payload)
-      toast.success(tab === "mandate" ? "Agency mandate drafted — the agent was notified." : "Lease agreement drafted — the tenant was notified.")
+      toast.success(
+        tab === "mandate"
+          ? "Agency mandate drafted — the agent was notified."
+          : tab === "lease"
+            ? "Lease agreement drafted — the tenant was notified."
+            : "Offer agreement drafted — the buyer was notified.",
+      )
       router.push(`/contracts/${result.contract.id}`)
       router.refresh()
     } catch (error) {
@@ -73,7 +92,7 @@ export function ContractDraftPanel() {
     <PanelFrame
       action={
         <div className="flex gap-1 rounded-full border border-line/80 bg-surface p-1" role="tablist">
-          {(["mandate", "lease"] as const).map((item) => (
+          {(["mandate", "lease", "offer"] as const).map((item) => (
             <button
               aria-selected={tab === item}
               className={cn(
@@ -85,7 +104,7 @@ export function ContractDraftPanel() {
               role="tab"
               type="button"
             >
-              {item === "mandate" ? "Agency mandate" : "Lease agreement"}
+              {item === "mandate" ? "Agency mandate" : item === "lease" ? "Lease agreement" : "Offer agreement"}
             </button>
           ))}
         </div>
@@ -151,7 +170,7 @@ export function ContractDraftPanel() {
             </Btn>
           </div>
         </div>
-      ) : (
+      ) : tab === "lease" ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block sm:col-span-2">
             <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Active lease</span>
@@ -176,6 +195,33 @@ export function ContractDraftPanel() {
           {leases.length === 0 && (
             <p className="sm:col-span-2 rounded-2xl border border-dashed border-line bg-surface/40 px-3.5 py-3 text-[12px] text-muted">
               No active leases found. Create a lease under Finance → Leases &amp; rentals first.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block sm:col-span-2">
+            <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Accepted offer</span>
+            <select className={inputCls} onChange={(event) => setOfferId(event.target.value)} value={offerId}>
+              <option value="">Choose an accepted offer…</option>
+              {acceptedOffers.map((offer) => (
+                <option key={offer.id} value={offer.id}>
+                  {offer.propertyTitle} — {offer.userName} · ETB {Math.round(offer.amountEtb).toLocaleString("en-US")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11.5px] leading-5 text-muted">
+              The buyer signs the offer agreement. It records the accepted price and terms; the sale agreement, payment and Carta transfer follow the reservation process.
+            </p>
+            <Btn disabled={busy || !offerId} onClick={() => void submit()}>
+              {busy ? "Drafting…" : "Draft offer agreement"}
+            </Btn>
+          </div>
+          {acceptedOffers.length === 0 && (
+            <p className="sm:col-span-2 rounded-2xl border border-dashed border-line bg-surface/40 px-3.5 py-3 text-[12px] text-muted">
+              No accepted offers found. Accept an offer under Offers &amp; negotiation first.
             </p>
           )}
         </div>

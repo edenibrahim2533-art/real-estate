@@ -13,11 +13,13 @@ export const CONTRACT_KIND_LABELS: Record<Contract["kind"], { en: string; am: st
   sale: { en: "Sale agreement", am: "የሽያጭ ስምምነት" },
   lease: { en: "Lease agreement", am: "የኪራይ ስምምነት" },
   mandate: { en: "Agency mandate", am: "የኤጀንሲ ውክልና ስምምነት" },
+  offer: { en: "Offer agreement", am: "የግዢ አቅርቦት ስምምነት" },
 }
 
 function primaryDocumentLabel(kind: Contract["kind"]): { title: string; am: string } {
   if (kind === "lease") return { title: "Residential Lease Agreement", am: "የመኖሪያ ኪራይ ስምምነት" }
   if (kind === "mandate") return { title: "Agency Mandate Agreement", am: "የኤጀንሲ ውክልና ስምምነት" }
+  if (kind === "offer") return { title: "Property Offer Agreement", am: "የንብረት ግዢ አቅርቦት ስምምነት" }
   return { title: "Sale Agreement", am: "የሽያጭ ስምምነት" }
 }
 
@@ -37,6 +39,15 @@ function amountRows(contract: Contract): Array<{ label: string; am: string; valu
       { label: "Lease end", am: "የኪራይ መጨረሻ", value: meta.endDate ? day(meta.endDate) : day(contract.completionDate) },
       { label: "Notice period", am: "የማሳወቂያ ጊዜ", value: `${meta.noticeDays ?? 60} days` },
       { label: "Renewal option", am: "የማደስ አማራጭ", value: meta.renewalOption || "—" },
+    ]
+  }
+  if (contract.kind === "offer") {
+    const meta = (contract.meta ?? {}) as { financing?: string }
+    return [
+      { label: "Accepted offer amount", am: "የተቀበለ አቅርቦት መጠን", value: etb(contract.priceEtb) },
+      { label: "Amount due on signing", am: "በፊርማ ጊዜ የሚከፈል", value: etb(contract.amountDueEtb) },
+      { label: "Payment method", am: "የክፍያ ዘዴ", value: meta.financing || contract.paymentType },
+      { label: "Offer expires", am: "አቅርቦቱ የሚያበቃበት", value: day(contract.completionDate) },
     ]
   }
   if (contract.kind === "mandate") {
@@ -62,6 +73,14 @@ function termsFor(contract: Contract): Array<{ en: string; am: string }> {
       { en: "The landlord lets and the tenant takes the premises described above for the lease term.", am: "አከራዩ ከላይ የተገለጸውን ንብረት ለተጠቀሰው ጊዜ ለተከራዩ ያከራያል።" },
       { en: "Rent is payable monthly in advance; the security deposit is refundable at handover less any agreed deductions.", am: "የኪራይ ክፍያ በየወሩ በቅድሚያ ይከፈላል፤ የዋስትና ተቀማጭ በተስማሙት ቅናሽ ቀርቶ በርክክብ ጊዜ ይመለሳል።" },
       { en: "Either party may end the lease by giving the notice stated above in writing.", am: "ማንኛውም ወገን ከላይ በተጠቀሰው የማሳወቂያ ጊዜ በጽሑፍ ማሳወቅ ስምምነቱን ማቋረጥ ይችላል።" },
+      { en: "Disputes are handled under Ethiopian law through the platform dispute process.", am: "ክርክሮች በኢትዮጵያ ሕግ መሠረት በመድረኩ የክርክር ሂደት ይፈታሉ።" },
+    ]
+  }
+  if (contract.kind === "offer") {
+    return [
+      { en: "The seller accepts the buyer's offer for the property at the price and payment method stated above.", am: "ሻጩ በላይ በተጠቀሰው ዋጋና የክፍያ ዘዴ ገዢው ያቀረበውን አቅርቦት ይቀበላል።" },
+      { en: "This offer agreement records the agreed price and terms. The sale agreement, payment and Carta transfer follow the reservation process.", am: "ይህ የአቅርቦት ስምምነት የተስማሙበትን ዋጋና ሁኔታዎች ይመዘግባል። የሽያጭ ስምምነቱ፣ ክፍያውና የካርታ ሽግግሩ በቅድመ ክፍያ ሂደቱ ይከተላሉ።" },
+      { en: "The offer agreement is binding on both parties once signed electronically.", am: "የአቅርቦት ስምምነቱ በኤሌክትሮኒክ ፊርማ ከተፈረመ በኋላ በሁለቱም ወገኖች ላይ አስገዳጅ ነው።" },
       { en: "Disputes are handled under Ethiopian law through the platform dispute process.", am: "ክርክሮች በኢትዮጵያ ሕግ መሠረት በመድረኩ የክርክር ሂደት ይፈታሉ።" },
     ]
   }
@@ -146,7 +165,7 @@ function splitAmounts(contract: Contract): { owner: number; listingAgent: number
 export function documentPdfLines(contract: Contract, doc: ContractDocument["id"]): { title: string; lines: string[] } {
   const base = contractSummaryLines(contract)
   const primary = primaryDocumentLabel(contract.kind)
-  if (doc === "sale-agreement" || doc === "lease-agreement" || doc === "mandate-agreement") {
+  if (doc === "sale-agreement" || doc === "lease-agreement" || doc === "mandate-agreement" || doc === "offer-agreement") {
     return { title: `${contract.id} - ${primary.title}`, lines: base }
   }
   if (doc === "title-deed") {
@@ -197,7 +216,7 @@ ${row("EthioEstate platform", "የኢትዮኤስቴት መድረክ", `${contra
       : ""
 
   const terms =
-    doc === "terms" || doc === "sale-agreement" || doc === "lease-agreement" || doc === "mandate-agreement"
+    doc === "terms" || doc === "sale-agreement" || doc === "lease-agreement" || doc === "mandate-agreement" || doc === "offer-agreement"
       ? `<section><h2>Terms <small lang="am">ደንቦችና ሁኔታዎች</small></h2><ol class="terms">
 ${termsFor(contract).map((term) => `<li><p>${esc(term.en)}</p><p lang="am" class="am">${esc(term.am)}</p></li>`).join("\n")}
 </ol></section>`

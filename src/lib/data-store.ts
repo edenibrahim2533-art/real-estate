@@ -155,6 +155,8 @@ export interface User {
   isVerified: boolean
   kycStatus: "none" | "pending" | "verified" | "rejected"
   agency?: string
+  accountType?: "individual" | "company"
+  companyName?: string
   createdAt: string
 }
 
@@ -328,6 +330,8 @@ function toUserRecord(row: UserRow): UserRecord {
     isVerified: row.isVerified,
     kycStatus: row.kycStatus as User["kycStatus"],
     agency: row.agency ?? undefined,
+    accountType: (row.accountType as "individual" | "company" | undefined) ?? "individual",
+    companyName: row.companyName ?? undefined,
     createdAt: row.createdAt,
     passwordHash: row.passwordHash,
     mfaEnabled: row.mfaEnabled,
@@ -370,6 +374,8 @@ export async function createUser(input: {
   isVerified?: boolean
   kycStatus?: User["kycStatus"]
   agency?: string
+  accountType?: "individual" | "company"
+  companyName?: string | null
   password: string
   referredByCode?: string | null
 }): Promise<UserRecord> {
@@ -385,6 +391,8 @@ export async function createUser(input: {
       isVerified: input.isVerified ?? false,
       kycStatus: input.kycStatus ?? "none",
       agency: input.agency ?? null,
+      accountType: input.accountType ?? "individual",
+      companyName: input.companyName ?? null,
       referredByCode: input.referredByCode ?? null,
       createdAt: nowIso(),
       passwordHash,
@@ -394,7 +402,7 @@ export async function createUser(input: {
 }
 
 export type UserPatch = Partial<
-  Pick<UserRecord, "name" | "phone" | "role" | "isVerified" | "kycStatus" | "agency" | "mfaEnabled" | "mfaSecret" | "mfaRecoveryCodes">
+  Pick<UserRecord, "name" | "phone" | "role" | "isVerified" | "kycStatus" | "agency" | "companyName" | "mfaEnabled" | "mfaSecret" | "mfaRecoveryCodes">
 >
 
 export async function updateUser(id: string, patch: UserPatch): Promise<UserRecord | undefined> {
@@ -405,6 +413,7 @@ export async function updateUser(id: string, patch: UserPatch): Promise<UserReco
   if (patch.isVerified !== undefined) values.isVerified = patch.isVerified
   if (patch.kycStatus !== undefined) values.kycStatus = patch.kycStatus
   if (patch.agency !== undefined) values.agency = patch.agency ?? null
+  if (patch.companyName !== undefined) values.companyName = patch.companyName ?? null
   if (patch.mfaEnabled !== undefined) values.mfaEnabled = patch.mfaEnabled
   if (patch.mfaSecret !== undefined) values.mfaSecret = patch.mfaSecret ?? null
   if (patch.mfaRecoveryCodes !== undefined) values.mfaRecoveryCodes = patch.mfaRecoveryCodes ?? null

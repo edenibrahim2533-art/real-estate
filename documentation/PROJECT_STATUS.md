@@ -1,6 +1,6 @@
 # EthioEstate — Project Status
 
-**Last updated:** 26 December 2026
+**Last updated:** 29 December 2026
 **Proposal baseline:** *Real Estate Marketplace — Complete Software Development Proposal & System Requirements* (Website + Android + iOS, three phases)
 **Related documents:** `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `DATABASE_SCHEMA.md`, `RUN_PROJECT.md`, `DEPLOYMENT_GUIDE.md`, `SECURITY_REPORT.md`, `USER_MANUAL.md`, `HANDOVER_REPORT.md`, `TEST_REPORT.md`, `MOBILE_APPS.md`, `AGENTS.md`
 
@@ -103,7 +103,7 @@ shells that load the hosted web app.
 | --- | --- | --- |
 | Price-per-m² valuation and rental-yield analytics | **Implemented** | `src/lib/valuation.ts`, `/api/valuation`: price/m², comparable median, ±10% range, market position, gross/net yield, sub-city summary; wired `/tenant/market-intelligence`, `/owner/intelligence`. |
 | Post-lease tenant portal (incl. maintenance) | **Out of scope** | Removed at client instruction. |
-| Final testing, deployment, training and handover | **Implemented** | 103 Vitest tests across 14 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the portal, calls and Chapa checkout flows, updated `TEST_REPORT.md`. Store builds remain environment-dependent. |
+| Final testing, deployment, training and handover | **Implemented** | 103 Vitest tests across 14 files, 36-check general smoke suite + 30-check calls smoke (`scripts/smoke-calls.mjs`), CI workflow (typecheck + test + build), documentation pack, live browser verification of the portal, calls and Chapa checkout flows, updated `TEST_REPORT.md`. Training package in `documentation/TRAINING_GUIDE.md`; uptime probe `/api/health` + `.github/workflows/uptime.yml` + `documentation/SLA_MONITORING.md` (session delivery, client sign-off and monthly SLA reports require the client). Store builds remain environment-dependent. |
 
 ---
 
@@ -136,6 +136,91 @@ shells that load the hosted web app.
 ---
 
 ## 7. Change log
+
+### 29 December 2026 — agent inquiry panel and project tabs bilingual; external setup guide
+
+- **Agent inquiry panel localized.** `src/components/ee/property/agent-panel.tsx` now uses `useTranslation()`
+  for the card, status labels, action buttons, dialog titles, forms, validation messages, success panels
+  and the offer dialog. 113 `ap*` keys added. User-entered text (offers, notes, messages) is not changed.
+- **Project tabs and payment note localized.** `project-tabs.tsx` uses `pp*` keys; the overview
+  payment-plan panel moved to client component `project/payment-note.tsx`.
+- **Dictionaries now 806 keys each**; parity test passes.
+- **Validation:** `tsc --noEmit` clean, Vitest 14 files / 103 tests pass, `next build` exit 0.
+- **Browser check:** `/properties/luxury-villa-ayat` loaded in Chromium (English), agent panel rendered.
+  Found gap: the property page uses `property-shell.tsx`, which has no language switcher and still
+  renders English navigation labels. This is the next localization item.
+- **New doc:** `documentation/EXTERNAL_INTEGRATIONS.md` — step-by-step setup for Chapa, Telebirr,
+  CBE Birr, SantimPay, Resend email, Africa's Talking/Twilio SMS, Android/iOS builds and UAT,
+  with code-ready vs not-built status.
+
+### 29 December 2026 — bilingual agent, agency and developer profile pages
+
+- **Profile detail chrome localized (EN / አማ).** New client views
+  `src/components/ee/profiles/{agent-profile-view,agency-profile-view,developer-profile-view}.tsx`
+  render the `/agents/[id]`, `/agencies/[slug]` and `/developers/[slug]` content with
+  `useTranslation()`; the server pages keep data lookup, metadata and header/footer.
+- **66 new keys** (`pf*`) added to both dictionaries (688 / 688 keys; parity test passes).
+- **Content stays as stored:** agent/agency/developer names, taglines, reviews copy is localized,
+  while about text, listing titles and licence names remain data.
+- **Validation:** `tsc --noEmit` clean; Vitest 14 files / 103 tests pass; `/agents/u-agent`,
+  `/agencies/abyssinia-realty` and `/developers/ethiobuild-developments` returned 200 in English and
+  with `Cookie: ee_lang=am` returned 200 with Amharic chrome (ሁሉም ወኪሎች, ሁሉም ኤጀንሲዎች,
+  ሁሉም አልሚዎች, ደንበኞች ምን ይላሉ, ኤጀንሲ ነዎት?).
+
+### 29 December 2026 — bilingual property detail page
+
+- **Property detail chrome localized (EN / አማ).** `PropertyHeading`, `PropertyFacts`,
+  `PropertyAbout`, `PropertyVerification`, `SimilarProperties` (`src/components/ee/property/property-info.tsx`),
+  `PropertyLocationCard`, `FloorPlan` and the `PropertyViewer` tabs now use `useTranslation()`.
+- **56 new keys** (`pd*`) added to `src/locales/en.json` and `src/locales/am.json` (622 / 622 keys;
+  parity and placeholder tests pass).
+- **Content stays as stored:** listing titles, descriptions, feature/amenity labels and availability
+  text are user/fixture content and are not translated. The agent inquiry panel and the project /
+  agent / agency / developer profile detail pages remain English.
+- **Validation:** `tsc --noEmit` clean; Vitest 14 files / 103 tests pass; `/properties/luxury-villa-ayat`
+  returned 200 in English and with `Cookie: ee_lang=am` returned 200 with Amharic chrome
+  ("ስለ ይህ ንብረት", "የንብረት ባህሪያት", "ማረጋገጫና", "ወደ ውጤቶች ተመለስ").
+
+### 29 December 2026 — company owner accounts and offer agreement e-contracts
+
+- **Individual and company owner accounts.** `users.account_type` (`individual` | `company`) and
+  `users.company_name` (migration adds both columns, default `individual`). Registration (`POST
+  /api/auth/register`) accepts `accountType: "company"` for `owner` and `developer` roles with a
+  required company name (2–120 chars); other roles get 400. Register page shows an Individual /
+  Company selector for owners and developers and a company-name field. `PATCH /api/auth/me` can
+  update the company name for company accounts; the profile panel shows the account type and
+  company name.
+- **Offer agreement e-contracts (contract kind `offer`).** `createOfferAgreement()` drafts a
+  `REA-OFFER-…` contract from an **accepted** offer (`POST /api/contracts` `{kind:"offer", offerId}`).
+  Allowed for the buyer on the offer, the listing side (owner or active agent) or an admin;
+  idempotent per offer; completes on signature (no payment step). Bilingual document: EN/AM HTML
+  (`?doc=offer-agreement&format=html`) and English PDF (`?doc=offer-agreement`), plus offer
+  terms and amount rows. Dashboard/owner draft panel has a third **Offer agreement** tab that
+  lists accepted offers.
+- **Validation:** `tsc --noEmit` clean; Vitest 14 files / 103 tests pass; API checks against the
+  running app: company owner registered (fields returned), buyer+company and missing company name
+  rejected with 400, accepted offer drafted one offer contract (second call returned the same
+  contract), `offer-agreement` HTML returned 200 with EN/AM title and the PDF returned 200
+  (`%PDF-1.4`). Test rows were removed from the local database afterwards.
+
+### 29 December 2026 — uptime probe, training package and typecheck fix
+
+- **Health endpoint (`/api/health`).** Public, read-only liveness probe. Checks Postgres with a
+  3-second timeout; returns 200 `{status:"ok", database:{ok,latencyMs}, version, checkedAt,
+  uptimeSec}` or 503 `status:"degraded"`. No secrets or user data, `Cache-Control: no-store`.
+- **Uptime probe workflow (`.github/workflows/uptime.yml`).** Scheduled every 10 minutes (plus
+  manual dispatch); fails when `/api/health` does not answer 200. URL override:
+  repository variable `HEALTH_URL`.
+- **SLA monitoring guide (`documentation/SLA_MONITORING.md`).** How to read the endpoint, the
+  built-in probe, external monitor setup, monthly uptime reporting against ≥ 99.5%, and what the
+  probe does not cover.
+- **Training package (`documentation/TRAINING_GUIDE.md`).** Five role-based sessions (marketplace,
+  owner, agent/agency, admin/compliance, operations/handover) with demo accounts, hands-on steps,
+  per-session checklists, known limitations and a sign-off record.
+- **Typecheck fix:** `buildTextPdf()` now returns `Uint8Array<ArrayBuffer>` so
+  `new Response(pdf)` in `/api/contracts/[id]/document` typechecks with TypeScript 5.9.
+- **Validation:** `tsc --noEmit` clean; Vitest 14 files / 103 tests pass; `/api/health` returns
+  200 with `database.ok: true` against the local Postgres.
 
 ### 26 December 2026 — delivery channels, contract types, push, timed dispatch & live agent directory
 

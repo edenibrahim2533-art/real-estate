@@ -4,6 +4,7 @@ import { userFromRequest } from "@/lib/data-store"
 import {
   createAgencyMandate,
   createLeaseContract,
+  createOfferAgreement,
   listContractsFor,
   toContractView,
   type ContractResult,
@@ -20,12 +21,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireApiUser(request, ["owner", "agent", "developer", "admin"])
+  const auth = await requireApiUser(request, ["owner", "agent", "developer", "admin", "buyer"])
   if (auth.response) return auth.response
 
   const body = await request.json().catch(() => null)
   if (!body || typeof body.kind !== "string") {
-    return apiError("Choose a contract type: agency mandate or lease agreement.")
+    return apiError("Choose a contract type: agency mandate, lease agreement or offer agreement.")
   }
 
   let result: ContractResult
@@ -40,8 +41,10 @@ export async function POST(request: Request) {
     result = await createLeaseContract(auth.user, {
       leaseId: typeof body.leaseId === "string" ? body.leaseId : undefined,
     })
+  } else if (body.kind === "offer") {
+    result = await createOfferAgreement(auth.user, typeof body.offerId === "string" ? body.offerId : "")
   } else {
-    return apiError("Choose a contract type: agency mandate or lease agreement.")
+    return apiError("Choose a contract type: agency mandate, lease agreement or offer agreement.")
   }
 
   if (!result.ok || !result.contract) {

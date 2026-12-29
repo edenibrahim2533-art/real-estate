@@ -2,7 +2,7 @@ import { createHash, randomInt } from "node:crypto"
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
-import { createAudit, findUserById, notify, nextId, nowIso, type UserRecord } from "@/lib/data-store"
+import { createAudit, findUserById, getOffer, getPropertyByKey, notify, nextId, nowIso, type UserRecord } from "@/lib/data-store"
 import { defaultCommission, draftAmounts, maskPhone, type CommissionSplit } from "@/lib/contract-math"
 import { emailConfigured, maskEmail, sendEmail, sendSms, smsConfigured } from "@/lib/delivery"
 import { createCommissionSplit, settleCommissionSplit } from "@/lib/finance-store"
@@ -14,10 +14,10 @@ export const PAYMENT_METHODS = ["Telebirr", "CBE Birr", "Bank Transfer", "Card"]
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
 export type ContractStatus = "review" | "signature" | "payment" | "completed"
-export type ContractKind = "sale" | "lease" | "mandate"
+export type ContractKind = "sale" | "lease" | "mandate" | "offer"
 
 export interface ContractDocument {
-  id: "sale-agreement" | "lease-agreement" | "mandate-agreement" | "title-deed" | "terms"
+  id: "sale-agreement" | "lease-agreement" | "mandate-agreement" | "offer-agreement" | "title-deed" | "terms"
   name: string
   size: string
 }
@@ -92,10 +92,11 @@ const KIND_PRIMARY_DOCUMENT: Record<ContractKind, ContractDocument> = {
   sale: documents[0],
   lease: { id: "lease-agreement", name: "Residential Lease Agreement (Draft)", size: "PDF · 0.9 MB" },
   mandate: { id: "mandate-agreement", name: "Agency Mandate Agreement (Draft)", size: "PDF · 0.8 MB" },
+  offer: { id: "offer-agreement", name: "Property Offer Agreement (Draft)", size: "PDF · 0.7 MB" },
 }
 
 function normalizeKind(value: string | null | undefined): ContractKind {
-  return value === "lease" || value === "mandate" ? value : "sale"
+  return value === "lease" || value === "mandate" || value === "offer" ? value : "sale"
 }
 
 function documentsFor(kind: ContractKind): ContractDocument[] {
@@ -569,6 +570,126 @@ export async function createLeaseContract(actor: UserRecord, input: { leaseId?: 
   await recordEvent(row.id, actor.name, `Lease agreement drafted from lease ${lease.id}`)
   await notify(lease.tenantId, "Lease agreement ready to review", `${lease.propertyTitle} — review and sign lease agreement ${row.id}.`, "system")
   await createAudit(actor, "contract.lease_created", `${row.id} · ${lease.propertyTitle}`, { leaseId: lease.id })
+  return { ok: true, contract: await hydrate(row) }
+}
+
+/**
+ * Creates a property offer agreement from an accepted offer. The buyer named on the offer,
+ * the listing side (owner or assigned agent) or an admin may draft it. Repeating the call
+ * returns the same contract so retries never create duplicates. The offer agreement completes
+ * on signature (no payment step); the sale agreement follows the reservation flow.
+ */
+export async function createOfferAgreement(actor: UserRecord, offerId: string): Promise<ContractResult> {
+  if (!offerId) return fail(400, "Choose an accepted offer.")
+  const offer = await getOffer(offerId)
+  if (!offer) return fail(404, "Offer not found.")
+  if (offer.status !== "accepted") {
+    return fail(409, "Only an accepted offer can become an offer agreement.")
+  }
+
+  const existingForOffer = async (): Promise<Contract | undefined> => {
+    const [row] = await db
+      .select()
+      .from(tables.contracts)
+      .where(and(eq(tables.contracts.kind, "offer"), sql`${tables.contracts.meta}->>'offerId' = ${offerId}`))
+      .limit(1)
+    return row ? hydrate(row) : undefined
+  }
+
+  const existing = await existingForOffer()
+  if (existing) {
+    if (actor.role !== "admin" && actor.id !== existing.ownerId && actor.id !== existing.buyerId && actor.id !== existing.listingAgentId) {
+      return fail(403, "You cannot view this offer agreement.")
+    }
+    return { ok: true, contract: existing }
+  }
+
+  const property = await getPropertyByKey(offer.propertyId)
+  if (!property) return fail(409, "The property on this offer is no longer available.")
+  if (property.status === "rejected" || property.status === "archived") {
+    return fail(409, "The property on this offer is no longer listed.")
+  }
+
+  const [assignment] = await db
+    .select()
+    .from(tables.agentAssignments)
+    .where(and(eq(tables.agentAssignments.propertyId, property.id), eq(tables.agentAssignments.status, "active")))
+    .limit(1)
+  const listingAgentId = assignment?.agentUserId ?? null
+
+  if (
+    actor.role !== "admin" &&
+    actor.id !== offer.userId &&
+    actor.id !== property.ownerId &&
+    actor.id !== listingAgentId
+  ) {
+    return fail(403, "Only the buyer or the listing side can draft this offer agreement.")
+  }
+
+  const priceEtb = Number(offer.amountEtb)
+  if (!Number.isFinite(priceEtb) || priceEtb <= 0) {
+    return fail(409, "The offer amount is not valid, so an agreement cannot be drafted.")
+  }
+
+  const [buyer, owner] = await Promise.all([findUserById(offer.userId), findUserById(property.ownerId)])
+  if (!buyer) return fail(409, "The buyer account on this offer no longer exists.")
+  if (!owner) return fail(409, "The seller for this property is not recorded.")
+
+  const createdAt = nowIso()
+  const completionDate = new Date(Date.now() + CONTRACT_COMPLETION_DAYS * 86_400_000).toISOString()
+  const contractId = `REA-OFFER-${new Date().getFullYear()}-${randomInt(1000, 10000)}`
+
+  let row: ContractRow
+  try {
+    ;[row] = await db
+      .insert(tables.contracts)
+      .values({
+        id: contractId,
+        propertyId: property.id,
+        propertySlug: property.slug ?? "",
+        title: property.title,
+        location: [property.location?.city, property.location?.subcity].filter(Boolean).join(", "),
+        image: property.images?.[0] ?? "/images/apartment.png",
+        beds: property.bedrooms,
+        baths: property.bathrooms,
+        areaSqm: property.areaSqm,
+        seller: owner.name,
+        ownerId: property.ownerId,
+        listingAgentId,
+        buyerId: buyer.id,
+        buyerName: buyer.name,
+        buyerPhone: buyer.phone ?? "",
+        buyerEmail: buyer.email,
+        buyerIdType: "National ID",
+        buyerIdentityVerified: buyer.kycStatus === "verified",
+        priceEtb,
+        reservationEtb: 0,
+        amountDueEtb: priceEtb,
+        paymentType: "Offer agreement",
+        kind: "offer",
+        meta: {
+          offerId: offer.id,
+          financing: offer.financing,
+          offerMessage: offer.message,
+        },
+        contractDate: createdAt,
+        completionDate,
+        commission: defaultCommission(Boolean(listingAgentId)),
+        status: "review",
+        createdAt,
+        updatedAt: createdAt,
+      })
+      .returning()
+  } catch (error) {
+    const raced = await existingForOffer()
+    if (raced) return { ok: true, contract: raced }
+    throw error
+  }
+
+  await recordEvent(row.id, actor.name, `Offer agreement drafted from accepted offer ${offer.id}`)
+  await notify(buyer.id, "Offer agreement ready to review", `${property.title} — review and sign offer agreement ${row.id}.`, "offer")
+  await notify(owner.id, "Offer agreement drafted", `${property.title} — offer agreement ${row.id} was drafted for buyer ${buyer.name}.`, "offer")
+  await createAudit(actor, "contract.offer_created", `${row.id} · ${property.title}`, { offerId: offer.id })
   return { ok: true, contract: await hydrate(row) }
 }
 

@@ -10,6 +10,7 @@ import type {
   PropertyVideo,
 } from "@/lib/property-details"
 import { cn } from "@/lib/utils"
+import { useTranslation } from "@/i18n-context"
 import { DollhouseViewer } from "./dollhouse-viewer"
 import { PanoramaViewer } from "./panorama-viewer"
 import { PhotoGallery } from "./photo-gallery"
@@ -80,6 +81,7 @@ export function PropertyViewer({
     [model, panoramas.length, photos.length, video]
   )
 
+  const { t } = useTranslation()
   const [mode, setMode] = useState<ViewerMode>("home")
   const tabRefs = useRef<Partial<Record<ViewerMode, HTMLButtonElement | null>>>({})
 
@@ -159,7 +161,15 @@ export function PropertyViewer({
                 type="button"
               >
                 <Icon aria-hidden="true" className="h-[17px] w-[17px]" strokeWidth={active ? 2.3 : 1.9} />
-                {tab.label}
+                {tab.id === "home"
+                  ? t("pdTabHome")
+                  : tab.id === "3d"
+                    ? t("pdTab3d")
+                    : tab.id === "360"
+                      ? t("pdTab360")
+                      : tab.id === "video"
+                        ? t("pdTabVideo")
+                        : t("pdTabMap")}
               </button>
             )
           })}

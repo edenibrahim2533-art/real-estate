@@ -2,24 +2,26 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslation } from "@/i18n-context"
 import { cn } from "@/lib/utils"
 
 const tabs = [
-  { id: "", label: "Overview" },
-  { id: "units", label: "Units & Inventory" },
-  { id: "floor-plans", label: "Floor Plans" },
-  { id: "progress", label: "Construction Progress" },
-  { id: "developer", label: "Developer" },
-  { id: "location", label: "Location" },
+  { id: "", labelKey: "ppOverview" },
+  { id: "units", labelKey: "ppUnitsInventory" },
+  { id: "floor-plans", labelKey: "ppFloorPlans" },
+  { id: "progress", labelKey: "ppConstructionProgress" },
+  { id: "developer", labelKey: "ppDeveloper" },
+  { id: "location", labelKey: "ppLocation" },
 ]
 
 export function ProjectTabs({ slug }: { slug: string }) {
+  const { t } = useTranslation()
   const pathname = usePathname()
   const base = `/projects/${slug}`
 
   return (
     <div className="sticky top-[68px] z-30 border-b border-line bg-card/95 backdrop-blur">
-      <nav aria-label="Project sections" className="no-scrollbar mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
+      <nav aria-label={t("ppProjectSections")} className="no-scrollbar mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
         {tabs.map((tab) => {
           const href = tab.id ? `${base}/${tab.id}` : base
           const active = tab.id
@@ -35,7 +37,7 @@ export function ProjectTabs({ slug }: { slug: string }) {
               href={href}
               key={tab.id || "overview"}
             >
-              {tab.label}
+              {t(tab.labelKey)}
             </Link>
           )
         })}

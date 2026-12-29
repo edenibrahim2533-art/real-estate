@@ -1,5 +1,8 @@
+"use client"
+
 import Link from "next/link"
 import type { ReactNode } from "react"
+import { useTranslation } from "@/i18n-context"
 import {
   ArrowLeft,
   ArrowRight,
@@ -74,6 +77,7 @@ function featureIcon(key: AmenityKey): LucideIcon {
 }
 
 export function PropertyHeading({ listing, detail }: { listing: Listing; detail: PropertyDetail }) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
@@ -81,7 +85,7 @@ export function PropertyHeading({ listing, detail }: { listing: Listing; detail:
           className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-muted transition hover:text-primary"
           href="/search"
         >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to Results
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" /> {t("pdBackToResults")}
         </Link>
         <h1 className="mt-2 max-w-3xl text-balance font-display text-[26px] font-extrabold leading-tight text-foreground sm:text-[30px]">
           {listing.title}
@@ -94,19 +98,19 @@ export function PropertyHeading({ listing, detail }: { listing: Listing; detail:
       <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-foreground">
           <Star aria-hidden="true" className="h-4 w-4 fill-gold text-gold" /> {detail.rating.toFixed(1)}
-          <span className="font-normal text-muted">({detail.reviewCount} reviews)</span>
+          <span className="font-normal text-muted">{t("pdReviews", { count: detail.reviewCount })}</span>
         </span>
         {listing.verified && (
           <span className="inline-flex items-center gap-1.5 rounded-xl bg-brandsoft px-3 py-2 text-[12.5px] font-bold text-primary">
-            <BadgeCheck aria-hidden="true" className="h-[18px] w-[18px] text-ok" /> Verified Property
+            <BadgeCheck aria-hidden="true" className="h-[18px] w-[18px] text-ok" /> {t("pdVerifiedProperty")}
           </span>
         )}
         <div className="rounded-xl bg-brandsoft px-4 py-2 text-right">
           <p className="font-display text-[21px] font-extrabold leading-none tracking-tight text-deep sm:text-[23px]">
             {etb(listing.price)}
-            {listing.purpose === "rent" && <span className="ml-1 text-[12px] font-bold text-deep/70">/mo</span>}
+            {listing.purpose === "rent" && <span className="ml-1 text-[12px] font-bold text-deep/70">{t("pdPerMonth")}</span>}
           </p>
-          <p className="mt-1 text-[11.5px] font-semibold text-ok">{listing.purpose === "rent" ? "For Rent" : "For Sale"}</p>
+          <p className="mt-1 text-[11.5px] font-semibold text-ok">{listing.purpose === "rent" ? t("pdForRent") : t("pdForSale")}</p>
         </div>
       </div>
     </div>
@@ -131,30 +135,31 @@ export function PropertyFacts({
   detail: PropertyDetail
   address?: EthiopianAddressLocation
 }) {
+  const { t } = useTranslation()
   const rows: Array<{ label: string; value: ReactNode }> = [
-    { label: "Property Type", value: listing.type },
-    ...(address?.region ? [{ label: "Region", value: address.region }] : []),
-    ...(address?.zone ? [{ label: "Zone", value: address.zone }] : []),
-    ...(address?.woreda ? [{ label: "Woreda", value: address.woreda }] : []),
-    ...(address?.kebele ? [{ label: "Kebele", value: address.kebele }] : []),
-    ...(address?.houseNumber ? [{ label: "House No.", value: address.houseNumber }] : []),
-    ...(address?.address ? [{ label: "Street / landmark", value: address.address }] : []),
-    { label: "Size", value: `${listing.area} m²` },
-    ...(detail.floor && detail.floor !== "—" ? [{ label: "Floor", value: detail.floor }] : []),
-    { label: "Condition", value: detail.condition },
-    ...(detail.yearBuilt ? [{ label: "Year Built", value: String(detail.yearBuilt) }] : []),
-    ...(detail.livingRooms > 0 ? [{ label: "Living Rooms", value: String(detail.livingRooms) }] : []),
+    { label: t("propertyType"), value: listing.type },
+    ...(address?.region ? [{ label: t("pdRegion"), value: address.region }] : []),
+    ...(address?.zone ? [{ label: t("pdZone"), value: address.zone }] : []),
+    ...(address?.woreda ? [{ label: t("pdWoreda"), value: address.woreda }] : []),
+    ...(address?.kebele ? [{ label: t("pdKebele"), value: address.kebele }] : []),
+    ...(address?.houseNumber ? [{ label: t("pdHouseNo"), value: address.houseNumber }] : []),
+    ...(address?.address ? [{ label: t("pdStreetLandmark"), value: address.address }] : []),
+    { label: t("pdSize"), value: `${listing.area} m²` },
+    ...(detail.floor && detail.floor !== "—" ? [{ label: t("pdFloor"), value: detail.floor }] : []),
+    { label: t("pdCondition"), value: detail.condition },
+    ...(detail.yearBuilt ? [{ label: t("pdYearBuilt"), value: String(detail.yearBuilt) }] : []),
+    ...(detail.livingRooms > 0 ? [{ label: t("pdLivingRooms"), value: String(detail.livingRooms) }] : []),
     {
-      label: "Carta Status",
+      label: t("pdCartaStatus"),
       value: detail.cartaVerified ? (
         <span className="inline-flex items-center gap-1 text-ok">
-          Verified <BadgeCheck aria-hidden="true" className="h-4 w-4" />
+          {t("pdVerified")} <BadgeCheck aria-hidden="true" className="h-4 w-4" />
         </span>
       ) : (
-        <span className="text-golddeep">Pending</span>
+        <span className="text-golddeep">{t("pdPending")}</span>
       ),
     },
-    { label: "Availability", value: detail.availability },
+    { label: t("pdAvailability"), value: detail.availability },
   ]
 
   return (
@@ -164,7 +169,7 @@ export function PropertyFacts({
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-brandsoft text-primary">
             <House aria-hidden="true" className="h-4 w-4" />
           </span>
-          Property Features
+          {t("pdPropertyFeatures")}
         </h2>
         {detail.features.length > 0 ? (
           <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3.5 sm:grid-cols-3 2xl:grid-cols-4">
@@ -181,7 +186,7 @@ export function PropertyFacts({
             })}
           </ul>
         ) : (
-          <p className="mt-3 text-[12.5px] text-muted">Feature details are being confirmed with the lister.</p>
+          <p className="mt-3 text-[12.5px] text-muted">{t("pdFeaturesPending")}</p>
         )}
       </Card>
 
@@ -190,7 +195,7 @@ export function PropertyFacts({
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-brandsoft text-primary">
             <FileText aria-hidden="true" className="h-4 w-4" />
           </span>
-          Property Details
+          {t("pdPropertyDetails")}
         </h2>
         <dl className="mt-4 space-y-2.5 text-[12.5px]">
           {rows.map((row) => (
@@ -203,17 +208,18 @@ export function PropertyFacts({
 }
 
 export function PropertyAbout({ detail }: { detail: PropertyDetail }) {
+  const { t } = useTranslation()
   return (
     <section aria-labelledby="about-title" className="scroll-mt-24" id="overview">
       <Card className="p-4 sm:p-5">
         <h2 className="font-display text-[16px] font-extrabold text-foreground" id="about-title">
-          About this property
+          {t("pdAboutTitle")}
         </h2>
         <p className="mt-2.5 max-w-4xl text-[13.5px] leading-7 text-foreground/80">{detail.description}</p>
 
         {detail.amenities.length > 0 && (
           <>
-            <h3 className="mt-5 font-display text-[14.5px] font-extrabold text-foreground">Amenities &amp; services</h3>
+            <h3 className="mt-5 font-display text-[14.5px] font-extrabold text-foreground">{t("pdAmenitiesServices")}</h3>
             <ul className="mt-3 flex flex-wrap gap-2">
               {detail.amenities.map((amenity) => {
                 const Icon = featureIcon(amenity.key)
@@ -235,26 +241,31 @@ export function PropertyAbout({ detail }: { detail: PropertyDetail }) {
 }
 
 export function PropertyVerification({ listing, detail }: { listing: Listing; detail: PropertyDetail }) {
+  const { t } = useTranslation()
   const verified = detail.cartaVerified && listing.verified
   const checks = [
     {
-      title: "Title deed (Carta)",
-      body: detail.cartaVerified ? `Verified on record${detail.cartaId ? ` · ${detail.cartaId}` : ""}` : "Carta verification pending",
+      title: t("pdTitleDeed"),
+      body: detail.cartaVerified
+        ? detail.cartaId
+          ? t("pdVerifiedOnRecordId", { id: detail.cartaId })
+          : t("pdVerifiedOnRecord")
+        : t("pdCartaPending"),
       ok: detail.cartaVerified,
     },
     {
-      title: "Owner identity (KYC)",
-      body: listing.verified ? "National ID matched to the owner record" : "Identity verification pending",
+      title: t("pdOwnerIdentity"),
+      body: listing.verified ? t("pdOwnerMatched") : t("pdIdentityPending"),
       ok: listing.verified,
     },
     {
-      title: "Ownership check",
-      body: listing.verified ? "No disputes or duplicate listings found" : "Ownership check in progress",
+      title: t("pdOwnershipCheck"),
+      body: listing.verified ? t("pdOwnershipOk") : t("pdOwnershipPending"),
       ok: listing.verified,
     },
     {
-      title: "Listing freshness",
-      body: `Last verified ${detail.lastVerifiedAt}`,
+      title: t("pdFreshness"),
+      body: t("pdLastVerifiedOn", { date: detail.lastVerifiedAt }),
       ok: true,
     },
   ]
@@ -267,9 +278,9 @@ export function PropertyVerification({ listing, detail }: { listing: Listing; de
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-brandsoft text-primary">
               <ShieldCheck aria-hidden="true" className="h-4 w-4" />
             </span>
-            Verification &amp; Compliance
+            {t("pdVerificationCompliance")}
           </h2>
-          <Pill tone={verified ? "green" : "gold"}>{verified ? "Fully verified" : "Verification in progress"}</Pill>
+          <Pill tone={verified ? "green" : "gold"}>{verified ? t("pdFullyVerified") : t("pdVerificationInProgress")}</Pill>
         </div>
 
         <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
@@ -293,16 +304,16 @@ export function PropertyVerification({ listing, detail }: { listing: Listing; de
 
         <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-muted">
           <div className="flex items-center gap-1.5">
-            <dt>Availability:</dt>
+            <dt>{t("pdAvailability")}:</dt>
             <dd className="font-semibold text-foreground">{detail.availability}</dd>
           </div>
           <div className="flex items-center gap-1.5">
-            <dt>Last verified:</dt>
+            <dt>{t("pdLastVerified")}</dt>
             <dd className="font-semibold text-foreground">{detail.lastVerifiedAt}</dd>
           </div>
           {detail.cartaId && (
             <div className="flex items-center gap-1.5">
-              <dt>Carta ID:</dt>
+              <dt>{t("pdCartaId")}</dt>
               <dd className="font-semibold text-foreground">{detail.cartaId}</dd>
             </div>
           )}
@@ -313,21 +324,22 @@ export function PropertyVerification({ listing, detail }: { listing: Listing; de
 }
 
 export function SimilarProperties({ listings: items }: { listings: Listing[] }) {
+  const { t } = useTranslation()
   if (items.length === 0) return null
   return (
     <section aria-labelledby="similar-title" className="mt-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-golddeep">Keep exploring</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-golddeep">{t("pdKeepExploring")}</p>
           <h2 className="mt-1 font-display text-[22px] font-extrabold text-foreground" id="similar-title">
-            Similar properties
+            {t("pdSimilarProperties")}
           </h2>
         </div>
         <Link
           className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-[12.5px] font-bold text-primary transition hover:border-primary/50"
           href="/search"
         >
-          View all properties <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          {t("pdViewAllProperties")} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
         </Link>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

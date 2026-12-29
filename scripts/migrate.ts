@@ -23,6 +23,9 @@ for (const file of [".env.development.local", ".env.local", ".env"]) {
  * same script can initialise a fresh Neon database or upgrade an existing one.
  */
 const statements: string[] = [
+  /* --------------------------- Owner account types ------------------------------ */
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS account_type text NOT NULL DEFAULT 'individual'`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS company_name text`,
   /* ----------------------------- Phase 1 extensions ----------------------------- */
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled boolean NOT NULL DEFAULT false`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_secret text`,

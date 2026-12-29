@@ -1,0 +1,23 @@
+name: Uptime probe
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check /api/health
+        env:
+          HEALTH_URL: ${{ vars.HEALTH_URL || 'https://ethioestate.vercel.app/api/health' }}
+        run: |
+          code=$(curl -sS -o health.json -w "%{http_code}" --max-time 20 "$HEALTH_URL") || code=000
+          echo "HTTP $code"
+          cat health.json || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "Health check failed (HTTP $code)"
+            exit 1
+          fi

@@ -38,6 +38,7 @@ const STEPS_BY_KIND: Record<ContractKind, string[]> = {
   sale: ["Review Contract", "Sign Contract", "Make Payment", "Completed"],
   lease: ["Review Lease", "Sign Lease", "Completed"],
   mandate: ["Review Mandate", "Sign Mandate", "Completed"],
+  offer: ["Review Offer", "Sign Offer", "Completed"],
 }
 
 const KIND_META: Record<
@@ -61,6 +62,12 @@ const KIND_META: Record<
     party: { seller: "Owner", buyer: "Agent" },
     review: "I have reviewed the agency mandate and its terms.",
     completedTitle: "Agency Mandate Signed Successfully",
+  },
+  offer: {
+    label: "Offer Agreement",
+    party: { seller: "Seller", buyer: "Buyer" },
+    review: "I have reviewed the offer agreement and its terms.",
+    completedTitle: "Offer Agreement Signed Successfully",
   },
 }
 

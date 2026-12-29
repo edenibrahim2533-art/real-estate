@@ -11,6 +11,7 @@ const KIND_LABEL: Record<ContractKind, { label: string; seller: string; buyer: s
   sale: { label: "Sale", seller: "Seller", buyer: "Buyer" },
   lease: { label: "Lease", seller: "Landlord", buyer: "Tenant" },
   mandate: { label: "Mandate", seller: "Owner", buyer: "Agent" },
+  offer: { label: "Offer", seller: "Seller", buyer: "Buyer" },
 }
 
 export const CONTRACT_STATUS_META: Record<

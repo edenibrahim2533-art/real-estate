@@ -417,3 +417,140 @@ The **backend and business logic are effectively complete across all three phase
 depend on an external provider or a human sign-off (role portals, off-plan pages, progress
 timelines, instalment calculator, lead attribution/fallback, freshness windows, Ethiopian
 address fields) are now closed.
+
+---
+
+## 15. Uptime & training pass — re-score (29 December 2026)
+
+**What changed in code**
+
+- `GET /api/health` — public read-only liveness probe (app + Postgres, 3 s timeout, 200/503,
+  no secrets). `.github/workflows/uptime.yml` probes it every 10 minutes, plus manual dispatch.
+- `documentation/SLA_MONITORING.md` — endpoint contract, built-in probe, external monitor setup,
+  monthly uptime reporting against ≥ 99.5%, coverage limits.
+- `documentation/TRAINING_GUIDE.md` — five role-based training sessions with demo accounts,
+  hands-on tasks, checklists, limitations and a sign-off table.
+- Typecheck fix in `src/lib/contract-pdf.ts` (`Uint8Array<ArrayBuffer>` return type) so the
+  document route passes `tsc --noEmit` on TypeScript 5.9.
+
+**Re-statused line items**
+
+| # | Item | Was | Now | Evidence |
+| --- | --- | --- | --- | --- |
+| C32 | Measurable SLAs (≥ 99.5% uptime) | ❌ | 🟡 | Health endpoint, scheduled 10-minute probe workflow and reporting guide exist; the monitor must run on the production URL and the client must accept the SLA and receive monthly reports. |
+| D22 | Handover — training | ❌ | 🟡 | Training materials and sign-off record produced (`TRAINING_GUIDE.md`); delivery to client staff and signature pending. |
+| G6 | Training | ❌ | 🟡 | Same as D22. |
+| D21 | Handover — testing | ✅ | ✅ | 14 files / 103 tests pass; typecheck clean. |
+
+**Still open after this pass (all external or human):** Android/iOS signed builds and store
+listings; payment merchant credentials (Chapa key; Telebirr/CBE Birr/SantimPay initiation);
+email/SMS provider keys; custom TURN relay if needed; bilingual long-form detail-page copy;
+backup restore drill record; client training delivery; staging/UAT acceptance and sign-off;
+commercial agreement on expanded-scope pricing and the maintenance-portal scope conflict.
+
+---
+
+## 16. Company owner accounts & offer agreement pass — re-score (29 December 2026)
+
+**What changed in code**
+
+- Company owner accounts: `users.account_type` + `users.company_name` (idempotent `db:migrate`),
+  company option for owner/developer registration, validation in `POST /api/auth/register`,
+  company-name edit in `PATCH /api/auth/me`, account-type pill and company field in
+  `AccountProfilePanel`, Individual/Company selector in the register flow.
+- Offer agreement e-contracts: contract kind `offer` (`createOfferAgreement`), drafted from an
+  accepted offer via `POST /api/contracts {kind:"offer", offerId}`, idempotent, completes on
+  signature; bilingual EN/AM HTML + English PDF document (`offer-agreement`); offer terms and
+  amount rows; `Offer agreement` tab in `ContractDraftPanel`; contract flow and list labels.
+- Maintenance portal intentionally not built in this pass (client instruction on 29 Dec 2026:
+  skip maintenance). It stays listed as a scope item to confirm with the client.
+
+**Re-statused line items**
+
+| # | Item | Was | Now | Evidence |
+| --- | --- | --- | --- | --- |
+| 2.3 | Individual and company owner accounts | 🟡 | ✅ | `account_type` / `company_name`, register UI + API validation, profile panel edit; API tested. |
+| F32 / 3.4 | E-contracts: agency mandates, offer agreements, lease agreements, bilingual documents | 🟡 | ✅ (OTP delivery still ⛔ in production) | Sale + lease + mandate + offer kinds; `offer-agreement` EN/AM HTML and PDF returned 200 in the running app. |
+| D22 / G6 | Training | ❌ | 🟡 | Materials produced (`TRAINING_GUIDE.md`); delivery to staff pending. |
+| C32 | SLA ≥ 99.5% | ❌ | 🟡 | `/api/health` + `.github/workflows/uptime.yml` + `SLA_MONITORING.md`; probe must run on production URL and be reported monthly. |
+| 4.3 | Tenant maintenance portal | ⚪ | ⚪ (client said skip maintenance on 29 Dec 2026) | Not built; confirm scope in writing. |
+
+**Still open after this pass:** mobile store builds/signing (external); live checkout for Telebirr,
+CBE Birr and SantimPay (merchant credentials; Chapa key needed too); email/SMS provider keys
+(OTP delivery in production); custom TURN relay; bilingual long-form property/project/profile
+detail copy; tenant maintenance portal (skipped on client instruction); backup restore drill;
+training delivery; staging/UAT acceptance, monthly SLA reporting and commercial sign-off.
+
+---
+
+## 17. Bilingual property detail pass — re-score (29 December 2026)
+
+**What changed in code**
+
+- Property detail page chrome localized in EN / አማ: heading, facts/address rows, about,
+  verification checklist, similar properties, location card, floor plan and viewer tabs now use
+  `useTranslation()`; 56 `pd*` keys added to both dictionaries (622 / 622, parity test passes).
+- Listing titles, descriptions, feature/amenity labels and availability values are stored content
+  and stay as entered.
+
+**Re-statused line items**
+
+| # | Item | Was | Now | Evidence |
+| --- | --- | --- | --- | --- |
+| C12 / E2 | Full Amharic/English bilingual UX | 🟡 | 🟡 (improved) | Property detail chrome localized; `/properties/[id]` renders Amharic with `ee_lang=am`. Agent inquiry panel and project/agent/agency/developer profile detail pages still English. |
+| D21 | Testing | ✅ | ✅ | 14 files / 103 tests pass; typecheck clean. |
+
+**Still open after this pass:** the same external/human items as §16, plus Amharic copy for the
+agent inquiry panel and the project/agent/agency/developer profile detail pages.
+
+---
+
+## 18. Bilingual profile pages pass — re-score (29 December 2026)
+
+**What changed in code**
+
+- `/agents/[id]`, `/agencies/[slug]` and `/developers/[slug]` now render through client view
+  components (`src/components/ee/profiles/*`) that use `useTranslation()`; 66 `pf*` keys added to
+  both dictionaries (688 / 688).
+- Server pages keep data lookup, `generateMetadata` and header/footer.
+
+**Re-statused line items**
+
+| # | Item | Was | Now | Evidence |
+| --- | --- | --- | --- | --- |
+| C12 / E2 | Full Amharic/English bilingual UX | 🟡 (improved) | 🟡 (improved) | Property detail and agent/agency/developer profile detail chrome localized; all three profile URLs returned 200 in EN and AM with Amharic chrome. Still English: agent inquiry panel on the property page and the `/projects/*` sub-page inner copy. |
+| D21 | Testing | ✅ | ✅ | 14 files / 103 tests pass; typecheck clean. |
+
+**Still open after this pass:** external accounts and sign-off items (payment keys, email/SMS keys,
+mobile store builds, TURN, restore drill, training delivery, UAT), plus Amharic copy for the agent
+inquiry panel and project sub-pages.
+
+---
+
+## 19. Agent panel + project tabs localization and external setup guide (29 December 2026)
+
+**What changed in code**
+
+- Agent inquiry panel (`agent-panel.tsx`) is bilingual: card, status, CTAs, dialogs, forms, validation,
+  success panels, offer dialog (113 `ap*` keys).
+- Project tabs and the overview payment-plan panel are bilingual (`pp*` keys, `payment-note.tsx`).
+- Dictionaries: 806 keys each. New `documentation/EXTERNAL_INTEGRATIONS.md` with exact setup steps
+  for Chapa, Telebirr, CBE Birr, SantimPay, email, SMS, Android, iOS and UAT.
+- Checks: tsc clean, Vitest 14/103 pass, `next build` exit 0. Browser check in Chromium loaded the
+  English property page; the property page header (`property-shell.tsx`) has no language switcher and
+  is still English — this is a gap found by the browser review.
+
+**Re-statused line items**
+
+| # | Item | Was | Now | Evidence |
+| --- | --- | --- | --- | --- |
+| C12 / E2 | Bilingual UX | 🟡 | 🟡 (improved) | Agent panel, project tabs and payment note localized. Still English: `property-shell.tsx` header, most inner copy of `/projects/*` sub-pages, older prototype components, some global strings outside the `ee` views. |
+| C8 | Payment providers | 🟡 | 🟡 | Setup steps documented; only Chapa is code-complete. |
+| D21 | Testing | ✅ | ✅ | 103 tests pass; production build passes. |
+
+**Completion estimate (verified code + tests, excludes blocked externals)**
+
+- Phase 1: ~90% (profile and detail pages bilingual; property-shell header and residual strings remain).
+- Phase 2: ~87%.
+- Phase 3: ~80%.
+- Overall: ~88%. Not 100%: external payment/email/SMS credentials, mobile builds and UAT remain.

@@ -40,6 +40,8 @@ const fieldClass =
 const registerSchema = z
   .object({
     role: z.string().refine((value) => roleKeys.includes(value), "Choose the account type you want to create."),
+    accountType: z.enum(["individual", "company"]).default("individual"),
+    companyName: z.string().trim().max(120).optional(),
     fullName: z
       .string()
       .trim()
@@ -84,6 +86,8 @@ export function RegisterFlow() {
     resolver: zodResolver(registerSchema),
     defaultValues: {
       role: "",
+      accountType: "individual",
+      companyName: "",
       fullName: "",
       email: "",
       phone: "",
@@ -95,6 +99,9 @@ export function RegisterFlow() {
   })
 
   const role = watch("role")
+  const accountType = watch("accountType")
+  const isOwnerLike = role === "owner" || role === "developer"
+  const isCompany = isOwnerLike && accountType === "company"
   const phone = watch("phone")
   const selectedRole = roles.find((item) => item.key === role)
   const step = mfaDone ? 4 : registered ? 3 : role ? 2 : 1
@@ -113,6 +120,11 @@ export function RegisterFlow() {
     }
     const [firstName, ...rest] = values.fullName.trim().split(/\s+/)
     const referralCode = new URLSearchParams(window.location.search).get("ref") ?? undefined
+    const companyName = (values.companyName ?? "").trim()
+    if (isCompany && companyName.length < 2) {
+      setServerError("Enter your company name (2–120 characters).")
+      return
+    }
     const result = await register({
       firstName,
       lastName: rest.join(" "),
@@ -120,6 +132,8 @@ export function RegisterFlow() {
       phone: values.phone.trim() || undefined,
       password: values.password,
       role: apiRole,
+      accountType: isCompany ? "company" : "individual",
+      companyName: isCompany ? companyName : undefined,
       referralCode: referralCode?.trim().toUpperCase() || undefined,
     })
     if (!result.ok) {
@@ -261,6 +275,52 @@ export function RegisterFlow() {
             </div>
             {errors.role && <p className="mt-2 text-[12px] font-medium text-danger">{errors.role.message}</p>}
           </fieldset>
+
+          {isOwnerLike && (
+            <div className="mt-5 rounded-2xl border border-line bg-surface/50 p-4">
+              <p className="text-[12px] font-semibold text-foreground">Owner account type</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {(
+                  [
+                    { key: "individual", label: "Individual owner" },
+                    { key: "company", label: "Company owner" },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    aria-pressed={accountType === option.key}
+                    className={cn(
+                      "h-9 rounded-full border px-4 text-[12.5px] font-semibold transition",
+                      accountType === option.key
+                        ? "border-primary bg-primary text-cream"
+                        : "border-line bg-card text-foreground hover:border-primary/40",
+                    )}
+                    key={option.key}
+                    onClick={() => setValue("accountType", option.key, { shouldValidate: true })}
+                    type="button"
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              {isCompany && (
+                <div className="mt-3">
+                  <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="register-company">
+                    Company name <span className="text-danger">*</span>
+                  </label>
+                  <input
+                    {...field("companyName")}
+                    aria-invalid={errors.companyName ? true : undefined}
+                    className={fieldClass}
+                    id="register-company"
+                    placeholder="Abay Real Estate PLC"
+                  />
+                  {errors.companyName && (
+                    <p className="mt-1.5 text-[12px] font-medium text-danger">{errors.companyName.message}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>

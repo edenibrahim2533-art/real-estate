@@ -21,19 +21,20 @@ import {
 import { Card, inputClass } from "@/components/ee/ui"
 import { useMarketplace } from "@/context/marketplace-context"
 import { apiSend } from "@/lib/api"
+import { useTranslation } from "@/i18n-context"
 import { etb } from "@/lib/ee-data"
 import type { AgentProfile } from "@/lib/property-details"
 import { cn } from "@/lib/utils"
 
 type DialogMode = "call" | "chat" | "viewing" | "virtual" | "inquiry" | "offer"
 
-const DIALOG_TITLES: Record<DialogMode, string> = {
-  call: "Masked call",
-  chat: "Secure chat",
-  viewing: "Book a viewing",
-  virtual: "Request a live video tour",
-  inquiry: "Submit an inquiry",
-  offer: "Make an offer",
+const DIALOG_TITLE_KEYS: Record<DialogMode, string> = {
+  call: "apDialogCall",
+  chat: "apDialogChat",
+  viewing: "apDialogViewing",
+  virtual: "apDialogVirtual",
+  inquiry: "apDialogInquiry",
+  offer: "apDialogOffer",
 }
 
 const TIME_SLOTS = [
@@ -46,9 +47,9 @@ const TIME_SLOTS = [
 ]
 
 const FINANCING_OPTIONS = [
-  { value: "cash", label: "Cash" },
-  { value: "mortgage", label: "Bank mortgage" },
-  { value: "installment", label: "Developer installment plan" },
+  { value: "cash", labelKey: "apFinancingCash" },
+  { value: "mortgage", labelKey: "apFinancingMortgage" },
+  { value: "installment", labelKey: "apFinancingInstallment" },
 ] as const
 
 interface AgentPanelProps {
@@ -61,6 +62,7 @@ interface AgentPanelProps {
 }
 
 export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, sharePath }: AgentPanelProps) {
+  const { t } = useTranslation()
   const { isFavorite, toggleFavorite } = useMarketplace()
   const [activeAgentId, setActiveAgentId] = useState(agents[0]?.id ?? "")
   const [dialog, setDialog] = useState<DialogMode | null>(null)
@@ -115,7 +117,7 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
       <Card className="p-4 sm:p-5">
         {agents.length > 1 && (
           <div
-            aria-label="Listing agents"
+            aria-label={t("apListingAgents")}
             className="mb-4 flex gap-1.5 rounded-xl bg-surface p-1"
             role="tablist"
           >
@@ -151,26 +153,26 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
               src={active.avatar}
             />
             <span
-              aria-label={active.available ? "Available now" : "Currently away"}
+              aria-label={active.available ? t("apAvailableNow") : t("apCurrentlyAway")}
               className={cn(
                 "absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-card",
                 active.available ? "bg-ok" : "bg-warn"
               )}
               role="img"
-              title={active.available ? "Available now" : "Currently away"}
+              title={active.available ? t("apAvailableNow") : t("apCurrentlyAway")}
             />
           </div>
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 font-display text-[18px] font-extrabold leading-tight text-foreground">
               <span className="truncate">{active.name}</span>
-              {active.verified && <BadgeCheck aria-label="Verified agent" className="h-[18px] w-[18px] shrink-0 text-ok" />}
+              {active.verified && <BadgeCheck aria-label={t("apVerifiedAgent")} className="h-[18px] w-[18px] shrink-0 text-ok" />}
             </p>
             <p className="mt-0.5 text-[12px] text-muted">
               {active.title} · {active.agency}
             </p>
             <p className="mt-1 flex items-center gap-1 text-[12.5px] font-semibold text-golddeep">
               <Star aria-hidden="true" className="h-3.5 w-3.5 fill-gold text-gold" /> {active.rating}
-              <span className="font-normal text-muted">({active.reviews} reviews)</span>
+              <span className="font-normal text-muted">{t("apReviews", { count: active.reviews })}</span>
             </p>
           </div>
         </div>
@@ -179,7 +181,7 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
           <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <div className="min-w-0">
             <p className={cn("font-semibold", active.available ? "text-ok" : "text-warn")}>
-              {active.available ? "Available now" : "Currently away"}
+              {active.available ? t("apAvailableNow") : t("apCurrentlyAway")}
             </p>
             <p className="text-muted">{active.availabilityNote}</p>
           </div>
@@ -191,14 +193,14 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
             onClick={() => setDialog("call")}
             type="button"
           >
-            <Phone aria-hidden="true" className="h-4 w-4" /> Call
+            <Phone aria-hidden="true" className="h-4 w-4" /> {t("apCall")}
           </button>
           <button
             className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-primary/40 bg-card text-[13.5px] font-bold text-primary transition hover:bg-brandsoft"
             onClick={() => setDialog("chat")}
             type="button"
           >
-            <MessageCircle aria-hidden="true" className="h-4 w-4" /> Chat
+            <MessageCircle aria-hidden="true" className="h-4 w-4" /> {t("apChat")}
           </button>
         </div>
 
@@ -207,7 +209,7 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
           onClick={() => setDialog("viewing")}
           type="button"
         >
-          <CalendarDays aria-hidden="true" className="h-4 w-4" /> Book a Viewing
+          <CalendarDays aria-hidden="true" className="h-4 w-4" /> {t("apBookViewing")}
         </button>
 
         <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -216,14 +218,14 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
             onClick={() => setDialog("virtual")}
             type="button"
           >
-            <Video aria-hidden="true" className="h-4 w-4 text-primary" /> Live Video Tour
+            <Video aria-hidden="true" className="h-4 w-4 text-primary" /> {t("apLiveVideoTour")}
           </button>
           <button
             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground transition hover:border-primary/40"
             onClick={() => setDialog("inquiry")}
             type="button"
           >
-            <MessageCircle aria-hidden="true" className="h-4 w-4 text-primary" /> Submit Inquiry
+            <MessageCircle aria-hidden="true" className="h-4 w-4 text-primary" /> {t("apSubmitInquiry")}
           </button>
           <button
             className="col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground transition hover:border-primary/40"
@@ -231,7 +233,7 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
             type="button"
           >
             <Handshake aria-hidden="true" className="h-4 w-4 text-primary" />
-            {purpose === "rent" ? "Submit a Rental Offer" : "Make an Offer"}
+            {purpose === "rent" ? t("apSubmitRentalOffer") : t("apMakeOffer")}
           </button>
         </div>
 
@@ -246,7 +248,7 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
             type="button"
           >
             <Heart aria-hidden="true" className={cn("h-4 w-4", saved && "fill-danger text-danger")} />
-            {saved ? "Saved" : "Save"}
+            {saved ? t("apSaved") : t("apSave")}
           </button>
           <button
             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card text-[12px] font-semibold text-foreground transition hover:border-primary/40"
@@ -254,21 +256,20 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
             type="button"
           >
             {copied ? <Check aria-hidden="true" className="h-4 w-4 text-ok" /> : <Share2 aria-hidden="true" className="h-4 w-4" />}
-            {copied ? "Link copied" : "Share"}
+            {copied ? t("apLinkCopied") : t("apShare")}
           </button>
         </div>
 
         <p className="mt-3 flex items-start gap-1.5 text-[11.5px] leading-5 text-muted">
           <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ok" />
-          Calls and chats are routed through EthioEstate&apos;s masked line. Your personal number stays private until
-          you choose to share it.
+          {t("apMaskedNotice")}
         </p>
       </Card>
 
       <div className="fixed inset-x-0 bottom-0 z-[55] border-t border-line bg-card/95 px-3 pb-[max(env(safe-area-inset-bottom),0.6rem)] pt-2.5 shadow-[0_-10px_30px_-24px_rgba(16,38,29,0.55)] backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center gap-2">
           <button
-            aria-label={`Call ${active.name}`}
+            aria-label={`${t("apCall")} ${active.name}`}
             className="grid h-12 w-12 place-items-center rounded-xl border border-line text-primary"
             onClick={() => setDialog("call")}
             type="button"
@@ -276,7 +277,7 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
             <Phone aria-hidden="true" className="h-[18px] w-[18px]" />
           </button>
           <button
-            aria-label={`Chat with ${active.name}`}
+            aria-label={`${t("apChat")} · ${active.name}`}
             className="grid h-12 w-12 place-items-center rounded-xl border border-line text-primary"
             onClick={() => setDialog("chat")}
             type="button"
@@ -288,7 +289,7 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
             onClick={() => setDialog("viewing")}
             type="button"
           >
-            <CalendarDays aria-hidden="true" className="h-4 w-4" /> Book a Viewing
+            <CalendarDays aria-hidden="true" className="h-4 w-4" /> {t("apBookViewing")}
           </button>
         </div>
       </div>
@@ -308,14 +309,14 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="font-display text-[18px] font-extrabold text-foreground" id="agent-dialog-title">
-                  {DIALOG_TITLES[dialog]}
+                  {t(DIALOG_TITLE_KEYS[dialog])}
                 </h2>
                 <p className="mt-0.5 truncate text-[12.5px] text-muted">
                   {propertyTitle} · {active.name}
                 </p>
               </div>
               <button
-                aria-label="Close dialog"
+                aria-label={t("apCloseDialog")}
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-foreground"
                 onClick={closeDialog}
                 type="button"
@@ -378,24 +379,24 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
 }
 
 function AuthPrompt({ purpose }: { purpose: string }) {
+  const { t } = useTranslation()
   return (
     <div className="mt-4 rounded-xl bg-surface p-4">
       <p className="text-[13px] leading-6 text-foreground/85">
-        Sign in to {purpose}. Your messages, viewings and offers are tied to your EthioEstate account so you can
-        follow every reply in one place.
+        {t("apSignInTo", { purpose })}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Link
           className="inline-flex h-11 items-center justify-center rounded-xl bg-primary text-[13px] font-bold text-cream"
           href="/login"
         >
-          Sign in
+          {t("apSignIn")}
         </Link>
         <Link
           className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-card text-[13px] font-bold text-foreground"
           href="/register"
         >
-          Create account
+          {t("apCreateAccount")}
         </Link>
       </div>
     </div>
@@ -415,6 +416,7 @@ function SuccessPanel({
   linkLabel: string
   title: string
 }) {
+  const { t } = useTranslation()
   return (
     <div className="mt-4">
       <div className="flex items-start gap-3 rounded-xl bg-oksoft p-4 text-ok">
@@ -438,7 +440,7 @@ function SuccessPanel({
           onClick={onClose}
           type="button"
         >
-          Done
+          {t("apDone")}
         </button>
       </div>
     </div>
@@ -446,6 +448,7 @@ function SuccessPanel({
 }
 
 function CallDialog({ agent, onClose }: { agent: AgentProfile; onClose: () => void }) {
+  const { t } = useTranslation()
   const firstName = agent.name.split(" ")[0]
   return (
     <div>
@@ -458,10 +461,10 @@ function CallDialog({ agent, onClose }: { agent: AgentProfile; onClose: () => vo
         </div>
       </div>
       <div className="mt-3 rounded-xl border border-line bg-surface/60 p-4 text-center">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Masked call line</p>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{t("apMaskedCallLine")}</p>
         <p className="mt-1 font-display text-[24px] font-extrabold tracking-tight text-foreground">{agent.maskedPhone}</p>
         <p className="mx-auto mt-1 max-w-xs text-[12px] leading-5 text-muted">
-          Dial this EthioEstate relay number to reach {firstName}. Your personal number is never shown to the agent.
+          {t("apMaskedCallNote", { name: firstName })}
         </p>
       </div>
       <a
@@ -469,9 +472,9 @@ function CallDialog({ agent, onClose }: { agent: AgentProfile; onClose: () => vo
         href={`tel:${agent.maskedPhone.replace(/\s/g, "")}`}
         onClick={onClose}
       >
-        <Phone aria-hidden="true" className="h-4 w-4" /> Call now
+        <Phone aria-hidden="true" className="h-4 w-4" /> {t("apCallNow")}
       </a>
-      <p className="mt-2 text-center text-[11px] text-muted">Standard operator call charges apply.</p>
+      <p className="mt-2 text-center text-[11px] text-muted">{t("apCallCharges")}</p>
     </div>
   )
 }
@@ -489,6 +492,7 @@ function SecureMessageDialog({
   propertyId: string
   propertyTitle: string
 }) {
+  const { t } = useTranslation()
   const { user, token } = useMarketplace()
   const [topic, setTopic] = useState("General question")
   const [message, setMessage] = useState(
@@ -500,13 +504,13 @@ function SecureMessageDialog({
   const [error, setError] = useState("")
 
   if (!user) {
-    return <AuthPrompt purpose={kind === "chat" ? "send a secure message" : "submit an inquiry"} />
+    return <AuthPrompt purpose={kind === "chat" ? t("apPurposeChat") : t("apPurposeInquiry")} />
   }
 
   const submit = async () => {
     const trimmed = message.trim()
     if (trimmed.length < 5) {
-      setError("Please write a few more details so the agent can help.")
+      setError(t("apErrorShort"))
       setStatus("error")
       return
     }
@@ -518,15 +522,14 @@ function SecureMessageDialog({
       setStatus("sent")
     } catch (requestError) {
       setStatus("error")
-      setError(requestError instanceof Error ? requestError.message : "Unable to send your message.")
+      setError(requestError instanceof Error ? requestError.message : t("apErrorSend"))
     }
   }
 
   if (status === "sent") {
     return (
-      <SuccessPanel href="/messages" linkLabel="Open my inbox" onClose={onClose} title="Message sent securely">
-        {kind === "chat" ? "Secure chat" : "Your inquiry"} was delivered to {agent.name}. Replies arrive in your
-        EthioEstate inbox — no phone number is exchanged.
+      <SuccessPanel href="/messages" linkLabel={t("apOpenInbox")} onClose={onClose} title={t("apMessageSent")}>
+        {kind === "chat" ? t("apDialogChat") : t("apYourInquiry")} {t("apDeliveredTo", { name: agent.name })}
       </SuccessPanel>
     )
   }
@@ -535,29 +538,29 @@ function SecureMessageDialog({
     <div>
       {kind === "inquiry" && (
         <label className="mt-4 block">
-          <span className="mb-1.5 block text-[12px] font-semibold text-foreground">What is your question about?</span>
+          <span className="mb-1.5 block text-[12px] font-semibold text-foreground">{t("apWhatAbout")}</span>
           <select className={inputClass} onChange={(event) => setTopic(event.target.value)} value={topic}>
-            <option>General question</option>
-            <option>Availability</option>
-            <option>Price &amp; payment terms</option>
-            <option>Documents &amp; Carta</option>
-            <option>Viewing or visit</option>
+            <option>{t("apTopicGeneral")}</option>
+            <option>{t("apTopicAvailability")}</option>
+            <option>{t("apTopicPrice")}</option>
+            <option>{t("apTopicDocs")}</option>
+            <option>{t("apTopicViewing")}</option>
           </select>
         </label>
       )}
       <label className="mt-4 block">
-        <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Your message</span>
+        <span className="mb-1.5 block text-[12px] font-semibold text-foreground">{t("apYourMessage")}</span>
         <textarea
           autoFocus
           className="min-h-[120px] w-full resize-none rounded-xl border border-line bg-card p-3 text-[13px] leading-6 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
           maxLength={2000}
           onChange={(event) => setMessage(event.target.value)}
-          placeholder={`Ask ${agent.name.split(" ")[0]} anything about this property…`}
+          placeholder={t("apMessagePlaceholder", { name: agent.name.split(" ")[0] })}
           value={message}
         />
       </label>
       <div className="mt-1 flex items-center justify-between text-[11px] text-muted">
-        <span>Protected by EthioEstate masked messaging</span>
+        <span>{t("apMaskedMessaging")}</span>
         <span className="tabular-nums">{message.length} / 2000</span>
       </div>
       {status === "error" && (
@@ -572,7 +575,7 @@ function SecureMessageDialog({
         type="button"
       >
         <Send aria-hidden="true" className="h-4 w-4" />
-        {status === "sending" ? "Sending…" : kind === "chat" ? "Send secure message" : "Submit inquiry"}
+        {status === "sending" ? t("apSending") : kind === "chat" ? t("apSendSecure") : t("apSubmitInquiryBtn")}
       </button>
     </div>
   )
@@ -591,6 +594,7 @@ function AppointmentDialog({
   propertyId: string
   propertyTitle: string
 }) {
+  const { t } = useTranslation()
   const { user, token } = useMarketplace()
   const today = new Date().toISOString().slice(0, 10)
   const [date, setDate] = useState("")
@@ -599,18 +603,18 @@ function AppointmentDialog({
   const [error, setError] = useState("")
 
   if (!user) {
-    return <AuthPrompt purpose={kind === "in-person" ? "book a viewing" : "request a live video tour"} />
+    return <AuthPrompt purpose={kind === "in-person" ? t("apPurposeViewing") : t("apPurposeVirtual")} />
   }
 
   const submit = async () => {
     if (!date) {
       setStatus("error")
-      setError("Choose a preferred date for the visit.")
+      setError(t("apErrorDate"))
       return
     }
     if (date < today) {
       setStatus("error")
-      setError("Please choose today or a future date.")
+      setError(t("apErrorFuture"))
       return
     }
     setStatus("sending")
@@ -625,7 +629,7 @@ function AppointmentDialog({
       setStatus("sent")
     } catch (requestError) {
       setStatus("error")
-      setError(requestError instanceof Error ? requestError.message : "Unable to request this visit.")
+      setError(requestError instanceof Error ? requestError.message : t("apErrorVisit"))
     }
   }
 
@@ -639,12 +643,13 @@ function AppointmentDialog({
     return (
       <SuccessPanel
         href="/customer/viewings"
-        linkLabel="View my viewings"
+        linkLabel={t("apViewMyViewings")}
         onClose={onClose}
-        title={kind === "in-person" ? "Viewing requested" : "Live video tour requested"}
+        title={kind === "in-person" ? t("apViewingRequested") : t("apVirtualRequested")}
       >
-        {prettyDate}, {slot} with {agent.name}. The agent will confirm in your inbox
-        {kind === "virtual-tour" ? " and share a Jitsi Meet link for the live tour." : "."}
+        {kind === "virtual-tour"
+          ? t("apAppointmentSentVirtual", { date: prettyDate, slot, name: agent.name })
+          : t("apAppointmentSent", { date: prettyDate, slot, name: agent.name })}
       </SuccessPanel>
     )
   }
@@ -653,7 +658,7 @@ function AppointmentDialog({
     <div>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Preferred date</span>
+          <span className="mb-1.5 block text-[12px] font-semibold text-foreground">{t("apPreferredDate")}</span>
           <input
             autoFocus
             className={inputClass}
@@ -664,7 +669,7 @@ function AppointmentDialog({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[12px] font-semibold text-foreground">Time slot</span>
+          <span className="mb-1.5 block text-[12px] font-semibold text-foreground">{t("apTimeSlot")}</span>
           <select className={inputClass} onChange={(event) => setSlot(event.target.value)} value={slot}>
             {TIME_SLOTS.map((option) => (
               <option key={option} value={option}>
@@ -677,13 +682,11 @@ function AppointmentDialog({
       <div className="mt-3 rounded-xl bg-surface/70 px-3.5 py-3 text-[12px] leading-5 text-muted">
         {kind === "in-person" ? (
           <>
-            <span className="font-semibold text-foreground">In-person viewing.</span> {agent.name} meets you at the
-            property; the exact address is shared once the visit is confirmed.
+            <span className="font-semibold text-foreground">{t("apInPersonTitle")}</span> {t("apInPersonBody", { name: agent.name })}
           </>
         ) : (
           <>
-            <span className="font-semibold text-foreground">Live co-tour by video.</span> {agent.name} confirms the
-            slot and sends a Jitsi Meet link to your inbox — no app install needed.
+            <span className="font-semibold text-foreground">{t("apVirtualTitle")}</span> {t("apVirtualBody", { name: agent.name })}
           </>
         )}
       </div>
@@ -699,7 +702,7 @@ function AppointmentDialog({
         type="button"
       >
         <CalendarDays aria-hidden="true" className="h-4 w-4" />
-        {status === "sending" ? "Sending request…" : kind === "in-person" ? "Request viewing" : "Request live video tour"}
+        {status === "sending" ? t("apSendingRequest") : kind === "in-person" ? t("apRequestViewing") : t("apRequestVirtual")}
       </button>
     </div>
   )
@@ -718,6 +721,7 @@ function OfferDialog({
   propertyId: string
   purpose: "sale" | "rent"
 }) {
+  const { t } = useTranslation()
   const { user, token } = useMarketplace()
   const [amount, setAmount] = useState("")
   const [financing, setFinancing] = useState<(typeof FINANCING_OPTIONS)[number]["value"]>("cash")
@@ -726,12 +730,12 @@ function OfferDialog({
   const [error, setError] = useState("")
 
   if (!user) {
-    return <AuthPrompt purpose="make an offer" />
+    return <AuthPrompt purpose={t("apPurposeOffer")} />
   }
 
   const numericAmount = Number(amount || 0)
   const suggestions = [
-    { label: "Asking price", value: price },
+    { label: t("apAskingPrice"), value: price },
     { label: "-5%", value: Math.round(price * 0.95) },
     { label: "-10%", value: Math.round(price * 0.9) },
   ]
@@ -739,7 +743,7 @@ function OfferDialog({
   const submit = async () => {
     if (!Number.isInteger(numericAmount) || numericAmount < 10_000) {
       setStatus("error")
-      setError("Enter an offer of at least ETB 10,000.")
+      setError(t("apErrorOfferAmount"))
       return
     }
     setStatus("sending")
@@ -754,15 +758,18 @@ function OfferDialog({
       setStatus("sent")
     } catch (requestError) {
       setStatus("error")
-      setError(requestError instanceof Error ? requestError.message : "Unable to submit your offer.")
+      setError(requestError instanceof Error ? requestError.message : t("apErrorOffer"))
     }
   }
 
   if (status === "sent") {
     return (
-      <SuccessPanel href="/customer/offers" linkLabel="Track my offers" onClose={onClose} title="Offer submitted">
-        Your {purpose === "rent" ? "rental offer" : "offer"} of {etb(numericAmount)} was sent to {agent.name}. You will be
-        notified when the owner responds.
+      <SuccessPanel href="/customer/offers" linkLabel={t("apTrackOffers")} onClose={onClose} title={t("apOfferSubmitted")}>
+        {t("apOfferSent", {
+          kind: purpose === "rent" ? t("apOfferWordRental") : t("apOfferWordOffer"),
+          amount: etb(numericAmount),
+          name: agent.name,
+        })}
       </SuccessPanel>
     )
   }
@@ -771,11 +778,11 @@ function OfferDialog({
     <div>
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[12px] font-semibold text-foreground">Your offer (ETB)</span>
-          <span className="text-[11.5px] text-muted">Asking {etb(price)}</span>
+          <span className="text-[12px] font-semibold text-foreground">{t("apYourOffer")}</span>
+          <span className="text-[11.5px] text-muted">{t("apAsking", { amount: etb(price) })}</span>
         </div>
         <input
-          aria-label="Offer amount in ETB"
+          aria-label={t("apOfferAmountAria")}
           autoFocus
           className={inputClass}
           inputMode="numeric"
@@ -801,13 +808,13 @@ function OfferDialog({
           ))}
         </div>
         <p className="mt-2 text-[12px] text-muted">
-          Offer amount:{" "}
+          {t("apOfferAmount")}{" "}
           <span className="font-bold text-foreground">{numericAmount > 0 ? etb(numericAmount) : "—"}</span>
         </p>
       </div>
 
       <label className="mt-3 block">
-        <span className="mb-1.5 block text-[12px] font-semibold text-foreground">How will you pay?</span>
+        <span className="mb-1.5 block text-[12px] font-semibold text-foreground">{t("apHowPay")}</span>
         <select
           className={inputClass}
           onChange={(event) => setFinancing(event.target.value as typeof financing)}
@@ -815,7 +822,7 @@ function OfferDialog({
         >
           {FINANCING_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.labelKey)}
             </option>
           ))}
         </select>
@@ -823,13 +830,13 @@ function OfferDialog({
 
       <label className="mt-3 block">
         <span className="mb-1.5 block text-[12px] font-semibold text-foreground">
-          Note to the owner <span className="font-normal text-muted">(optional)</span>
+          {t("apNoteOwner")} <span className="font-normal text-muted">{t("apOptional")}</span>
         </span>
         <textarea
           className="min-h-[80px] w-full resize-none rounded-xl border border-line bg-card p-3 text-[13px] leading-6 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
           maxLength={600}
           onChange={(event) => setMessage(event.target.value)}
-          placeholder="Timeline, conditions or questions about the offer…"
+          placeholder={t("apOfferPlaceholder")}
           value={message}
         />
       </label>
@@ -847,10 +854,10 @@ function OfferDialog({
         type="button"
       >
         <Handshake aria-hidden="true" className="h-4 w-4" />
-        {status === "sending" ? "Submitting offer…" : "Submit offer"}
+        {status === "sending" ? t("apSubmittingOffer") : t("apSubmitOffer")}
       </button>
       <p className="mt-2 text-center text-[11px] leading-4 text-muted">
-        Submitting an offer does not create a binding contract. The owner can accept, decline or counter.
+        {t("apOfferDisclaimer")}
       </p>
     </div>
   )
