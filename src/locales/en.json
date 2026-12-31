@@ -438,6 +438,8 @@
   "notificationsTitle": "Notifications",
   "offPlan": "Off-Plan Projects",
   "offlineBody": "Recently viewed listings and pages are still available. Reconnect to load fresh results, send messages or make payments.",
+  "mobileOfflineHome": "Go to home",
+  "mobileOfflineTitle": "You are offline",
   "offlineTitle": "You're offline",
   "offlineTryAgain": "Try again",
   "open": "Open",
