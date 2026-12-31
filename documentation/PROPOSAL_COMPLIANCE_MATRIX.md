@@ -1,118 +1,115 @@
-# EthioEstate — Proposal Compliance Matrix (Evidence-Based)
+# EthioEstate — Final Proposal Compliance Matrix
 
-**Date:** 31 December 2026
-**Proposal baseline:** Real Estate Marketplace — Complete Software Development Proposal & System Requirements (Website + Android + iOS, three phases).
-**Scope note:** The tenant maintenance portal is out of scope per client instruction (written confirmation recorded in `PROJECT_STATUS.md` §2 and `HANDOVER_REPORT.md`).
+**Audit date:** 31 December 2026
+**Proposal baseline:** `Real_Estate_Proposal_Carlito.pdf` — Real Estate Marketplace, Complete Software Development
+Proposal & System Requirements (7 pages, November 2026).
+**Code baseline:** commit `053050c` plus the audit corrections in this pass.
+**Scope note:** The tenant maintenance portal is out of scope by client instruction. It is marked `OUT`.
 
-## How to read this matrix
+## Status codes
 
-| Code | Meaning |
-| --- | --- |
-| **DONE** | Built, wired to real data, and covered by a check or test in this repository. |
-| **DONE (code)** | Code path is complete and verified in code/tests, but live use needs a provider key or a human step. |
-| **PARTIAL** | Real function exists; a named part is missing in code. |
-| **BLOCKED** | Needs an external credential, authority, account or sign-off. No code change can close it. |
-| **OUT** | Out of scope by client instruction. |
-| **EXTERNAL** | Client action, not a build item. |
-
-Evidence paths are relative to the repository root. Live end-to-end evidence comes from `scripts/final-audit.mjs` against a running dev server and Postgres.
-
-## 1. Platform and architecture
-
-| Requirement | Status | Evidence | Open item |
+| Code | Meaning | Counts as implemented | Counts as tested |
 | --- | --- | --- | --- |
-| Unified backend for web, Android, iOS | DONE | Next.js API routes + Postgres (`src/app/api/**`, `src/lib/db/schema.ts`, 47 tables) | Production deploy |
-| Responsive marketplace | DONE | `/`, `/search`, `/map`, `/properties/[id]`; mobile check at 390×844 with no horizontal scroll | None |
-| Indonesian-style multi-role portals (owner, agent, agency, admin, buyer, tenant) | DONE | `src/app/{owner,agent,agency,admin,customer,tenant}/**`, all live panels | Some portal copy still English |
-| Bilingual EN/አማ | DONE | 947 keys per language; parity test `tests/locales.test.ts`; browser check on home, property, dashboard | Residual older strings |
-| Ethiopian calendar and address | DONE | `src/lib/format.ts`, `src/lib/ethiopian-address.ts`, tests | None |
-| ETB/USD switch | DONE | `useCurrency()` + `CurrencyToggle`; cookie `ee_currency`; desktop + mobile verified | None |
-| Offline and low bandwidth | PARTIAL | `public/sw.js`, offline page, manifest, network toast | Throttled-network test not done |
-| Security: RBAC, MFA, audit, CSP | DONE | `src/middleware.ts`, `src/lib/mfa.ts`, `src/lib/audit-chain.ts`, `src/lib/rate-limit.ts` | Move rate limit to shared store at scale |
+| `TESTED` | Code exists and a passing automated or live functional test covers it in this repository. | Yes | Yes |
+| `CODE` | Code exists and compiles, but no passing functional test covers the full behaviour. | Yes | No |
+| `PARTIAL` | A named part is missing or an external key is needed before the flow is complete. | No | No |
+| `BLOCKED` | Needs an external authority or account. No code change can close it. | No | No |
+| `EXTERNAL` | Client action or commercial item, not a build item. | No | No |
+| `OUT` | Removed from scope by client instruction. Excluded from the denominator. | Excluded | Excluded |
 
-## 2. Phase 1 — Marketplace foundation
+Percentages are exact counts from this table. Formula:
+implementation % = (TESTED + CODE) / (all rows except OUT) × 100.
+tested % = TESTED / (all rows except OUT) × 100.
+`PARTIAL`, `BLOCKED` and `EXTERNAL` rows are in the denominator and score 0.
 
-| Requirement | Status | Evidence | Open item |
-| --- | --- | --- | --- |
-| Register, login, logout, password reset | DONE (code) | `/api/auth/**`, `src/lib/security-store.ts` | `RESEND_API_KEY` for reset email |
-| TOTP MFA and recovery codes | DONE | `/api/auth/mfa`, `tests/mfa*`; audit round trip passes | None |
-| Property create, edit, moderation | DONE | `/api/properties/**`; audit checks create → pending_review → published | None |
-| Duplicate-listing detection | DONE | `src/lib/listing-fingerprint.ts`, `tests/listing-fingerprint*` | None |
-| 14/30-day freshness and proof-of-life | DONE | `/api/properties/[id]/proof-of-life`, cron in `vercel.json` | Production cron secret |
-| Map-first discovery and search | DONE | `/map` (MapLibre), `/search`; audit public pages 200 | None |
-| 360° tours, video walkthroughs, gallery uploads | DONE | `/api/uploads`, `src/lib/property-media.ts`, media stored in `properties.media`; audit passes | Production storage keys |
-| Carta / title verification | BLOCKED | Moderator flag `cartaVerified`; audit verifies publish + Carta flag | Registry API access and authority |
-| KYC verification | DONE | `/api/kyc`, admin review, audit passes | None |
-| Hybrid agents, owner approval, assignments | DONE | `/api/agents/applications`, mandates, `agent_assignments`; audit passes | None |
-| Cross-company collaboration | DONE | `/api/collaborations`; audit passes | None |
-| Masked in-app chat | DONE | `/api/conversations/**`, `src/lib/chat-store.ts`; audit passes | None |
-| Masked voice/video calls | DONE | `/api/calls/**`, `src/lib/call-store.ts`, `call-panel.tsx`; audit passes | Optional TURN relay |
-| CRM leads and pipeline | DONE | `/api/leads/**`, leads panel; audit passes | None |
-| Referrals and attribution | DONE | `/api/referrals/**`, referral events; audit passes | None |
-| In-app notifications | DONE | `/api/notifications` | None |
-| Web push notifications | DONE (code) | `src/lib/push-store.ts`, `/api/push`, service worker handlers | Real browser push test on production HTTPS |
-| Email notifications | DONE (code) | `src/lib/delivery.ts` (Resend) | `RESEND_API_KEY`, `EMAIL_FROM` |
-| SMS notifications and OTP | DONE (code) | `src/lib/sentdm.ts`, `/api/otp`, `/api/webhooks/sentdm`, `/admin/messaging`; webhook signature test live | `SENTDM_API_KEY`, `SENTDM_WEBHOOK_SECRET`, sender, +251 coverage |
-| Android app | PARTIAL | `android/`, debug APK built (`android/app/build/outputs/apk/debug/app-debug.apk`) | Release keystore, Play Console, store upload |
-| iOS app | PARTIAL | `ios/App/**` configured | macOS/Xcode build, Apple account, TestFlight, App Store |
+## Phase 1 — Marketplace foundation
 
-## 3. Phase 2 — Scale and finance
+| ID | Requirement | Status | Source evidence | Test evidence / note |
+| --- | --- | --- | --- | --- |
+| P1-01 | Single unified backend for web, Android and iOS | TESTED | Next.js API routes + Postgres (47 tables), `src/lib/db/schema.ts` | `final-audit` health, API flows; `api/health` |
+| P1-02 | Responsive public marketplace website | TESTED | `src/app/{page,search,map,properties,agents,agencies,developers,projects}` | `final-audit`: 15 public pages 200 |
+| P1-03 | Search, filters, map-first discovery and inquiries | TESTED | `/search`, `/map`, `/api/properties`, `/api/inquiries` | `final-audit`: property create/publish/public read; pages 200 |
+| P1-04 | Property pages with photos, 360° tours and video walkthroughs | TESTED | `property-media.ts`, `/api/uploads`, `panorama-viewer`, `video-tour` | `final-audit`: panorama stored; `tests/property-media.test.ts` 5 tests |
+| P1-05 | Full Amharic/English bilingual UX | PARTIAL | 1,094 EN/AM keys; public chrome, detail pages, auth, dashboard and portal chrome localized | Parity and portal-nav tests pass; live panel body copy and page titles are still English |
+| P1-06 | Ethiopian calendar and address compatibility | TESTED | `format.ts`, `ethiopian-address.ts` | `tests/ethiopian-address.test.ts` 8 tests; `final-audit` address check |
+| P1-07 | ETB/USD toggle | CODE | `currency.ts`, `currency-preference.tsx`, `ee_currency` cookie | Not covered by an automated test in this pass |
+| P1-08 | Owner, agent, agency and developer accounts, profiles and dashboards | TESTED | `/api/auth/**`, role portals | `final-audit`: logins, 13/17/20/24 role pages 200 |
+| P1-09 | KYC verification | TESTED | `/api/kyc`, admin review | `final-audit`: submit, verify, DB `kyc_status=verified` |
+| P1-10 | Carta / title registry verification | BLOCKED | Moderator flag `cartaVerified` only | Registry API and legal authority are external |
+| P1-11 | Hybrid agents: owner approval, assignments, permissions, multi-agent and cross-company collaboration | TESTED | `/api/agents/**`, `/api/collaborations` | `final-audit`: apply, approve, active assignment, non-assigned agent 403, collaboration row |
+| P1-12 | Buyer/tenant experience: favorites, viewing requests, notifications, basic CRM | CODE | `/api/favorites`, `/api/appointments`, `/api/notifications`, `/api/leads` | Pages return 200; mutation paths are not all in the audit script |
+| P1-13 | Property create/edit/moderation lifecycle | TESTED | `/api/properties/**` | `final-audit`: create → pending → admin publish/Carta; permissions |
+| P1-14 | Duplicate-listing detection | CODE | `src/lib/listing-fingerprint.ts`, `findDuplicateProperties` | No dedicated automated test in this pass |
+| P1-15 | 14/30-day freshness and proof-of-life timers | CODE | `/api/properties/[id]/proof-of-life`, `/api/cron/proof-of-life` | Maintenance cron runs in audit; proof-of-life route not directly tested |
+| P1-16 | Moderation, RBAC, MFA, secure APIs and immutable audit logs | TESTED | `middleware.ts`, `mfa.ts`, `audit-chain.ts`, per-route auth | `final-audit`: RBAC 401/403s, MFA round trip, audit chain valid; `tests/mfa`, `tests/audit-chain` |
+| P1-17 | Security headers, CSP nonce and rate limiting | CODE | `src/middleware.ts`, `src/lib/rate-limit.ts` | Browser CSP check is recorded in `TEST_REPORT.md`; rate limiter has no automated test |
+| P1-18 | Backups and restore | PARTIAL | `documentation/BACKUP_RESTORE_DRILL.md` | Local drill documented; production Neon restore drill not performed |
+| P1-19 | Low-bandwidth and offline resilience | PARTIAL | `public/sw.js`, `public/manifest.webmanifest`, `/offline`, network toasts | `scripts/low-bandwidth-check.mjs` 9/9 checks and payload budgets pass; real browser service-worker offline navigation not run |
+| P1-20 | Android application | PARTIAL | `android/`, `capacitor.config.ts`; debug APK exists | Release keystore, Play Console upload and device test are not done |
+| P1-21 | iOS application | PARTIAL | `ios/App/**` configured | Never built (needs macOS/Xcode and Apple account); no device test |
+| P1-22 | Developer and off-plan portal: unit-level inventory matrices | TESTED | `/api/projects/[id]/units`, unit inventory UI, public project pages | `final-audit` and `commission-audit`: create project/unit, public pages 200 |
+| P1-23 | Construction progress timelines | TESTED | `project_milestones` CRUD and progress page | `final-audit` milestone create; `commission-audit` 4-milestone lifecycle |
+| P1-24 | Installment calculators | TESTED | `installment-calculator.tsx`, `project-math.ts` | `tests/project-math.test.ts` 8 tests |
+| P1-25 | In-app Live Video Co-Touring | CODE | `cotour-panel.tsx`, call signalling | Calls tested in `final-audit`; co-tour room flow not tested end to end |
+| P1-26 | Phase 1 gate: staging demonstration and approval | EXTERNAL | `UAT_TEST_CASES.md` | Client session and signed acceptance not done |
 
-| Requirement | Status | Evidence | Open item |
-| --- | --- | --- | --- |
-| Leases, rent schedule, rent payments, renewals | DONE | `/api/leases/**`, `src/lib/rental-schedule.ts`; audit passes lease → pay → renew | None |
-| Lease e-contracts | DONE | `src/lib/contract-store.ts`; audit passes lease contract completed | OTP SMS key for production |
-| Mandate and offer e-contracts | DONE | Contract kinds mandate/offer/lease/sale; audit passes mandate drawn + completed | None for local; OTP key for production |
-| Agent availability, GPS check-in, dispatch, timed fallback | DONE | `/api/agents/availability`, `/api/agents/checkins`, `/api/agents/dispatch`, `src/lib/dispatch-store.ts`; audit passes offer/accept/escalate | None |
-| Offers and reservations | DONE | `/api/offers`, `/api/reservations`; audit passes reserve → convert → contract | None |
-| Wallet ledger and settlements | DONE | `src/lib/finance-store.ts`; advisory locks, idempotent settle | Gateway top-up needs Chapa key |
-| Commission split engine | DONE | Four parties, largest-remainder rounding, automatic on sale completion. Project/off-plan unit contracts pay each party in tranches as construction milestones complete; the final milestone releases the balance. Other deals settle in one payout. `paid_etb` tracks releases; UI shows released amount. | None |
-| Subscriptions, boosts, credit packs, badges | DONE | `/api/subscriptions`, `/api/boosts`, `/api/credits`, `/api/admin/badges`; audit passes | None |
-| Moderated reviews and ratings | DONE | `/api/reviews`, moderation queue | None |
-| Reports and CSV exports | DONE | `/api/reports`; role-scoped | None |
-| Chapa payments | DONE (code) | `src/lib/chapa.ts`, `/api/payments/**`, verify-before-paid; audit confirms 503 fail-closed without key and no secret leak | `CHAPA_SECRET_KEY`, webhook secret |
-| Telebirr payments | PARTIAL | Provider entry, credential vault fields, signed webhook route | Official spec, credentials, initialize/verify client |
-| CBE Birr payments | PARTIAL | Provider entry, credential vault fields, signed webhook route | Official spec, credentials, client |
-| SantimPay payments | PARTIAL | Provider entry, credential vault fields, signed webhook route | Official spec, credentials, client |
-| Valuation and rental yield | DONE | `/api/valuation`, `/api/rental-yield`; audit passes | None |
+## Phase 2 — Scale and finance
 
-## 4. Phase 3 — Intelligence and handover
+| ID | Requirement | Status | Source evidence | Test evidence / note |
+| --- | --- | --- | --- | --- |
+| P2-01 | Agent referrals, unique links, tamper-proof attribution, history and performance | TESTED | `/api/referrals/**`, `referral_events`, performance API | `final-audit`: code, click, signup attribution |
+| P2-02 | Real-time availability, proximity dispatch and timed fallback routing | TESTED | `/api/agents/availability`, `/api/agents/dispatch`, `dispatch-store.ts` | `final-audit`: offer, accept, decline escalation |
+| P2-03 | GPS site check-in | CODE | `/api/agents/checkins`, availability store | No automated check-in test in this pass |
+| P2-04 | Offers and reservations | TESTED | `/api/offers`, `/api/reservations` | `final-audit`: offer accept; reservation hold and convert |
+| P2-05 | Rental management: dates, deposits, schedules, renewals, reminders | TESTED | `/api/leases/**`, `rental-schedule.ts`, cron | `final-audit`: lease create, schedule, payment, renewal |
+| P2-06 | Chapa payments: checkout, verify-before-paid, signed webhook | CODE | `chapa.ts`, `payments.ts`, `/api/payments/**` | `tests/chapa.test.ts` 15 tests; live audit confirms 503 fail-closed and no secret leak; real merchant payment not run |
+| P2-07 | Telebirr payments | PARTIAL | Provider entry, credential vault, signed webhook route | No initialize/verify client; needs official spec and credentials |
+| P2-08 | CBE Birr payments | PARTIAL | Provider entry, credential vault, signed webhook route | No client; needs CBE spec and credentials |
+| P2-09 | SantimPay payments | PARTIAL | Provider entry, credential vault, signed webhook route | No client; needs SantimPay spec and credentials |
+| P2-10 | Reservation holding wallet and verified payments | PARTIAL | Wallet ledger; top-up credits only after gateway verify; payout request → admin paid/rejected separation | `commission-audit`: payout reserved pending, paid/rejected, ledger checks; gateway top-up needs Chapa key; contract receipts are recorded ledger receipts, not gateway-verified |
+| P2-11 | Automated milestone-based four-party commission splitting | TESTED | `commission-math.ts`, `finance-store.ts`, `contract-store.ts`, milestone route | `commission-audit.mjs` 66/66 checks: 100% percentage totals, exact largest-remainder split, proportional milestone tranches, cap by received funds, concurrent updates pay once, reversal clawback, refund reversal, platform/admin and four-party wallet credits; `tests/finance-math`, `tests/contracts` |
+| P2-12 | Bilingual OTP/e-signature contracts (sale, lease, mandate, offer) | PARTIAL | `contract-store.ts`, contract PDF, bilingual contract document | `final-audit` (dev): OTP demo, drawn sign, mandate/offer/lease; `contract-document` Amharic check. Production OTP delivery needs SMS/email provider |
+| P2-13 | CRM lead pipeline, dashboards, metrics and exports | CODE | `/api/leads`, `/api/reports`, CSV exports | Role pages 200; CSV export not in audit script |
+| P2-14 | Agency subscriptions, featured boosts, SuperAgent badges, lead credits | TESTED | `/api/subscriptions`, `/api/boosts`, `/api/credits`, `/api/badges` | `final-audit`: subscribe, boost, credits, badge all passed |
+| P2-15 | Moderated reviews and ratings | CODE | `/api/reviews`, moderation queue | Pages 200; no review mutation test in audit script |
+| P2-16 | Masked in-app chat and calls | TESTED | `/api/conversations/**`, `/api/calls/**` | `final-audit`: masked chat, call start/answer/end |
+| P2-17 | Email notifications (Resend) | CODE | `src/lib/delivery.ts`, `sms-templates` paths | `tests/delivery.test.ts` 5 tests; no live email delivery |
+| P2-18 | SMS notifications and OTP (Sent.dm primary, AT/Twilio fallback) | CODE | `sentdm.ts`, `sms-delivery.ts`, webhook route, `/admin/messaging` | `tests/sentdm.test.ts` 6 tests; webhook signatures verified; no live SMS |
+| P2-19 | Push notifications | CODE | `push-store.ts`, `/api/push`, service-worker push handlers | No real browser push test |
+| P2-20 | Phase 2 QA and approval | EXTERNAL | `UAT_TEST_CASES.md` | Client approval not signed |
 
-| Requirement | Status | Evidence | Open item |
-| --- | --- | --- | --- |
-| Price-per-m² analytics | DONE | `src/lib/valuation.ts`, `/api/valuation`; audit passes | None |
-| Rental yield analytics | DONE | `/api/rental-yield`; audit passes | None |
-| Tenant maintenance portal | OUT | Removed per client instruction; no tables, routes or seed data | Written scope confirmation |
-| Unit tests | DONE | Vitest 15 files / 109 tests pass | None |
-| End-to-end audit | DONE | `scripts/final-audit.mjs`, log in repo root `final-audit.log` | Rerun against production |
-| CI | DONE | `.github/workflows/ci.yml` (typecheck, tests, build) | Repo secrets |
-| Health check and uptime | DONE | `/api/health`, `.github/workflows/uptime.yml`, `SLA_MONITORING.md` | Production URL and client SLA sign-off |
-| Backup and restore drill | DONE | `documentation/BACKUP_RESTORE_DRILL.md` | Production Neon restore drill |
-| Documentation pack | DONE | `documentation/*.md` | None |
-| UAT and acceptance | EXTERNAL | `documentation/UAT_TEST_CASES.md` | Client session and signature |
-| Training | EXTERNAL | `documentation/TRAINING_GUIDE.md` | Delivery session |
-| Expanded-scope pricing | EXTERNAL | Commercial item | Client agreement |
+## Phase 3 — Intelligence, QA and handover
 
-## 5. Audit result (31 December 2026)
+| ID | Requirement | Status | Source evidence | Test evidence / note |
+| --- | --- | --- | --- | --- |
+| P3-01 | Price-per-square-metre valuation | TESTED | `valuation.ts`, `/api/valuation` | `tests/valuation.test.ts` 5 tests; `final-audit` valuation API |
+| P3-02 | Rental yield analytics | TESTED | `/api/rental-yield`, `valuation-math.ts` | `final-audit` rental yield API |
+| P3-03 | Monetization tiers (featured boosts, SuperAgent badges, subscriptions, lead credits) | TESTED | Phase 2 module APIs | `final-audit`: subscribe, boost, credits, badge |
+| P3-04 | Post-lease tenant and maintenance portal | OUT | Tenant maintenance removed; tenant lease portal exists | Client instruction; written scope confirmation still to file |
+| P3-05 | Unit test suite | TESTED | `tests/*.test.ts` | Vitest: 16 files / 117 tests pass |
+| P3-06 | End-to-end proposal audit | TESTED | `scripts/final-audit.mjs`, `scripts/commission-audit.mjs` | Logs in `documentation/FINAL_AUDIT_2026-12-31.log`; commission audit 66/66 |
+| P3-07 | CI pipeline (typecheck, test, build) | CODE | `.github/workflows/ci.yml` | Same commands pass locally; CI run for this commit not observed |
+| P3-08 | Health check, uptime monitoring and SLA reporting (≥ 99.5%) | PARTIAL | `/api/health`, `.github/workflows/uptime.yml`, `SLA_MONITORING.md` | Health endpoint tested; production URL monitor, status page and SLA reports not configured |
+| P3-09 | Production deployment configuration | CODE | `vercel.json`, deploy guide, env template | Production deployment not executed in this audit |
+| P3-10 | Handover documentation pack | CODE | `documentation/*.md` | Documents delivered and reviewed; no runtime test |
+| P3-11 | Production backup/restore drill | EXTERNAL | `BACKUP_RESTORE_DRILL.md` | Client production Neon restore drill not performed |
+| P3-12 | UAT, training, client demonstration and per-phase approval | EXTERNAL | `UAT_TEST_CASES.md`, `TRAINING_GUIDE.md` | Not delivered |
+| P3-13 | 100% client IP and source code ownership | EXTERNAL | Repository ownership / legal assignment | Contractual item |
+| P3-14 | Expanded-scope pricing agreement | EXTERNAL | Commercial proposal | Client agreement pending |
 
-`scripts/final-audit.mjs` was run against `http://127.0.0.1:3000` with local Postgres.
+## Completion summary
 
-- Result: **PASS=118 FAIL=0**, exit 0 (full log in `documentation/FINAL_AUDIT_2026-12-31.log`).
-- Covered: RBAC denials, payment fail-closed checks, no secret leak, audit chain valid, MFA round trip, property lifecycle, hybrid agent approval and assignment, collaboration, KYC, projects/units, referrals, reservations, contracts, leases and rent payments, subscriptions, boosts, credits, badges, dispatch and escalation, cron, valuation, yield, chat, calls, health, and all role pages (buyer 13, owner 17, agent 20, admin 24) plus public pages.
-- Two script paths were wrong and fixed in the script: `/admin/users` (no such page; the user directory is `/api/admin/users` and `/admin/customers`) and `/properties` (the catalogue page is `/search`).
-- Audit chain was verified valid again after the run (`verifyAuditChain`: valid).
-- TypeScript check: exit 0. Vitest: 15 files / 109 tests pass.
-- Not covered: real gateway checkout, real SMS/email delivery, signed store builds, production deploy.
+<!-- COUNTS:START -->
+| Phase | Rows (in scope) | Implemented | Tested | PARTIAL | BLOCKED | EXTERNAL | Implementation % | Tested % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Phase 1 | 26 | 19 | 13 | 5 | 1 | 1 | 73.1% | 50.0% |
+| Phase 2 | 20 | 14 | 7 | 5 | 0 | 1 | 70.0% | 35.0% |
+| Phase 3 | 13 | 8 | 5 | 1 | 0 | 4 | 61.5% | 38.5% |
+| **All phases** | 59 | 41 | 25 | - | - | - | 69.5% | 42.4% |
+<!-- COUNTS:END -->
 
-## 6. What is not 100%
+## External dependencies
 
-These items are open and cannot be closed by code alone:
-
-1. Payment credentials and official specs for Chapa, Telebirr, CBE Birr and SantimPay. Chapa is code-complete; the other three need clients built from their specs.
-2. Sent.dm key, webhook secret, sender and Ethiopia +251 coverage confirmation.
-3. Resend key and verified sender domain.
-4. Production storage credentials.
-5. Android release keystore and Play Store account; iOS build on macOS/Xcode and Apple Developer account.
-6. Carta registry API access.
-7. UAT, training, SLA sign-off and expanded-scope pricing.
-8. Production Neon restore drill and shared rate limiter for multi-instance scaling.
+See `documentation/EXTERNAL_INTEGRATIONS.md` for the single consolidated checklist (registration links,
+credentials, configuration and responsible party) and `documentation/PRODUCTION_READINESS_REPORT.md`
+for the go-live gate list.

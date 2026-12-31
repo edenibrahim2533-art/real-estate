@@ -234,6 +234,7 @@ try {
   const unitId = unit.body.unit?.id
   const ms = await api(developer.token, "POST", `/api/projects/${projectId}/milestones`, { title: "Audit milestone", description: "Foundation", status: "in_progress", progressPercent: 30, plannedDate: "2027-06-30" })
   step("developer adds milestone -> 201", ms.status === 201)
+  const milestoneId = ms.body.milestone?.id
   const dbProj = await q("SELECT slug FROM projects WHERE id=$1", [projectId])
   step("DB project slug stored", !!dbProj[0]?.slug)
   const pubProj = await pub("GET", `/projects/${projectSlug}`)
@@ -270,11 +271,17 @@ try {
   step("DB contract completed with reference", dbContract2[0]?.status === "completed" && !!dbContract2[0]?.payment_reference)
   const dbSplit = await q("SELECT id, status FROM commission_splits WHERE deal_id=$1", [contractId])
   step("commission split created", dbSplit.length === 1)
-  step("commission split settled", dbSplit[0]?.status === "settled")
+  step("project split waits for milestones (pending at 0 completed)", dbSplit[0]?.status === "pending")
+  const dbEntriesBefore = await q("SELECT paid_etb FROM commission_entries WHERE split_id=$1", [dbSplit[0]?.id])
+  step("no commission paid before a milestone completes", dbEntriesBefore.every((e) => Number(e.paid_etb) === 0))
+  const completeMs = await api(developer.token, "PATCH", `/api/projects/${projectId}/milestones/${milestoneId}`, { status: "completed", progressPercent: 100 })
+  step("developer completes the project milestone", completeMs.status === 200)
+  const dbSplitAfter = await q("SELECT id, status FROM commission_splits WHERE deal_id=$1", [contractId])
+  step("commission split settled after final milestone", dbSplitAfter[0]?.status === "settled")
   const dbEntries = await q("SELECT role, party_user_id, status FROM commission_entries WHERE split_id=$1", [dbSplit[0]?.id])
-  step("commission has >=3 parties", dbEntries.length >= 3)
-  step("commission entries settled", dbEntries.every((e) => e.status === "settled" || !e.party_user_id))
-  const dbWalletTx = await q("SELECT COUNT(*)::int AS c FROM wallet_transactions WHERE reference=$1", [`split:${dbSplit[0]?.id}`])
+  step("commission entries all have wallets", dbEntries.length >= 2 && dbEntries.every((e) => Boolean(e.party_user_id)))
+  step("commission entries settled", dbEntries.every((e) => e.status === "settled"))
+  const dbWalletTx = await q("SELECT COUNT(*)::int AS c FROM wallet_transactions WHERE reference LIKE $1", [`split:${dbSplit[0]?.id}:%`])
   step("wallet transactions recorded for split", dbWalletTx[0]?.c > 0)
 
   // --- 9. offer agreement contract ---------------------------------------

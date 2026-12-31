@@ -722,3 +722,25 @@ This pass adds it for off-plan/project unit sales.
 
 Open item removed: milestone-based commission splitting. Other open items are unchanged
 (gateway credentials and specs, Sent.dm/Resend keys, store signing, Carta registry, UAT).
+
+---
+
+## 25. Final independent compliance audit (31 December 2026)
+
+This section supersedes earlier estimates in this document. Use
+`documentation/PROPOSAL_COMPLIANCE_MATRIX.md` and `documentation/PRODUCTION_READINESS_REPORT.md`
+for the final exact counts and readiness decision.
+
+- Commission engine: transactional releases with locks, cap by received funds, milestone reversal
+  clawback with rollback, admin reversal, platform/buyer-agent wallet resolution, payout separation.
+  `scripts/commission-audit.mjs` 66/66 pass on the production build.
+- Portal chrome and offline page localized (1,094 keys EN/AM); live panel body copy remains English.
+- Offline/low-bandwidth checks `scripts/low-bandwidth-check.mjs` 9/9 pass; real browser offline
+  navigation test still pending.
+- Full proposal audit `scripts/final-audit.mjs`: 121/121 pass on dev (OTP demo flow). Production
+  build passes separately on commission and offline scripts.
+- Exact matrix counts: Phase 1 19/26 implemented (73.1%), 13/26 tested (50.0%); Phase 2 14/20
+  implemented (70.0%), 7/20 tested (35.0%); Phase 3 8/13 implemented (61.5%), 5/13 tested (38.5%).
+- Open: gateway credentials/specs and verified contract-payment linkage, SMS/email/push live tests,
+  storage keys, store builds, Carta registry, UAT/training/SLA sign-off, production restore drill.
+- Earlier percentage estimates in this file are withdrawn.

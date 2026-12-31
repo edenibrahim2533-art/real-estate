@@ -59,8 +59,11 @@ PASS DB contract status payment + otp signature
 PASS buyer pays contract -> completed
 PASS DB contract completed with reference
 PASS commission split created
-PASS commission split settled
-PASS commission has >=3 parties
+PASS project split waits for milestones (pending at 0 completed)
+PASS no commission paid before a milestone completes
+PASS developer completes the project milestone
+PASS commission split settled after final milestone
+PASS commission entries all have wallets
 PASS commission entries settled
 PASS wallet transactions recorded for split
 PASS buyer submits offer -> 201
@@ -117,5 +120,4 @@ PASS admin pages all 200 (24)
 PASS public pages all 200 (15)
 PASS Amharic home renders Ge'ez
 
-RESULT PASS=118 FAIL=0
-EXIT=0
+RESULT PASS=121 FAIL=0

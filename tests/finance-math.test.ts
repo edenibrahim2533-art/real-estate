@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { milestoneReleaseTarget, splitAmount } from "@/lib/commission-math"
+import { milestoneReleaseTarget, receivedFundsCap, splitAmount } from "@/lib/commission-math"
 import { buildRentSchedule } from "@/lib/rental-schedule"
 import { performanceScore } from "@/lib/agent-score"
 
@@ -53,6 +53,23 @@ describe("milestone commission releases", () => {
     expect(milestoneReleaseTarget(100_000, 0, 0)).toBe(0)
     expect(milestoneReleaseTarget(100_000, 9, 4)).toBe(100_000)
     expect(milestoneReleaseTarget(100_000, -2, 4)).toBe(0)
+  })
+})
+
+describe("verified received funds cap", () => {
+  it("releases the full share only when the price is fully received", () => {
+    expect(receivedFundsCap(100_000, 1_000_000, 1_000_000)).toBe(100_000)
+    expect(receivedFundsCap(100_000, 1_500_000, 1_000_000)).toBe(100_000)
+  })
+
+  it("caps the share in proportion to the received funds", () => {
+    expect(receivedFundsCap(100_000, 500_000, 1_000_000)).toBe(50_000)
+    expect(receivedFundsCap(100_000, 1, 3)).toBe(33_333)
+    expect(receivedFundsCap(100_000, 0, 1_000_000)).toBe(0)
+  })
+
+  it("returns zero for an invalid price", () => {
+    expect(receivedFundsCap(100_000, 500_000, 0)).toBe(0)
   })
 })
 

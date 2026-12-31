@@ -9,7 +9,7 @@ import {
   type ProjectMilestone,
   type ProjectMilestoneStatus,
 } from "@/lib/data-store"
-import { releaseProjectMilestoneCommissions } from "@/lib/finance-store"
+import { projectHasReleasedCommissions, releaseProjectMilestoneCommissions } from "@/lib/finance-store"
 
 const STATUSES: ProjectMilestoneStatus[] = ["planned", "in_progress", "completed"]
 
@@ -77,15 +77,26 @@ export async function PATCH(
     return NextResponse.json({ error: "No valid milestone changes provided." }, { status: 400 })
   }
 
+  const previous = {
+    title: milestone.title,
+    description: milestone.description,
+    status: milestone.status,
+    plannedDate: milestone.plannedDate ?? null,
+    progressPercent: milestone.progressPercent,
+    sortOrder: milestone.sortOrder,
+  }
   const updated = await updateProjectMilestone(milestone.id, patch)
-  await createAudit(user, "project.milestone_updated", `${project.name} — ${milestone.title}`, { milestoneId: milestone.id })
 
-  // Release milestone commission tranches to the four parties of linked sale contracts.
+  // Release or reverse milestone commission tranches for linked sale contracts. If a reversal
+  // cannot debit the already-paid wallets, the milestone change is rolled back and refused.
   try {
     await releaseProjectMilestoneCommissions(project.id, user)
   } catch (error) {
-    console.error("[v0] milestone commission release failed", error)
+    await updateProjectMilestone(milestone.id, previous)
+    const message = error instanceof Error ? error.message : "Unable to settle the commission for this milestone."
+    return NextResponse.json({ error: message }, { status: 409 })
   }
+  await createAudit(user, "project.milestone_updated", `${project.name} — ${milestone.title}`, { milestoneId: milestone.id })
 
   return NextResponse.json({ milestone: updated ?? milestone })
 }
@@ -99,6 +110,12 @@ export async function DELETE(
   if ("error" in context) return context.error
   const { user, project, milestone } = context
 
+  if (await projectHasReleasedCommissions(project.id)) {
+    return NextResponse.json(
+      { error: "Commission has already been released for this project. Reverse the commission split before deleting milestones." },
+      { status: 409 },
+    )
+  }
   await deleteProjectMilestone(milestone.id)
   await createAudit(user, "project.milestone_deleted", `${project.name} — ${milestone.title}`, { milestoneId: milestone.id })
 

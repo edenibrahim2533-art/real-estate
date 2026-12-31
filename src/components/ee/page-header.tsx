@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowLeft, ChevronRight, Home } from "lucide-react"
-import { buildTrail, PORTAL_LABELS, type Crumb, type PortalKey } from "@/lib/portal-nav"
+import { useTranslation } from "@/i18n-context"
+import { buildTrail, navKey, PORTAL_LABELS, type Crumb, type PortalKey } from "@/lib/portal-nav"
 import { cn } from "@/lib/utils"
 
 export interface HeaderTab {
@@ -15,13 +16,14 @@ export interface HeaderTab {
 
 export function PageBreadcrumbs({ portal, trail }: { portal: PortalKey; trail?: Crumb[] }) {
   const pathname = usePathname()
+  const { t } = useTranslation()
   const crumbs = buildTrail(portal, pathname, trail)
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={t("portalBreadcrumb")}>
       <ol className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
         <li>
           <Link
-            aria-label="Marketplace home"
+            aria-label={t("portalMarketplaceHome")}
             className="grid h-6 w-6 place-items-center rounded-full bg-surface/80 transition hover:bg-brandsoft hover:text-primary"
             href="/"
           >
@@ -35,11 +37,11 @@ export function PageBreadcrumbs({ portal, trail }: { portal: PortalKey; trail?: 
               <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-muted/50" />
               {isLast || !crumb.href ? (
                 <span aria-current={isLast ? "page" : undefined} className={cn(isLast && "font-semibold text-foreground")}>
-                  {crumb.label}
+                  {t(navKey(crumb.label))}
                 </span>
               ) : (
                 <Link className="transition hover:text-primary" href={crumb.href}>
-                  {crumb.label}
+                  {t(navKey(crumb.label))}
                 </Link>
               )}
             </li>
@@ -70,6 +72,7 @@ export function PageHeader({
   back?: { href: string; label: string }
 }) {
   const pathname = usePathname()
+  const { t } = useTranslation()
   const crumbs = buildTrail(portal, pathname, trail)
   const parent = crumbs
     .slice(1)
@@ -77,7 +80,7 @@ export function PageHeader({
     .find((crumb) => crumb.href && crumb.href !== pathname && crumb.label !== crumbs[crumbs.length - 1].label)
   const backTarget =
     back ?? (parent?.href ? { href: parent.href, label: parent.label } : { href: `/${portal}`, label: "Dashboard" })
-  const eyebrowText = eyebrow ?? PORTAL_LABELS[portal]
+  const eyebrowText = eyebrow ?? t(navKey(PORTAL_LABELS[portal]))
 
   return (
     <header className="mb-6">
@@ -86,7 +89,7 @@ export function PageHeader({
         {backTarget && (
           <Link className="ee-btn ee-btn-ghost h-9 px-3.5 text-[12px]" href={backTarget.href}>
             <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-            Back to {backTarget.label}
+            {t("portalBackTo", { label: t(navKey(backTarget.label)) })}
           </Link>
         )}
       </div>
@@ -104,7 +107,7 @@ export function PageHeader({
 
       {tabs && tabs.length > 0 && (
         <nav
-          aria-label="Related views"
+          aria-label={t("portalRelatedViews")}
           className="no-scrollbar mt-6 flex gap-1 overflow-x-auto rounded-full border border-line/60 bg-surface/60 p-1.5 backdrop-blur"
         >
           {tabs.map((tab) => {
@@ -142,12 +145,13 @@ export function PageHeader({
 /** Route-level tabs with highlight derived from the current pathname. */
 export function RouteTabs({ tabs }: { tabs: Array<{ label: string; href: string }> }) {
   const pathname = usePathname()
+  const { t } = useTranslation()
   const best = tabs
     .filter((tab) => pathname === tab.href)
     .sort((a, b) => b.href.length - a.href.length)[0]
   return (
     <nav
-      aria-label="Section navigation"
+      aria-label={t("portalSectionNavigation")}
       className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full border border-line/60 bg-surface/60 p-1.5 backdrop-blur"
     >
       {tabs.map((tab) => {

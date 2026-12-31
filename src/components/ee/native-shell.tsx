@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { useTranslation } from "@/i18n-context"
 
 type CapacitorGlobal = { isNativePlatform?: () => boolean }
 
@@ -31,6 +32,7 @@ function toInAppPath(rawUrl: string): string | null {
  */
 export function NativeShell() {
   const router = useRouter()
+  const { t } = useTranslation()
 
   useEffect(() => {
     const capacitor = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor
@@ -64,15 +66,15 @@ export function NativeShell() {
 
       const status = await network.Network.getStatus()
       let offline = !status.connected
-      if (offline) toast.error("You are offline. Some marketplace features need a connection.")
+      if (offline) toast.error(t("nativeOfflineToast"))
 
       const networkListener = await network.Network.addListener("networkStatusChange", (next) => {
         if (!next.connected) {
           offline = true
-          toast.error("You are offline. Some marketplace features need a connection.")
+          toast.error(t("nativeOfflineToast"))
         } else if (offline) {
           offline = false
-          toast.success("Back online")
+          toast.success(t("nativeOnlineToast"))
         }
       })
       cleanups.push(() => void networkListener.remove())
@@ -84,7 +86,7 @@ export function NativeShell() {
       cancelled = true
       cleanups.forEach((cleanup) => cleanup())
     }
-  }, [router])
+  }, [router, t])
 
   return null
 }

@@ -2,11 +2,13 @@ import { NextResponse } from "next/server"
 import {
   createAudit,
   createProjectMilestone,
+  deleteProjectMilestone,
   getProject,
   listProjectMilestones,
   userFromRequest,
   type ProjectMilestoneStatus,
 } from "@/lib/data-store"
+import { releaseProjectMilestoneCommissions } from "@/lib/finance-store"
 
 const STATUSES: ProjectMilestoneStatus[] = ["planned", "in_progress", "completed"]
 
@@ -57,6 +59,14 @@ export async function POST(
     progressPercent,
     sortOrder,
   })
+  // Adding a milestone changes the allocation denominator; re-check releases and roll back on failure.
+  try {
+    await releaseProjectMilestoneCommissions(project.id, user)
+  } catch (error) {
+    await deleteProjectMilestone(milestone.id)
+    const message = error instanceof Error ? error.message : "Unable to recalculate the commission for this milestone."
+    return NextResponse.json({ error: message }, { status: 409 })
+  }
   await createAudit(user, "project.milestone_created", `${project.name} — ${milestone.title}`, { milestoneId: milestone.id })
 
   return NextResponse.json({ milestone }, { status: 201 })

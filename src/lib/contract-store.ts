@@ -901,12 +901,41 @@ async function settleContractCommission(contract: Contract, actor: UserRecord): 
       .limit(1)
     if (existing) return
 
+    // Every party must have a wallet user id, otherwise its share can never be credited.
+    // The platform share goes to the platform admin wallet. A buyer-agent share is only split out
+    // when the contract records a buyer agent; otherwise it stays with the owner.
+    const [platformAdmin] = await db
+      .select({ id: tables.users.id })
+      .from(tables.users)
+      .where(eq(tables.users.role, "admin"))
+      .orderBy(asc(tables.users.id))
+      .limit(1)
+    const meta = (contract.meta ?? {}) as Record<string, unknown>
+    const buyerAgentCandidate = typeof meta.buyerAgentId === "string" ? meta.buyerAgentId : typeof meta.buyerAgentUserId === "string" ? meta.buyerAgentUserId : ""
+    let buyerAgentId: string | null = null
+    let buyerAgentName = "Buyer agent"
+    if (buyerAgentCandidate) {
+      const agent = await findUserById(buyerAgentCandidate)
+      if (agent) {
+        buyerAgentId = agent.id
+        buyerAgentName = agent.name
+      }
+    }
+
+    let ownerPct = contract.commission.ownerPct
+    let listingPct = contract.listingAgentId ? contract.commission.listingAgentPct : 0
+    let buyerPct = buyerAgentId ? contract.commission.buyerAgentPct : 0
+    let platformPct = platformAdmin ? contract.commission.platformPct : 0
+    ownerPct += contract.commission.listingAgentPct - listingPct
+    ownerPct += contract.commission.buyerAgentPct - buyerPct
+    ownerPct += contract.commission.platformPct - platformPct
+
     const parties = [
-      { role: "owner", name: contract.seller || "Owner", userId: contract.ownerId, percent: contract.commission.ownerPct },
-      { role: "listing_agent", name: "Listing agent", userId: contract.listingAgentId, percent: contract.commission.listingAgentPct },
-      { role: "buyer_agent", name: "Buyer agent", userId: null, percent: contract.commission.buyerAgentPct },
-      { role: "platform", name: "EthioEstate platform", userId: null, percent: contract.commission.platformPct },
-    ].filter((party) => party.percent > 0 && (party.role !== "listing_agent" || Boolean(party.userId)))
+      { role: "owner", name: contract.seller || "Owner", userId: contract.ownerId, percent: ownerPct },
+      { role: "listing_agent", name: "Listing agent", userId: contract.listingAgentId, percent: listingPct },
+      { role: "buyer_agent", name: buyerAgentName, userId: buyerAgentId, percent: buyerPct },
+      { role: "platform", name: "EthioEstate platform", userId: platformAdmin?.id ?? null, percent: platformPct },
+    ].filter((party) => party.percent > 0 && Boolean(party.userId))
 
     if (parties.length === 0) return
     const split = await createCommissionSplit(
@@ -925,7 +954,14 @@ async function settleContractCommission(contract: Contract, actor: UserRecord): 
     // Off-plan / project unit deals pay the four parties as construction milestones complete.
     // Other deals settle in one payout as before.
     const [contractLink] = await db
-      .select({ meta: tables.contracts.meta, reservationId: tables.contracts.reservationId })
+      .select({
+        meta: tables.contracts.meta,
+        reservationId: tables.contracts.reservationId,
+        status: tables.contracts.status,
+        priceEtb: tables.contracts.priceEtb,
+        reservationEtb: tables.contracts.reservationEtb,
+        paymentAmountEtb: tables.contracts.paymentAmountEtb,
+      })
       .from(tables.contracts)
       .where(eq(tables.contracts.id, contract.id))
       .limit(1)
@@ -948,7 +984,15 @@ async function settleContractCommission(contract: Contract, actor: UserRecord): 
         return
       }
     }
-    await settleCommissionSplit(split.id, actor)
+    // Only recorded receipts count as verified received funds for the release cap.
+    const verifiedReceivedEtb =
+      contractLink?.status === "completed"
+        ? Number(contractLink.paymentAmountEtb ?? 0) + Number(contractLink.reservationEtb ?? 0)
+        : 0
+    await settleCommissionSplit(split.id, actor, {
+      verifiedReceivedEtb,
+      totalPriceEtb: Number(contractLink?.priceEtb ?? contract.priceEtb),
+    })
   } catch (error) {
     console.error("[v0] automatic commission split failed", error)
   }

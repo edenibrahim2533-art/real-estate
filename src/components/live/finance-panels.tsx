@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 
 interface WalletData {
   wallet: { balanceEtb: number; pendingEtb: number; updatedAt: string }
-  transactions: Array<{ id: string; kind: string; amountEtb: number; memo: string; createdAt: string; reference?: string | null }>
+  transactions: Array<{ id: string; kind: string; amountEtb: number; status?: string; memo: string; createdAt: string; reference?: string | null }>
 }
 
 interface WalletIntent {
@@ -78,10 +78,10 @@ export function WalletPanel() {
     try {
       await apiAction("/api/wallet", "POST", { amountEtb: Number(amount) })
       setAmount("")
-      setMessage("Payout requested — it will arrive on your registered Telebirr/CBE number.")
+      setMessage("Payout request recorded. The amount is reserved in your wallet; no money has left the platform yet. An admin must complete the external transfer.")
       reload()
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Payout failed")
+      setMessage(err instanceof Error ? err.message : "Payout request failed")
     } finally {
       setBusy(false)
     }
@@ -129,8 +129,8 @@ export function WalletPanel() {
           <div className="rounded-2xl border border-line/80 bg-surface/50 p-3.5 text-[12.5px] leading-5 text-muted" role="status">
             <p className="font-semibold text-foreground">Chapa checkout is not connected yet</p>
             <p className="mt-1">
-              An admin needs to add the Chapa secret key under Admin → Payments before wallet top-ups can be paid online. Payouts below keep
-              working as before.
+              An admin needs to add the Chapa secret key under Admin → Payments before wallet top-ups can be paid online. Payout requests below
+              are recorded for manual external settlement.
             </p>
           </div>
         )}

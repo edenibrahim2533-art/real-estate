@@ -77,6 +77,19 @@ export const PORTAL_LABELS: Record<PortalKey, string> = {
   tenant: "Tenant Portal",
 }
 
+/** Dictionary key for a portal navigation, group, role or badge label. */
+export function navKey(label: string): string {
+  return (
+    "pn" +
+    label
+      .replace(/&/g, " And ")
+      .split(/[^A-Za-z0-9]+/)
+      .filter(Boolean)
+      .map((word) => word[0].toUpperCase() + word.slice(1))
+      .join("")
+  )
+}
+
 const owner: NavGroup[] = [
   {
     label: "Overview",

@@ -545,3 +545,21 @@ shells that load the hosted web app.
   pass (3 new milestone release tests); live DB test against project `pr-1` (6 milestones):
   2/6 → ETB 333,333 released, 3/6 → 500,000, 6/6 → 1,000,000 and split settled. Test data removed;
   audit chain verified valid (319 rows).
+
+## 11. 31 December 2026 — final compliance audit corrections
+
+- Commission releases are now transactional (per-split advisory lock + row locks), so concurrent
+  milestone updates cannot pay twice. Platform share credits the admin wallet; buyer-agent share is
+  split only when a buyer agent is named. Releases are capped by recorded received funds.
+  Milestone reversal claws back the excess or rolls back; admin reverse handles cancellations/refunds.
+- Wallet payouts are separated from internal credits: request reserves `pending_etb`; admin confirms
+  `paid` with an external reference or `rejected`. New route `PATCH /api/wallet/payouts/[id]`.
+- Portal chrome (navigation, roles, badges, promos, breadcrumbs) and the offline page are bilingual
+  (1,094 keys EN/AM). Live panel body copy and page titles remain English.
+- Added `scripts/commission-audit.mjs` (66/66 checks), `scripts/low-bandwidth-check.mjs` (9/9 checks),
+  `documentation/OFFLINE_LOW_BANDWIDTH_REPORT.md`, `documentation/PRODUCTION_READINESS_REPORT.md`,
+  rewritten `documentation/EXTERNAL_INTEGRATIONS.md` and final `documentation/PROPOSAL_COMPLIANCE_MATRIX.md`.
+- Checks: tsc exit 0; Vitest 16 files / 117 tests; production build exit 0; final audit 121/121 (dev
+  OTP demo flow); commission audit 66/66 on production build; offline check 9/9.
+- Exact completion counts are in `PROPOSAL_COMPLIANCE_MATRIX.md`. The project is not production-ready
+  until the external checklist and client UAT close.

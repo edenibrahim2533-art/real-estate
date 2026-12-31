@@ -38,3 +38,17 @@ export function milestoneReleaseTarget(amountEtb: number, completed: number, tot
   if (done === total) return Math.round(amountEtb)
   return Math.floor((amountEtb * done) / total)
 }
+
+/**
+ * Upper limit a party may be paid from verified received funds.
+ * When the buyer has paid only part of the price, only the same proportion of the share is released.
+ */
+export function receivedFundsCap(amountEtb: number, verifiedReceivedEtb: number, totalPriceEtb: number): number {
+  const amount = Math.max(0, Math.round(amountEtb))
+  if (amount === 0) return 0
+  const price = Math.round(totalPriceEtb)
+  if (!Number.isFinite(price) || price <= 0) return 0
+  const received = Math.min(Math.max(Math.round(verifiedReceivedEtb), 0), price)
+  if (received >= price) return amount
+  return Math.floor((amount * received) / price)
+}

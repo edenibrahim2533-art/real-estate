@@ -1,32 +1,41 @@
-# External Integrations — Consolidated Setup and Readiness
+# External Dependency Checklist — Registration, Credentials, Configuration and Owners
 
 **Status date:** 31 December 2026
-**Scope:** every service that needs an external account, credential or authority.
-The application never fakes a successful payment, message or verification. Missing
-credentials fail closed and show an honest error in the UI.
+**Rule:** The application never fakes a payment, message or verification. Missing credentials fail
+closed and show an honest error. No secret belongs in the repository or in a frontend bundle.
 
-## 1. Readiness summary
+## Responsible parties
 
-| Integration | Code status | Missing to go live | Where to configure |
-| --- | --- | --- | --- |
-| Chapa (payments) | **Code complete**: hosted checkout, return page, server verify, signed webhook, wallet top-up | `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, `PAYMENT_CALLBACK_URL`, `PAYMENT_WEBHOOK_URL` | Env + `/admin/payments` vault |
-| Telebirr | **Adapter only**: provider entry, credential fields, signed webhook route. No initialize/verify client | Merchant ID, app key, API base URL, webhook secret, official Ethio Telecom spec | Env + `/admin/payments` vault |
-| CBE Birr | **Adapter only**: provider entry, credential fields, signed webhook route. No initialize/verify client | Merchant ID, API key, API base URL, webhook secret, CBE spec | Env + `/admin/payments` vault |
-| SantimPay | **Adapter only**: provider entry, credential fields, signed webhook route. No client | Merchant ID, private key, webhook secret, SantimPay spec | Env + `/admin/payments` vault |
-| Sent.dm (SMS, primary) | **Code complete**: REST v3 send, Svix-style webhook verify, delivery log, EN/AM templates, OTP, reminders, admin page | `SENTDM_API_KEY`, `SENTDM_WEBHOOK_SECRET`, active sender, Ethiopia +251 coverage confirmation | Server env + Sent.dm dashboard |
-| Africa's Talking / Twilio (SMS fallback) | **Code complete** fallback adapter in `src/lib/delivery.ts` | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` or `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Server env |
-| Resend (email) | **Code complete** email adapter; fails closed in production without key | `RESEND_API_KEY`, `EMAIL_FROM` (verified domain) | Server env |
-| Web Push (VAPID) | **Code complete**: VAPID keys auto-generated and stored in `app_settings`, `push_subscriptions`, `/api/push`, service worker handlers | Production HTTPS origin; real browser delivery test | Server env `VAPID_SUBJECT` (optional) |
-| S3-compatible uploads | **Code complete**: `/api/uploads`, MIME/size allowlist, byte-range GET | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_ENDPOINT_URL_S3`, bucket | Server env |
-| Live video (Jitsi link) | **Code complete**: meeting link in appointment flow | Public `JITSI_DOMAIN` (default public instance) | Server env |
-| Android release | **Debug APK built**; shell configured | Release keystore, Play Console account, `assembleRelease` / `.aab` upload | Build workstation or CI |
-| iOS release | **Shell configured**; no build run on Windows | macOS + Xcode, Apple Developer account, signing, TestFlight / App Store | Mac or CI (e.g. Codemagic) |
-| UAT and sign-off | **Not started** | Client testers, per-case pass/fail record, signed acceptance | `UAT_TEST_CASES.md` |
+| Short name | Owner |
+| --- | --- |
+| **Client owner** | Client business owner / authorised signatory |
+| **Client finance** | Client finance/admin team that approves merchant accounts and external payouts |
+| **Client IT** | Client IT/DevOps team that controls the production domain, hosting and DNS |
+| **Developer** | EthioEstate development team (code, configuration and test) |
 
-## 2. Server environment variables
+## Master checklist
 
-Set these in the production host (Vercel project settings) and in
-`.env.development.local` for local tests. Never commit real values.
+| # | Dependency | Registration / start link | Required credentials or account | Configuration steps | Responsible | Status in code |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Chapa (payments) | https://dashboard.chapa.co (docs: https://developer.chapa.co) | `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, `PAYMENT_CALLBACK_URL`, `PAYMENT_WEBHOOK_URL` | Register merchant → API keys → set env or `/admin/payments` vault → webhook URL `https://<domain>/api/payments/webhook/chapa` → test payment with Chapa test card → confirm intent becomes `paid` only after verify | Client owner + Client finance (account); Developer (config/test) | Code complete; live audit proves 503 fail-closed; no live payment tested |
+| 2 | Telebirr | https://telebirr.et (merchant onboarding through Ethio Telecom) | Merchant ID, app key, API base URL, signing key, webhook secret, official API specification | Sign merchant agreement → obtain official spec → set `TELEBIRR_*` → build initialize/verify client in `src/lib/payments.ts` → sandbox test | Client owner + Client finance (agreement); Developer (client build) | Adapter + vault + signed webhook only; initialize/verify client not built |
+| 3 | CBE Birr | https://www.combanketh.et (Commercial Bank of Ethiopia merchant API) | Merchant ID, API key, API base URL, webhook secret, official spec | Request merchant API access → receive spec and credentials → set `CBE_BIRR_*` → implement request/callback verify → test wallet payment | Client owner + Client finance; Developer | Adapter + vault + signed webhook only; client not built |
+| 4 | SantimPay | https://santimpay.com | Merchant ID, private key, API base URL, webhook secret, official docs | Create merchant account → request API access → set `SANTIMPAY_*` → implement checkout and webhook verify → sandbox test | Client owner + Client finance; Developer | Adapter + vault + signed webhook only; client not built |
+| 5 | Sent.dm (SMS primary) | https://sent.dm | `SENTDM_API_KEY` (`sntdm_live_…`), `SENTDM_WEBHOOK_SECRET` (`whsec_…`), active sender ID, Ethiopia +251 coverage | Create API key → register webhook `https://<domain>/api/webhooks/sentdm` → confirm sender and +251 coverage → set env → test EN/AM OTP from `/admin/messaging` in sandbox, then live → confirm delivery log `sent` → `delivered` | Client owner (account/coverage); Developer (config/test) | Code complete: REST v3 send, webhook verify, templates, delivery log; live SMS not tested |
+| 6 | SMS fallback: Africa's Talking / Twilio | https://africastalking.com or https://www.twilio.com | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` or `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Create account → buy/alphanumeric sender → set env → test OTP to +251 number | Client owner; Developer | Code complete fallback in `src/lib/delivery.ts`; optional |
+| 7 | Resend (email) | https://resend.com | `RESEND_API_KEY`, `EMAIL_FROM` (verified domain) | Create account → verify sending domain (DNS) → create API key → set env → test password reset and signing code email → check Resend log | Client IT (DNS/domain); Client owner (account); Developer (test) | Code complete; fails closed in production without key; live email not tested |
+| 8 | Web Push (VAPID) | No account needed; optional `VAPID_SUBJECT` | Production HTTPS origin | Use production HTTPS URL → allow notification permission → confirm subscription row and real browser push | Client IT (HTTPS); Developer (test) | Code complete; real browser push not tested |
+| 9 | File storage (S3-compatible) | https://console.aws.amazon.com/s3 or compatible provider (e.g. https://dash.cloudflare.com) | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_ENDPOINT_URL_S3`, `S3_BUCKET` | Create bucket `ethioestate-uploads` → scoped IAM user/key → set env → upload photo, panorama and ≤60 MB video → verify `/api/uploads/<key>` and Range seek | Client IT (cloud account/bucket); Developer (config/test) | Code complete: upload allowlist, streaming Range GET; production keys pending |
+| 10 | Database (Postgres / Neon) | https://console.neon.tech | `DATABASE_URL` (production branch), backup/PITR settings | Create production project/branch → set `DATABASE_URL` → run `pnpm db:migrate`, `db:seed`, `db:seed:modules` as agreed → perform restore drill from a backup branch | Client IT; Developer (migration/drill support) | Local Postgres verified; production Neon restore drill pending |
+| 11 | Hosting (Vercel or equivalent) | https://vercel.com/new | Hosting account, production domain, DNS access; server env vars | Import repository → set all environment variables in project settings → set `APP_ORIGIN`, `CRON_SECRET`, `OTP_PEPPER` → attach domain → deploy → run `final-audit` and `low-bandwidth-check` against production | Client IT (account/domain); Developer (deploy config) | `vercel.json`, deploy guide and CI config exist; production deploy not performed in audit |
+| 12 | Android release | https://play.google.com/console | Play Console account, release keystore (`.jks` + passwords), `CAPACITOR_SERVER_URL`, `ANDROID_SHA256_CERT_FINGERPRINTS` | Generate release keystore → set `CAPACITOR_SERVER_URL` → `pnpm mobile:sync` → build signed AAB → upload to Play Console → test deep links and store listing | Client owner (Play account); Client IT (keystore custody); Developer (build) | Debug APK built; release build, signing and store upload not done |
+| 13 | iOS release | https://developer.apple.com/programs/ | Apple Developer account, Team ID, signing certificate/provisioning, macOS + Xcode (or macOS CI such as Codemagic) | Enrol Apple Developer → configure bundle ID/signing → build on macOS/CI → TestFlight → App Store review → test deep links | Client owner (Apple account); Developer (build) | Shell configured; never built or tested; blocked without macOS/Xcode |
+| 14 | Carta / title registry | Client's registry or authority contact (no public API identified) | Registered API access, credential, field rules, legal authority | Obtain registry access and specification → implement lookup in moderator flow → verify a title | Client owner (authority/access); Developer (integration) | Manual moderator flag `cartaVerified` only; blocked |
+| 15 | Live video meeting link (optional) | https://meet.jit.si (or self-hosted) | Optional `JITSI_DOMAIN` | Set domain if a private instance is required → test appointment link | Client IT; Developer | Code complete with public default |
+| 16 | UAT, training and sign-off | No link | Client testers, per-case pass/fail record, signed acceptance, training attendees | Deploy staging with real keys → run `UAT_TEST_CASES.md` → record results → deliver `TRAINING_GUIDE.md` → sign acceptance per phase | Client owner (sign-off); Client IT (testers); Developer (support) | Not started (external) |
+| 17 | Expanded-scope pricing and maintenance-portal confirmation | Commercial | Signed change request / scope confirmation | Agree expanded-scope price (Phase 1 apps/KYC/off-plan; Phase 2 dispatch/wallet/contracts; Phase 3 valuation) and confirm tenant maintenance is out of scope | Client owner; Developer | Pending (commercial) |
+
+## Server environment variables (summary)
 
 ```env
 DATABASE_URL=postgres://...
@@ -39,24 +48,14 @@ CHAPA_SECRET_KEY=CHASECK-...
 CHAPA_WEBHOOK_SECRET=...
 PAYMENT_CALLBACK_URL=https://<your-domain>/api/payments/chapa/callback
 PAYMENT_WEBHOOK_URL=https://<your-domain>/api/payments/webhook
-TELEBIRR_MERCHANT_ID=...
-TELEBIRR_APP_KEY=...
-TELEBIRR_API_URL=https://...
-TELEBIRR_WEBHOOK_SECRET=...
-CBE_BIRR_MERCHANT_ID=...
-CBE_BIRR_API_KEY=...
-CBE_BIRR_API_URL=https://...
-CBE_BIRR_WEBHOOK_SECRET=...
-SANTIMPAY_MERCHANT_ID=...
-SANTIMPAY_PRIVATE_KEY=...
-SANTIMPAY_WEBHOOK_SECRET=...
+TELEBIRR_MERCHANT_ID=... TELEBIRR_APP_KEY=... TELEBIRR_API_URL=... TELEBIRR_WEBHOOK_SECRET=...
+CBE_BIRR_MERCHANT_ID=... CBE_BIRR_API_KEY=... CBE_BIRR_API_URL=... CBE_BIRR_WEBHOOK_SECRET=...
+SANTIMPAY_MERCHANT_ID=... SANTIMPAY_PRIVATE_KEY=... SANTIMPAY_WEBHOOK_SECRET=...
 
-# SMS — Sent.dm primary
+# SMS
 SENTDM_API_KEY=sntdm_live_...
 SENTDM_WEBHOOK_SECRET=whsec_...
-# optional: SENTDM_BASE_URL=https://api.sent.dm, SENTDM_SANDBOX=true
-
-# SMS fallback (optional)
+# optional fallback
 AT_USERNAME=... AT_API_KEY=... AT_SENDER_ID=...
 # or TWILIO_ACCOUNT_SID=... TWILIO_AUTH_TOKEN=... TWILIO_FROM=...
 
@@ -68,114 +67,36 @@ EMAIL_FROM="EthioEstate <no-reply@your-domain>"
 AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... AWS_REGION=...
 AWS_ENDPOINT_URL_S3=https://... S3_BUCKET=ethioestate-uploads
 
-# Mobile links
+# Mobile
 CAPACITOR_SERVER_URL=https://<your-domain>
 ANDROID_SHA256_CERT_FINGERPRINTS=...
 APPLE_TEAM_ID=...
 ```
 
-Payment credentials can also be entered at `/admin/payments`. They are stored
-encrypted (AES-256-GCM) in `payment_gateway_credentials` and are never returned to
-the browser. Environment values take precedence as the default source.
+Payment credentials can also be entered at `/admin/payments`. They are stored encrypted
+(AES-256-GCM) in `payment_gateway_credentials`; `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` must be set
+for the vault. Values are never returned to the browser.
 
-## 3. Chapa
+## Setup notes per provider
 
-Code: `src/lib/chapa.ts`, `src/lib/payments.ts`, `src/app/api/payments/*`.
+- **Chapa:** create merchant → Developer → API Keys → copy secret key → set env or vault → restart →
+  test card payment → confirm intent moves `blocked` → `pending` → `paid` only after server verify.
+- **Telebirr / CBE Birr / SantimPay:** do not enable in production before the official spec and a
+  passing sandbox transaction. The fail-closed adapter and signed webhook route are ready; the
+  initialize/verify client must be built from each provider's current specification.
+- **Sent.dm:** register the webhook for `message` events; confirm sender and Ethiopia (+251)
+  coverage; test sandbox EN and AM OTP before live. Webhook signature handling is already tested
+  locally (valid 200, duplicate flagged, tampered 400, missing headers 400).
+- **Resend:** verify the sending domain first; production refuses contract OTP when no provider
+  can deliver, and drawn signature remains available.
+- **Wallet payouts:** an admin must confirm the external transfer
+  (`PATCH /api/wallet/payouts/[id]` with `{action:"paid", externalReference}`). Until then the
+  amount stays reserved in `pending_etb`. Rejection with `{action:"rejected"}` releases the reserve.
 
-1. Create a merchant account at https://dashboard.chapa.co.
-2. Open **Developer → API Keys** and copy the secret key.
-3. Set `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, `PAYMENT_CALLBACK_URL` and
-   `PAYMENT_WEBHOOK_URL` (or enter them at `/admin/payments`).
-4. Restart the server. Run a test payment with the Chapa test card.
-5. Confirm the intent moves `blocked` → `pending` → `paid` only after server verify.
+## Internal verification status
 
-## 4. Telebirr
-
-Code: provider entry and credential fields in `src/lib/payment-providers.ts`;
-signed webhook route exists. The initialize and verify client is **not built**.
-
-1. Sign the merchant agreement with Ethio Telecom and get the merchant ID, app
-   key, API base URL, signing keys and the current API specification.
-2. Set `TELEBIRR_MERCHANT_ID`, `TELEBIRR_APP_KEY`, `TELEBIRR_API_URL`,
-   `TELEBIRR_WEBHOOK_SECRET` (or enter them at `/admin/payments`).
-3. Implement the initialize request, callback verification and payload rules
-   from the official spec in `src/lib/payments.ts`.
-4. Test against the sandbox endpoint before switching to production.
-
-## 5. CBE Birr
-
-Code: provider entry and credential fields only. The client is **not built**.
-
-1. Request CBE Birr merchant API access from the Commercial Bank of Ethiopia.
-2. Collect merchant ID, API key, API base URL, callback rules and the spec.
-3. Set `CBE_BIRR_MERCHANT_ID`, `CBE_BIRR_API_KEY`, `CBE_BIRR_API_URL`,
-   `CBE_BIRR_WEBHOOK_SECRET` (or enter them at `/admin/payments`).
-4. Implement the request and callback verification from the spec.
-5. Test with a CBE Birr test wallet.
-
-## 6. SantimPay
-
-Code: provider entry and credential fields only. The client is **not built**.
-
-1. Create a merchant account at https://santimpay.com and request API access.
-2. Collect merchant ID, private key, API base URL, webhook secret and the spec.
-3. Set `SANTIMPAY_MERCHANT_ID`, `SANTIMPAY_PRIVATE_KEY`,
-   `SANTIMPAY_WEBHOOK_SECRET` (or enter them at `/admin/payments`).
-4. Implement the request and webhook verification from the SantimPay docs.
-5. Test a sandbox payment and confirm the ledger marks the order paid.
-
-## 7. Sent.dm SMS (primary)
-
-Code: `src/lib/sentdm.ts` (REST v3 send + Svix-style webhook verifier),
-`src/lib/sms-templates.ts` (EN/AM templates), `src/lib/sms-delivery.ts`
-(delivery log, reminders, OTP), `src/app/api/webhooks/sentdm/route.ts`,
-`src/app/api/otp/route.ts`, `src/app/api/admin/messaging/route.ts`, admin page
-`/admin/messaging`. Africa's Talking / Twilio code stays in `src/lib/delivery.ts`
-as fallback.
-
-1. In Sent.dm create an API key (starts with `sntdm_live_`). Set `SENTDM_API_KEY`.
-2. Register the webhook `https://<your-domain>/api/webhooks/sentdm` for
-   `message` events. Copy the `whsec_` secret to `SENTDM_WEBHOOK_SECRET`.
-3. Confirm an active SMS sender and confirm coverage for Ethiopia (+251,
-   Ethio Telecom and Safaricom Ethiopia) in the Sent dashboard. If free-form SMS
-   is not enabled, ask Sent to approve the EthioEstate templates.
-4. Open `/admin/messaging` as admin. Keep **Sandbox** ticked, send an English and
-   an Amharic test OTP to a +251 9… / +251 7… number.
-5. Uncheck Sandbox for a live delivery test.
-6. Confirm the delivery log moves from `sent` to `delivered` after the webhook.
-
-Locally verified: webhook signature valid 200, duplicate flagged, tampered 400,
-missing headers 400. Awaiting real key, webhook secret and +251 test sends.
-
-## 8. Email (Resend)
-
-Code: `src/lib/delivery.ts`; fails closed in production without a key.
-
-1. Create an account at https://resend.com and verify a sending domain.
-2. Create an API key.
-3. Set `RESEND_API_KEY` and `EMAIL_FROM`.
-4. Restart and trigger a registration OTP or password reset. Confirm delivery in
-   the Resend log.
-
-## 9. SMS fallback (Africa's Talking / Twilio)
-
-1. Open an account with Africa's Talking or Twilio.
-2. Set the matching env variables (§2).
-3. Restart and send a test OTP to an Ethiopian number.
-
-## 10. UAT and acceptance
-
-1. Deploy a staging build with real Postgres and the keys above.
-2. Create one account per role: buyer, owner, agent, developer, admin.
-3. Run `documentation/UAT_TEST_CASES.md` (sections A–K) with the client.
-4. Record pass/fail per case, attach screenshots for failures, log defects.
-5. The client signs the acceptance sheet. Only then schedule production cutover.
-
-## 11. Ready without external credentials
-
-- Core marketplace flows on seeded Postgres data: register/login, search, listing
-  detail, contact masking, inquiries, viewings, offers, e-contracts (sale, lease,
-  offer), payments ledger with manual confirmation, projects, wallet/admin,
-  bilingual UI, ETB/USD switch.
-- Health endpoint `/api/health`, uptime workflow, backup/restore drill.
-- Tests: 15 files / 109 tests pass; typecheck clean; production build passes.
+- Automated: `tests/chapa.test.ts` (15), `tests/sentdm.test.ts` (6), `tests/delivery.test.ts` (5),
+  `tests/payment-credentials.test.ts` (10); live audit confirms fail-closed gateway responses and
+  no secret leak.
+- Not verified live: real Chapa/Telebirr/CBE Birr/SantimPay payments, Sent.dm SMS delivery,
+  Resend email, browser Web Push, production S3 uploads, signed mobile store builds, Carta registry.

@@ -10,9 +10,11 @@ import { useMarketplace } from "@/context/marketplace-context"
 import { useTranslation } from "@/i18n-context"
 import { useCurrency } from "@/components/ee/currency-preference"
 import {
+  PORTAL_LABELS,
   PORTAL_NAV,
   findActiveLeaf,
   isBranch,
+  navKey,
   type PortalKey,
 } from "@/lib/portal-nav"
 import { cn } from "@/lib/utils"
@@ -22,7 +24,7 @@ export type { PortalKey }
 interface PortalConfig {
   role: string
   badge?: string
-  promo?: { title: string; body: string; cta: string; href: string; image?: string }
+  promo?: { titleKey: string; bodyKey: string; ctaKey: string; href: string; image?: string }
   notificationsHref: string
   settingsHref: string
 }
@@ -32,9 +34,9 @@ const portals: Record<PortalKey, PortalConfig> = {
     role: "Property Owner",
     badge: "Verified Owner",
     promo: {
-      title: "List More Properties",
-      body: "Reach verified buyers and tenants across Ethiopia.",
-      cta: "List Property",
+      titleKey: "portalPromoOwnerTitle",
+      bodyKey: "portalPromoOwnerBody",
+      ctaKey: "portalPromoOwnerCta",
       href: "/owner/add-property",
       image: "/images/apartment.png",
     },
@@ -45,9 +47,9 @@ const portals: Record<PortalKey, PortalConfig> = {
     role: "Verified Agent",
     badge: "Professional",
     promo: {
-      title: "Upgrade to SuperAgent",
-      body: "Higher visibility, more leads and featured listings.",
-      cta: "View Plans",
+      titleKey: "portalPromoAgentTitle",
+      bodyKey: "portalPromoAgentBody",
+      ctaKey: "portalPromoAgentCta",
       href: "/agent/subscription",
     },
     notificationsHref: "/agent/leads",
@@ -57,9 +59,9 @@ const portals: Record<PortalKey, PortalConfig> = {
     role: "Platform Admin",
     badge: "Super Admin",
     promo: {
-      title: "Low-Bandwidth Mode",
-      body: "Optimized for slow internet. Core features available offline.",
-      cta: "Customer view",
+      titleKey: "portalPromoAdminTitle",
+      bodyKey: "portalPromoAdminBody",
+      ctaKey: "portalPromoAdminCta",
       href: "/customer",
     },
     notificationsHref: "/admin/notifications",
@@ -69,9 +71,9 @@ const portals: Record<PortalKey, PortalConfig> = {
     role: "Agency Account",
     badge: "SuperAgent",
     promo: {
-      title: "Upgrade & Grow",
-      body: "Get more leads, higher visibility and priority support.",
-      cta: "View Plans",
+      titleKey: "portalPromoAgencyTitle",
+      bodyKey: "portalPromoAgencyBody",
+      ctaKey: "portalPromoAgencyCta",
       href: "/agency/plans",
     },
     notificationsHref: "/admin/notifications",
@@ -81,9 +83,9 @@ const portals: Record<PortalKey, PortalConfig> = {
     role: "Customer Account",
     badge: "Verified Buyer",
     promo: {
-      title: "Need Help?",
-      body: "Chat with a verified EthioEstate advisor about viewings, offers or payments.",
-      cta: "Chat with support",
+      titleKey: "portalPromoCustomerTitle",
+      bodyKey: "portalPromoCustomerBody",
+      ctaKey: "portalPromoCustomerCta",
       href: "/messages",
     },
     notificationsHref: "/customer/notifications",
@@ -130,7 +132,7 @@ export function PortalShell({
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const { user } = useMarketplace()
-  const { language, setLanguage } = useTranslation()
+  const { language, setLanguage, t } = useTranslation()
   const { currency, setCurrency } = useCurrency()
   const config = portals[portal]
   const groups = PORTAL_NAV[portal]
@@ -139,6 +141,7 @@ export function PortalShell({
   const roleLabel = user ? (ROLE_LABELS[user.role] ?? config.role) : config.role
   const badge =
     user?.kycStatus === "verified" ? config.badge : user?.isVerified ? "Verified" : undefined
+  const portalLabel = t(navKey(PORTAL_LABELS[portal]))
 
   const branchesContainingActive = groups
     .flatMap((group) => group.items)
@@ -165,7 +168,7 @@ export function PortalShell({
     <PortalThemeProvider>
       <div className="portal-root min-h-screen bg-background lg:pl-[280px]">
         <aside
-          aria-label={`${portal} navigation`}
+          aria-label={t("portalNavigationAria", { portal: portalLabel })}
           className={cn(
             "fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col overflow-hidden ee-bg-brand text-cream shadow-lift transition-transform duration-300 ease-out lg:translate-x-0",
             open ? "translate-x-0" : "-translate-x-full"
@@ -186,7 +189,7 @@ export function PortalShell({
           <div className="relative flex items-center justify-between px-5 pb-4 pt-6">
             <Logo tone="light" />
             <button
-              aria-label="Close navigation"
+              aria-label={t("portalCloseNavigation")}
               className="grid h-9 w-9 place-items-center rounded-full text-cream/70 transition hover:bg-cream/10 hover:text-cream lg:hidden"
               onClick={() => setOpen(false)}
               type="button"
@@ -204,20 +207,20 @@ export function PortalShell({
               ) : (
                 <span aria-hidden="true" className="block h-3.5 w-24 animate-pulse rounded-full bg-cream/15" />
               )}
-              <p className="truncate text-[11px] text-cream/60">{roleLabel}</p>
+              <p className="truncate text-[11px] text-cream/60">{t(navKey(roleLabel))}</p>
               {badge && (
                 <span className="mt-1.5 inline-flex items-center rounded-full ee-bg-gold px-2 py-0.5 text-[10px] font-bold text-[#2a1c05]">
-                  {badge}
+                  {t(navKey(badge))}
                 </span>
               )}
             </div>
           </div>
 
-          <nav aria-label={`${portal} primary`} className="ee-scroll relative flex-1 overflow-y-auto px-3 pb-3">
+          <nav aria-label={t("portalPrimaryAria", { portal: portalLabel })} className="ee-scroll relative flex-1 overflow-y-auto px-3 pb-3">
             {groups.map((group) => (
               <div className="mb-4" key={group.label}>
                 <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cream/35">
-                  {group.label}
+                  {t(navKey(group.label))}
                 </p>
                 <ul className="space-y-0.5">
                   {group.items.map((item) => {
@@ -237,7 +240,7 @@ export function PortalShell({
                             href={item.href}
                           >
                             <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={isActive ? 2.3 : 1.9} />
-                            <span className="flex-1 truncate">{item.label}</span>
+                            <span className="flex-1 truncate">{t(navKey(item.label))}</span>
                             {item.badge !== undefined && (
                               <span
                                 className={cn(
@@ -272,7 +275,7 @@ export function PortalShell({
                           type="button"
                         >
                           <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={childActive ? 2.3 : 1.9} />
-                          <span className="flex-1 truncate">{item.label}</span>
+                          <span className="flex-1 truncate">{t(navKey(item.label))}</span>
                           <ChevronDown
                             aria-hidden="true"
                             className={cn("h-4 w-4 shrink-0 text-cream/45 transition-transform duration-200", isOpen && "rotate-180")}
@@ -296,7 +299,7 @@ export function PortalShell({
                                     href={child.href}
                                   >
                                     <ChildIcon className="h-4 w-4 shrink-0" strokeWidth={isActive ? 2.3 : 1.8} />
-                                    <span className="flex-1 truncate">{child.label}</span>
+                                    <span className="flex-1 truncate">{t(navKey(child.label))}</span>
                                     {child.badge !== undefined && (
                                       <span
                                         className={cn(
@@ -327,17 +330,17 @@ export function PortalShell({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img alt="" className="mb-3 h-24 w-full rounded-xl object-cover" src={config.promo.image} />
               )}
-              <p className="font-display text-[14px] font-bold">{config.promo.title}</p>
-              <p className="mt-1 text-[11.5px] leading-4 text-cream/65">{config.promo.body}</p>
+              <p className="font-display text-[14px] font-bold">{t(config.promo.titleKey)}</p>
+              <p className="mt-1 text-[11.5px] leading-4 text-cream/65">{t(config.promo.bodyKey)}</p>
               <Link className="ee-btn ee-btn-gold mt-3 h-9 w-full text-[12.5px]" href={config.promo.href}>
-                {config.promo.cta}
+                {t(config.promo.ctaKey)}
               </Link>
             </div>
           )}
 
           <div className="relative mx-4 mb-3 flex items-center gap-2 sm:hidden">
             <button
-              aria-label={language === "en" ? "Switch to Amharic" : "Switch to English"}
+              aria-label={t(language === "en" ? "portalSwitchToAmharic" : "portalSwitchToEnglish")}
               className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-full border border-cream/15 bg-cream/[0.07] px-3 text-[12px] font-semibold text-cream"
               onClick={() => setLanguage(language === "en" ? "am" : "en")}
               type="button"
@@ -346,7 +349,7 @@ export function PortalShell({
               <ChevronDown className="h-3.5 w-3.5 text-cream/50" />
             </button>
             <button
-              aria-label={`Display currency: ${currency}. Switch to ${currency === "ETB" ? "USD" : "ETB"}`}
+              aria-label={t("portalCurrencyAria", { currency, next: currency === "ETB" ? "USD" : "ETB" })}
               className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-full border border-cream/15 bg-cream/[0.07] px-3 text-[12px] font-semibold text-cream"
               onClick={() => setCurrency(currency === "ETB" ? "USD" : "ETB")}
               type="button"
@@ -361,13 +364,13 @@ export function PortalShell({
             href="/"
           >
             <LogOut className="h-4 w-4" />
-            Back to marketplace
+            {t("portalBackToMarketplace")}
           </Link>
         </aside>
 
         {open && (
           <button
-            aria-label="Close navigation overlay"
+            aria-label={t("portalCloseNavigationOverlay")}
             className="fixed inset-0 z-40 bg-forest/60 backdrop-blur-sm lg:hidden"
             onClick={() => setOpen(false)}
             type="button"
@@ -377,7 +380,7 @@ export function PortalShell({
         <header className="sticky top-0 z-30 border-b border-line/70 bg-card/80 backdrop-blur-xl">
           <div className="flex h-[68px] items-center gap-2.5 px-4 lg:px-8">
             <button
-              aria-label="Open navigation"
+              aria-label={t("portalOpenNavigation")}
               className="grid h-10 w-10 place-items-center rounded-full border border-line/70 bg-card text-foreground transition hover:border-primary/40 lg:hidden"
               onClick={() => setOpen(true)}
               type="button"
@@ -390,17 +393,17 @@ export function PortalShell({
               role="search"
             >
               <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-muted" />
-              <label className="sr-only" htmlFor="portal-search">Search EthioEstate</label>
+              <label className="sr-only" htmlFor="portal-search">{t("portalSearchLabel")}</label>
               <input
                 className="w-full bg-transparent text-[13px] outline-none placeholder:text-muted/80"
                 id="portal-search"
                 name="q"
-                placeholder="Search properties, locations, or agents..."
+                placeholder={t("portalSearchPlaceholder")}
               />
             </form>
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
               <button
-                aria-label={language === "en" ? "Switch to Amharic" : "Switch to English"}
+                aria-label={t(language === "en" ? "portalSwitchToAmharic" : "portalSwitchToEnglish")}
                 className="hidden h-10 items-center gap-1 rounded-full border border-line/70 bg-card/70 px-3 text-[12px] font-semibold text-foreground transition hover:border-primary/40 sm:inline-flex"
                 onClick={() => setLanguage(language === "en" ? "am" : "en")}
                 type="button"
@@ -409,7 +412,7 @@ export function PortalShell({
                 <ChevronDown className="h-3.5 w-3.5 text-muted" />
               </button>
               <button
-                aria-label={`Display currency: ${currency}. Switch to ${currency === "ETB" ? "USD" : "ETB"}`}
+                aria-label={t("portalCurrencyAria", { currency, next: currency === "ETB" ? "USD" : "ETB" })}
                 className="hidden h-10 items-center gap-1 rounded-full border border-line/70 bg-card/70 px-3 text-[12px] font-semibold text-foreground transition hover:border-primary/40 sm:inline-flex"
                 onClick={() => setCurrency(currency === "ETB" ? "USD" : "ETB")}
                 type="button"
@@ -419,7 +422,7 @@ export function PortalShell({
               </button>
               <ThemeToggle className="h-10 w-10 rounded-full border-line/70 bg-card/70" />
               <Link
-                aria-label="Notifications"
+                aria-label={t(navKey("Notifications"))}
                 className="relative grid h-10 w-10 place-items-center rounded-full border border-line/70 bg-card/70 text-foreground transition hover:border-primary/40 hover:text-primary"
                 href={config.notificationsHref}
               >
@@ -427,7 +430,7 @@ export function PortalShell({
                 <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger ring-2 ring-card" />
               </Link>
               <Link
-                aria-label="Account settings"
+                aria-label={t("portalAccountSettings")}
                 className="ml-1 flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition hover:bg-surface"
                 href={config.settingsHref}
               >
@@ -436,7 +439,7 @@ export function PortalShell({
                   <span className="block max-w-[140px] truncate text-[13px] font-bold text-foreground">
                     {user?.name ?? "\u00a0"}
                   </span>
-                  <span className="block text-[11px] text-muted">{roleLabel}</span>
+                  <span className="block text-[11px] text-muted">{t(navKey(roleLabel))}</span>
                 </span>
                 <Settings aria-hidden="true" className="hidden h-4 w-4 text-muted md:block" />
               </Link>
