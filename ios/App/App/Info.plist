@@ -61,5 +61,24 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>am</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>EthioEstate uses the camera to take property photos and video walkthroughs and to attach photos in chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>EthioEstate uses your photos to upload property listings and chat attachments.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>EthioEstate saves property photos and receipts to your photo library when you ask.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>EthioEstate uses your location to show nearby homes on the map and to verify viewing check-ins.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>EthioEstate uses the microphone for masked calls and video walkthroughs.</string>
 </dict>
 </plist>

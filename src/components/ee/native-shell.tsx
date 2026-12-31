@@ -17,7 +17,8 @@ function toInAppPath(rawUrl: string): string | null {
     }
     if (url.protocol === "ethioestate:") {
       const path = `${url.hostname}${url.pathname}`
-      return path.startsWith("/") ? path : `/${path}`
+      const normalized = path.startsWith("/") ? path : `/${path}`
+      return `${normalized}${url.search}${url.hash}`
     }
     return null
   } catch {
@@ -63,6 +64,13 @@ export function NativeShell() {
         if (target) router.push(target)
       })
       cleanups.push(() => void urlListener.remove())
+
+      // Cold start from a deep link: open the target route after the shell loads.
+      const launch = await app.App.getLaunchUrl().catch(() => null)
+      if (launch?.url) {
+        const target = toInAppPath(launch.url)
+        if (target && target !== window.location.pathname + window.location.search) router.push(target)
+      }
 
       const status = await network.Network.getStatus()
       let offline = !status.connected
