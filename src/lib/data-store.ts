@@ -541,6 +541,10 @@ export type PropertySortKey = "createdAt" | "priceEtb" | "viewsCount" | "updated
 export interface PropertyFilters {
   q?: string
   location?: string
+  region?: string
+  subcity?: string
+  neighborhood?: string
+  landmark?: string
   minPrice?: number
   maxPrice?: number
   minBedrooms?: number
@@ -603,6 +607,18 @@ export async function listProperties(filters: PropertyFilters = {}): Promise<Pro
   }
   if (typeof filters.maxArea === "number" && Number.isFinite(filters.maxArea)) {
     conditions.push(sql`${tables.properties.areaSqm} <= ${filters.maxArea}`)
+  }
+  if (filters.region) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'region', '')) = lower(${filters.region})`)
+  }
+  if (filters.subcity) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'subcity', '')) = lower(${filters.subcity})`)
+  }
+  if (filters.neighborhood) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'neighborhood', '')) = lower(${filters.neighborhood})`)
+  }
+  if (filters.landmark) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'landmark', '')) ilike ${'%' + filters.landmark.toLowerCase() + '%'}`)
   }
   const query = (filters.q ?? filters.location ?? "").trim()
   if (query) {
