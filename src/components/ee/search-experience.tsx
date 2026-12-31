@@ -92,25 +92,31 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
     initial.propertyType ? ([initial.propertyType as ListingType].filter((t) => typeOptions.some((o) => o.value === t))) : []
   )
   const [minBeds, setMinBeds] = useState(Number(initial.minBedrooms) || 0)
-  const [minBaths, setMinBaths] = useState(Number(initial.minBathrooms) || 0)
-  const [maxPrice, setMaxPrice] = useState(initial.maxPrice ?? "")
-  const [area, setArea] = useState(initial.area ?? "")
-  const [furnished, setFurnished] = useState<boolean | null>(initial.furnished === "true" ? true : initial.furnished === "false" ? false : null)
-  const [verifiedOnly, setVerifiedOnly] = useState(initial.verifiedOnly !== false)
+  const [minBaths, setMinBaths] = useState(Number(initial.minBathrooms) || 0)
+  const [minPrice, setMinPrice] = useState("")
+  const [maxPrice, setMaxPrice] = useState(initial.maxPrice ?? "")
+  const [area, setArea] = useState(initial.area ?? "")
+  const [furnished, setFurnished] = useState<boolean | null>(initial.furnished === "true" ? true : initial.furnished === "false" ? false : null)
+  const [constructionStatus, setConstructionStatus] = useState<string | null>(initial.constructionStatus || null)
+  const [has3d, setHas3d] = useState(false)
+  const [has360, setHas360] = useState(false)
+  const [hasVideo, setHasVideo] = useState(false)
+  const [hasFloorPlan, setHasFloorPlan] = useState(false)
+  const [verifiedOnly, setVerifiedOnly] = useState(initial.verifiedOnly !== false)
   const [sort, setSort] = useState("newest")
   const [view, setView] = useState<"grid" | "list">("grid")
   const [showFilters, setShowFilters] = useState(false)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [constructionStatus, setConstructionStatus] = useState<string | null>(null)
-
+  const [selected, setSelected] = useState<string | null>(null)
+
   const results = useMemo(() => {
     const term = query.trim().toLowerCase()
     const filtered = listings.filter((listing) => {
       if (listing.purpose !== purpose) return false
       if (types.length > 0 && !types.includes(listing.type)) return false
-      if (minBeds > 0 && listing.beds < minBeds) return false
-      if (minBaths > 0 && listing.baths < minBaths) return false
-      if (maxPrice && listing.price > Number(maxPrice)) return false
+      if (minBeds > 0 && listing.beds < minBeds) return false
+      if (minBaths > 0 && listing.baths < minBaths) return false
+      if (minPrice && listing.price < Number(minPrice)) return false
+      if (maxPrice && listing.price > Number(maxPrice)) return false
       if (area && area === "50" && listing.area > 50) return false
       if (area && area === "100" && (listing.area <= 50 || listing.area > 100)) return false
       if (area && area === "150" && (listing.area <= 100 || listing.area > 150)) return false
@@ -223,12 +229,21 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
             </h2>
             <button
               className="text-[12px] font-semibold text-primary hover:underline"
-              onClick={() => {
-                setTypes([])
-                setMinBeds(0)
-                setMaxPrice("")
-                setLocation("Addis Ababa")
-                setQuery("")
+              onClick={() => {
+                setTypes([])
+                setMinBeds(0)
+                setMinBaths(0)
+                setMinPrice("")
+                setMaxPrice("")
+                setArea("")
+                setFurnished(null)
+                setConstructionStatus(null)
+                setHas3d(false)
+                setHas360(false)
+                setHasVideo(false)
+                setHasFloorPlan(false)
+                setLocation("Addis Ababa")
+                setQuery("")
               }}
               type="button"
             >
@@ -274,6 +289,80 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
                   <span className="tnum ml-auto text-[11.5px] text-muted">{option.count}</span>
                 </label>
               ))}
+            </div>
+          </div>
+
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">{t("priceRange")}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                className="h-10 rounded-xl border border-line bg-card px-3 text-[12px]"
+                onChange={(e) => setMinPrice(e.target.value)}
+                placeholder={t("minPrice")}
+                type="number"
+                value={minPrice}
+              />
+              <input
+                className="h-10 rounded-xl border border-line bg-card px-3 text-[12px]"
+                onChange={(e) => setMaxPrice(e.target.value)}
+                placeholder={t("maxPrice")}
+                type="number"
+                value={maxPrice}
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">{t("furnished")}</p>
+            <div className="flex gap-2">
+              <button
+                className={cn("flex-1 rounded-xl px-3 py-2 text-[12px] font-medium transition", furnished === true ? "bg-primary text-cream" : "border border-line bg-card text-foreground/70 hover:bg-surface")}
+                onClick={() => setFurnished(furnished === true ? null : true)}
+                type="button"
+              >
+                {t("furnishedYes")}
+              </button>
+              <button
+                className={cn("flex-1 rounded-xl px-3 py-2 text-[12px] font-medium transition", furnished === false ? "bg-primary text-cream" : "border border-line bg-card text-foreground/70 hover:bg-surface")}
+                onClick={() => setFurnished(furnished === false ? null : false)}
+                type="button"
+              >
+                {t("furnishedNo")}
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">{t("constructionStatus")}</p>
+            <select aria-label={t("constructionStatus")} className={selectClass} value={constructionStatus ?? ""} onChange={(e) => setConstructionStatus(e.target.value || null)}>
+              <option value="">{t("any")}</option>
+              {constructionOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {t(option.labelKey)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">{t("mediaAvailable")}</p>
+            <div className="space-y-1.5">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13px] text-foreground/85 transition hover:bg-surface/70">
+                <input checked={has3d} className={checkboxClass} onChange={(e) => setHas3d(e.target.checked)} type="checkbox" />
+                {t("has3dModel")}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13px] text-foreground/85 transition hover:bg-surface/70">
+                <input checked={has360} className={checkboxClass} onChange={(e) => setHas360(e.target.checked)} type="checkbox" />
+                {t("has360Tour")}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13px] text-foreground/85 transition hover:bg-surface/70">
+                <input checked={hasVideo} className={checkboxClass} onChange={(e) => setHasVideo(e.target.checked)} type="checkbox" />
+                {t("hasVideo")}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13px] text-foreground/85 transition hover:bg-surface/70">
+                <input checked={hasFloorPlan} className={checkboxClass} onChange={(e) => setHasFloorPlan(e.target.checked)} type="checkbox" />
+                {t("hasFloorPlan")}
+              </label>
             </div>
           </div>
 
@@ -365,10 +454,19 @@ export function SearchExperience({ initial, listings = staticListings }: { initi
               <p className="mt-1.5 text-[13px] text-muted">{t("searchNoMatchBody")}</p>
               <button
                 className="ee-btn ee-btn-primary mt-5 h-10 px-5 text-[13px]"
-                onClick={() => {
-                  setTypes([])
-                  setMinBeds(0)
-                  setMaxPrice("")
+                onClick={() => {
+                  setTypes([])
+                  setMinBeds(0)
+                  setMinBaths(0)
+                  setMinPrice("")
+                  setMaxPrice("")
+                  setArea("")
+                  setFurnished(null)
+                  setConstructionStatus(null)
+                  setHas3d(false)
+                  setHas360(false)
+                  setHasVideo(false)
+                  setHasFloorPlan(false)
                 }}
                 type="button"
               >
