@@ -38,6 +38,21 @@ Requires JDK 21 + Android Studio (Android) and Xcode 16+ (iOS). Neither toolchai
 the v0 sandbox, so the native projects are scaffolded, configured and synced here, and the
 final store builds happen on a workstation or CI (Codemagic, Bitrise, GitHub Actions).
 
+## Environment variables
+
+The mobile shells read these variables at build time (`npm run mobile:sync`).
+
+| Variable | Required in | Default | Effect |
+| --- | --- | --- | --- |
+| `CAPACITOR_SERVER_URL` | All builds | `https://ethioestate.vercel.app` | URL the native shell loads. Use the production domain in release builds. |
+| `CAPACITOR_CLEARTEXT` | Development / QA only | `false` (release) | Set to `true` only for a local or staging HTTP server. Never set in a release build. |
+| `ANDROID_SHA256_CERT_FINGERPRINTS` | Production Android (optional) | — | Comma‑separated SHA‑256 fingerprints for Android App Links. |
+| `ANDROID_PACKAGE_NAME` | Production Android (optional) | `et.ethioestate.app` | Override the package name used in `assetlinks.json`. |
+| `APPLE_TEAM_ID` | Production iOS (optional) | — | Team ID for Universal Links. |
+| `APPLE_BUNDLE_ID` | Production iOS (optional) | `et.ethioestate.app` | Override the bundle ID used in `apple-app-site-association`. |
+
+**Production release rule:** `CAPACITOR_SERVER_URL` must start with `https://` and `CAPACITOR_CLEARTEXT` must be `false` or unset. The release build then has no cleartext HTTP access (Android `network_security_config.xml` sets `cleartextTrafficPermitted="false"`).
+
 ## Pointing a shell at a deployment
 
 `capacitor.config.ts` reads `CAPACITOR_SERVER_URL` (default `https://ethioestate.vercel.app`).
