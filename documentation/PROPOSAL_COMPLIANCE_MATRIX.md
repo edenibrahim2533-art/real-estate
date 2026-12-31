@@ -108,6 +108,41 @@ tested % = TESTED / (all rows except OUT) × 100.
 | **All phases** | 59 | 41 | 25 | - | - | - | 69.5% | 42.4% |
 <!-- COUNTS:END -->
 
+## Incomplete requirements — detailed breakdown (18 items)
+
+### PARTIAL (11 items)
+
+| ID | Requirement | Existing implementation | Missing functionality | Internal work remaining | External dependency |
+| --- | --- | --- | --- | --- | --- |
+| P1-05 | Full Amharic/English bilingual UX | 1,094 EN/AM keys; public chrome, detail pages, auth, dashboard and portal chrome localized; portal-nav tests pass | Live panel body copy and page titles still English; some dashboard labels English only | Translate remaining body copy, page titles and dashboard labels; add missing locale keys | None |
+| P1-18 | Backups and restore | `documentation/BACKUP_RESTORE_DRILL.md` written; local drill documented | Production Neon restore drill not performed | Write automated backup verification script; test restore on staging | Production database access |
+| P1-19 | Low-bandwidth and offline resilience | `public/sw.js`, `public/manifest.webmanifest`, `/offline`, network toasts; `scripts/low-bandwidth-check.mjs` 9/9 pass | Real browser service-worker offline navigation not run | Test SW offline navigation in Chrome; add offline fallback for search results | None |
+| P1-20 | Android application | `android/` configured; debug APK built and tested on emulator; permissions, push, camera, location wired | Release keystore, Play Console upload, device test not done | Build release AAB; test on physical device; verify all proposal workflows | Release keystore, Play Console account |
+| P1-21 | iOS application | `ios/App/**` configured; entitlements, localizations, permissions set | Never built (needs macOS/Xcode and Apple account); no device test | Configure macOS CI; attempt unsigned simulator build; document signing requirements | macOS, Xcode, Apple Developer account |
+| P2-07 | Telebirr payments | Provider entry, credential vault, signed webhook route | No initialize/verify client; needs official spec and credentials | Implement Telebirr API client; add tests; document spec dependency | Telebirr merchant credentials |
+| P2-08 | CBE Birr payments | Provider entry, credential vault, signed webhook route | No client; needs CBE spec and credentials | Implement CBE Birr API client; add tests; document spec dependency | CBE Birr merchant credentials |
+| P2-09 | SantimPay payments | Provider entry, credential vault, signed webhook route | No client; needs SantimPay spec and credentials | Implement SantimPay API client; add tests; document spec dependency | SantimPay merchant credentials |
+| P2-10 | Reservation holding wallet and verified payments | Wallet ledger; top-up credits only after gateway verify; payout request → admin paid/rejected | Gateway top-up needs Chapa key; contract receipts are recorded ledger receipts, not gateway-verified | Complete Chapa top-up flow; add gateway-verified payment test | Chapa merchant credentials |
+| P2-12 | Bilingual OTP/e-signature contracts | `contract-store.ts`, contract PDF, bilingual contract document; `final-audit` (dev): OTP demo, drawn sign | Production OTP delivery needs SMS/email provider | Wire production SMS/email delivery; test OTP delivery end-to-end | SMS/email provider credentials |
+| P3-08 | Health check, uptime monitoring and SLA reporting | `/api/health`, `.github/workflows/uptime.yml`, `SLA_MONITORING.md` | Health endpoint tested; production URL monitor, status page and SLA reports not configured | Configure production uptime monitor; create status page; generate SLA reports | Production hosting URL |
+
+### BLOCKED (1 item)
+
+| ID | Requirement | Existing implementation | Missing functionality | Internal work remaining | External dependency |
+| --- | --- | --- | --- | --- | --- |
+| P1-10 | Carta / title registry verification | Moderator flag `cartaVerified` only | Registry API and legal authority are external | Complete manual verification and approval workflow; treat registry integration as separate dependency | Carta registry API and legal authority |
+
+### EXTERNAL (6 items)
+
+| ID | Requirement | Existing implementation | Missing functionality | Internal work remaining | External dependency |
+| --- | --- | --- | --- | --- | --- |
+| P1-26 | Phase 1 gate: staging demonstration and approval | `UAT_TEST_CASES.md` | Client session and signed acceptance not done | Prepare demo environment; schedule UAT session | Client approval |
+| P2-20 | Phase 2 QA and approval | `UAT_TEST_CASES.md` | Client approval not signed | Prepare QA evidence; schedule approval session | Client approval |
+| P3-11 | Production backup/restore drill | `BACKUP_RESTORE_DRILL.md` | Client production Neon restore drill not performed | Document drill procedure; schedule with client | Client production database access |
+| P3-12 | UAT, training, client demonstration and per-phase approval | `UAT_TEST_CASES.md`, `TRAINING_GUIDE.md` | Not delivered | Prepare training materials; schedule sessions | Client engagement |
+| P3-13 | 100% client IP and source code ownership | Repository ownership / legal assignment | Contractual item | N/A — legal | Legal contract |
+| P3-14 | Expanded-scope pricing agreement | Commercial proposal | Client agreement pending | N/A — commercial | Client agreement |
+
 ## External dependencies
 
 See `documentation/EXTERNAL_INTEGRATIONS.md` for the single consolidated checklist (registration links,

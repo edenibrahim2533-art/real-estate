@@ -544,6 +544,9 @@ export interface PropertyFilters {
   minPrice?: number
   maxPrice?: number
   minBedrooms?: number
+  minBathrooms?: number
+  minArea?: number
+  maxArea?: number
   propertyType?: string
   purpose?: string
   status?: PropertyStatus | "all"
@@ -591,6 +594,15 @@ export async function listProperties(filters: PropertyFilters = {}): Promise<Pro
   }
   if (typeof filters.minBedrooms === "number" && Number.isFinite(filters.minBedrooms)) {
     conditions.push(gte(tables.properties.bedrooms, filters.minBedrooms))
+  }
+  if (typeof filters.minBathrooms === "number" && Number.isFinite(filters.minBathrooms)) {
+    conditions.push(gte(tables.properties.bathrooms, filters.minBathrooms))
+  }
+  if (typeof filters.minArea === "number" && Number.isFinite(filters.minArea)) {
+    conditions.push(gte(tables.properties.areaSqm, filters.minArea))
+  }
+  if (typeof filters.maxArea === "number" && Number.isFinite(filters.maxArea)) {
+    conditions.push(sql`${tables.properties.areaSqm} <= ${filters.maxArea}`)
   }
   const query = (filters.q ?? filters.location ?? "").trim()
   if (query) {
