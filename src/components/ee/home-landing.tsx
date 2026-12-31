@@ -63,17 +63,17 @@ export function HomeLanding({ listings }: { listings: Listing[] }) {
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgba(3,22,16,0.97)_0%,rgba(4,28,21,0.9)_30%,rgba(4,28,21,0.56)_58%,rgba(4,28,21,0.1)_100%)]" />
           <div className="absolute inset-x-0 bottom-0 -z-10 h-56 bg-gradient-to-t from-background via-background/55 to-transparent" />
 
-          <div className="mx-auto max-w-[1400px] px-4 pb-44 pt-16 sm:px-6 lg:px-8 lg:pb-56 lg:pt-24">
+          <div className="mx-auto max-w-[1400px] px-4 pb-28 pt-12 sm:px-6 lg:px-8 lg:pb-36 lg:pt-16">
             <div className="max-w-3xl">
               <p className="ee-kicker ee-kicker--light">{t("homeEyebrow")}</p>
 
-              <h1 className="mt-7 font-display text-[46px] leading-[0.98] text-cream sm:text-[68px] lg:text-[86px]">
+              <h1 className="mt-3 font-display text-[28px] leading-[1.05] text-cream sm:text-[36px] lg:text-[44px]">
                 {t("homeTitleLine1")}
                 <br />
                 <span className="ee-text-gradient italic">{t("homeTitleLine2")}</span>
               </h1>
 
-              <p className="mt-7 max-w-xl text-[15.5px] leading-8 text-cream/70 sm:text-[17px]">
+              <p className="mt-4 max-w-lg text-[13px] leading-6 text-cream/70 sm:text-[14px]">
                 {t("homeSubtitle")}
               </p>
 
@@ -90,7 +90,7 @@ export function HomeLanding({ listings }: { listings: Listing[] }) {
                 </Link>
               </div>
 
-              <dl className="mt-14 grid w-full max-w-3xl grid-cols-2 gap-y-8 border-t border-cream/10 pt-8 sm:grid-cols-4">
+              <dl className="mt-8 grid w-full max-w-3xl grid-cols-2 gap-y-5 border-t border-cream/10 pt-6 sm:grid-cols-4">
                 {stats.map((stat, index) => (
                   <div
                     className={cn(
@@ -125,7 +125,7 @@ export function HomeLanding({ listings }: { listings: Listing[] }) {
           <MarketplaceSearch />
         </section>
 
-        <section aria-label="Why EthioEstate" className="mx-auto max-w-[1400px] px-4 pt-16 sm:px-6 lg:px-8">
+        <section aria-label="Why EthioEstate" className="mx-auto max-w-[1400px] px-4 pt-12 sm:px-6 lg:px-8">
           <Reveal>
             <div className="mb-7 flex items-center gap-5">
               <p className="ee-kicker shrink-0">{t("homeTrustEyebrow")}</p>
@@ -155,16 +155,16 @@ export function HomeLanding({ listings }: { listings: Listing[] }) {
           </Reveal>
         </section>
 
-        <section className="mx-auto max-w-[1400px] px-4 pt-16 sm:px-6 lg:px-8" id="featured">
+        <section className="mx-auto max-w-[1400px] px-4 pt-12 sm:px-6 lg:px-8" id="featured">
           <FeaturedListings listings={listings} />
         </section>
 
-        <section className="mx-auto grid max-w-[1400px] gap-10 px-4 pt-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:px-8">
+        <section className="mx-auto grid max-w-[1400px] gap-6 px-4 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-8 lg:px-8">
           <Reveal>
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
                 <p className="ee-kicker">{t("homeProjectsEyebrow")}</p>
-                <h2 className="mt-3 font-display text-[30px] leading-[1.08] text-foreground sm:text-[36px]">
+                <h2 className="mt-2 font-display text-[20px] leading-[1.1] text-foreground sm:text-[24px]">
                   {t("homeProjectsTitle")}
                 </h2>
                 <p className="mt-2 text-[13px] text-muted">{t("homeProjectsSubtitle")}</p>
@@ -195,10 +195,10 @@ export function HomeLanding({ listings }: { listings: Listing[] }) {
                   </span>
                 </div>
                 <div className="flex flex-col p-6">
-                  <h3 className="font-display text-[25px] leading-tight text-foreground">
+                  <h3 className="font-display text-[18px] leading-tight text-foreground">
                     {featuredProject.name}
                   </h3>
-                  <p className="tnum mt-2 font-display text-[26px] text-primary">
+                  <p className="tnum mt-1 font-display text-[18px] text-primary">
                     {t("homeFromPrice", { price: etb(featuredProject.priceFrom) })}
                   </p>
                   <ul className="mt-4 grid gap-2 text-[12.5px] text-foreground/80 sm:grid-cols-2">
@@ -257,7 +257,7 @@ export function HomeLanding({ listings }: { listings: Listing[] }) {
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
                 <p className="ee-kicker">{t("homeAgentsEyebrow")}</p>
-                <h2 className="mt-3 font-display text-[30px] leading-[1.08] text-foreground sm:text-[36px]">
+                <h2 className="mt-2 font-display text-[20px] leading-[1.1] text-foreground sm:text-[24px]">
                   {t("homeAgentsTitle")}
                 </h2>
                 <p className="mt-2 text-[13px] text-muted">{t("homeAgentsSubtitle")}</p>
