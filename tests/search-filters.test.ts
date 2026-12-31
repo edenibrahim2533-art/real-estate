@@ -74,8 +74,10 @@ describe("search filters", () => {
 
   it("returns empty for impossible filter combination", () => {
     const filtered = sampleListings.filter((l) => {
-      if (l.purpose !== "sale") return false
-      if (l.purpose !== "rent") return false
+      const purpose = l.purpose as string
+      if (purpose !== "sale") return false
+      const secondFilter: string = "rent"
+      if (purpose !== secondFilter) return false
       return true
     })
     expect(filtered).toHaveLength(0)
