@@ -761,3 +761,19 @@ Fixes made during this pass:
 
 Not covered by this audit: real gateway checkout, real SMS/email delivery, signed store
 builds, production deployment.
+
+---
+
+## 16. Milestone-based commission payouts (31 December 2026)
+
+| Check | Result |
+| --- | --- |
+| `pnpm db:migrate` | Applied; 47 tables; `commission_entries.paid_etb` present |
+| `tsc --noEmit` | exit 0 |
+| Vitest | 15 files / 112 tests pass (3 new tests for `milestoneReleaseTarget`) |
+| Live DB test, project `pr-1` (6 milestones) | 2/6 → ETB 333,333 released; 3/6 → 500,000; 6/6 → 1,000,000, split settled, wallet credited 1,000,000 |
+| Test data cleanup | Split, entries, test contract, wallet transaction and audit rows removed; milestone statuses and wallet balance restored; audit chain valid (319 rows) |
+
+Behavior: off-plan/project sale contracts pay the four commission parties in tranches as
+construction milestones complete. The final milestone releases the remaining balance. Deals
+not tied to a project settle in one payout. Repeat calls never pay twice.

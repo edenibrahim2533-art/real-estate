@@ -44,7 +44,7 @@ the client. Money is stored in integer birr (`bigint`).
 | `wallets` | `user_id` PK, `balance_etb`, `pending_etb` | Atomic balance updates under advisory lock. |
 | `wallet_transactions` | `id` PK, `user_id`, `kind`, `amount_etb`, `status`, `reference`, `memo` | Ledger of credits/debits/payouts. |
 | `commission_splits` | `id` PK, `deal_id`, `property_id`, `gross_etb`, `status`, `settled_at` | pending/settled. |
-| `commission_entries` | `id` PK, `split_id`, `party_user_id`, `role`, `percent`, `amount_etb`, `status`, `wallet_tx_id` | Integer-birr shares summing exactly to `gross_etb`. |
+| `commission_entries` | `id` PK, `split_id`, `party_user_id`, `role`, `percent`, `amount_etb`, `paid_etb`, `status`, `wallet_tx_id` | Integer-birr shares summing exactly to `gross_etb`. `paid_etb` tracks cumulative milestone releases. |
 | `reservations` | `id` PK, `unit_id`, `property_id`, `project_id`, `property_title`, `unit_label`, `user_id`, `amount_etb`, `status`, `expires_at` | held/reserved/converted/expired/cancelled. |
 
 ## Monetisation, reviews, chat, payments

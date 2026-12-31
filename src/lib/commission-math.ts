@@ -27,3 +27,14 @@ export function splitAmount(poolEtb: number, parties: CommissionParty[]): Array<
   }
   return floored.map(({ exact: _exact, ...rest }) => rest)
 }
+
+/**
+ * Cumulative amount a party has earned once `completed` of `total` project milestones are done.
+ * Intermediate releases round down; the final milestone releases the full remaining balance.
+ */
+export function milestoneReleaseTarget(amountEtb: number, completed: number, total: number): number {
+  if (total <= 0) return 0
+  const done = Math.min(Math.max(Math.floor(completed), 0), total)
+  if (done === total) return Math.round(amountEtb)
+  return Math.floor((amountEtb * done) / total)
+}

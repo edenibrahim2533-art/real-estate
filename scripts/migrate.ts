@@ -494,6 +494,9 @@ const statements: string[] = [
     created_at text NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS otp_codes_user_idx ON otp_codes (user_id, purpose, created_at)`,
+  /* ------------------------- Milestone commission releases ------------------------- */
+  `ALTER TABLE commission_entries ADD COLUMN IF NOT EXISTS paid_etb bigint NOT NULL DEFAULT 0`,
+  `UPDATE commission_entries SET paid_etb = amount_etb WHERE status = 'settled' AND paid_etb = 0`,
 ]
 
 async function main() {

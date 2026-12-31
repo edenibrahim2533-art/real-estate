@@ -7,7 +7,7 @@ import { defaultCommission, draftAmounts, maskPhone, type CommissionSplit } from
 import { emailConfigured, maskEmail, sendEmail, smsConfigured } from "@/lib/delivery"
 import { sendTransactionalSms } from "@/lib/sms-delivery"
 import { normalizeSmsLanguage, type SmsLanguage } from "@/lib/sms-templates"
-import { createCommissionSplit, settleCommissionSplit } from "@/lib/finance-store"
+import { createCommissionSplit, releaseProjectMilestoneCommissions, settleCommissionSplit } from "@/lib/finance-store"
 
 export { commissionAmounts, maskPhone } from "@/lib/contract-math"
 export type { CommissionSplit } from "@/lib/contract-math"
@@ -294,6 +294,8 @@ export async function createContractFromReservation(reservationId: string, actor
   let ownerId = ""
   let listingAgentId: string | null = null
   let propertySlug = ""
+  let projectId: string | null = null
+  let unitId: string | null = null
   const propertyId = reservation.propertyId ?? null
 
   if (reservation.propertyId) {
@@ -319,6 +321,8 @@ export async function createContractFromReservation(reservationId: string, actor
     if (!unit) return fail(409, "The unit on this reservation is no longer available.")
     const [project] = await db.select().from(tables.projects).where(eq(tables.projects.id, unit.projectId)).limit(1)
     if (!project) return fail(409, "The project on this reservation is no longer available.")
+    projectId = project.id
+    unitId = unit.id
     title = `${project.name} — Unit ${unit.block}-${unit.unitNumber}`
     location = [project.location?.city, project.location?.subcity].filter(Boolean).join(", ")
     image = project.images?.[0] ?? image
@@ -371,6 +375,7 @@ export async function createContractFromReservation(reservationId: string, actor
         reservationEtb,
         amountDueEtb,
         paymentType: "Sale agreement",
+        meta: projectId ? { projectId, unitId } : null,
         contractDate: createdAt,
         completionDate,
         commission,
@@ -916,6 +921,33 @@ async function settleContractCommission(contract: Contract, actor: UserRecord): 
       },
       actor,
     )
+
+    // Off-plan / project unit deals pay the four parties as construction milestones complete.
+    // Other deals settle in one payout as before.
+    const [contractLink] = await db
+      .select({ meta: tables.contracts.meta, reservationId: tables.contracts.reservationId })
+      .from(tables.contracts)
+      .where(eq(tables.contracts.id, contract.id))
+      .limit(1)
+    let projectId = typeof contractLink?.meta?.projectId === "string" ? contractLink.meta.projectId : null
+    if (!projectId && contractLink?.reservationId) {
+      const [reservation] = await db
+        .select({ projectId: tables.reservations.projectId })
+        .from(tables.reservations)
+        .where(eq(tables.reservations.id, contractLink.reservationId))
+        .limit(1)
+      projectId = reservation?.projectId ?? null
+    }
+    if (projectId) {
+      const [milestoneCount] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(tables.projectMilestones)
+        .where(eq(tables.projectMilestones.projectId, projectId))
+      if ((milestoneCount?.count ?? 0) > 0) {
+        await releaseProjectMilestoneCommissions(projectId, actor)
+        return
+      }
+    }
     await settleCommissionSplit(split.id, actor)
   } catch (error) {
     console.error("[v0] automatic commission split failed", error)

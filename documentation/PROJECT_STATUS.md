@@ -531,3 +531,17 @@ shells that load the hosted web app.
 - Checks: `tsc --noEmit` exit 0; Vitest 15 files / 109 tests pass.
 - Open items are unchanged: gateway credentials and specs, Sent.dm and Resend keys, store
   accounts and signing, Carta registry, UAT and sign-off. The project is not 100% until these close.
+
+## 10. 31 December 2026 — milestone-based commission payouts
+
+- Sale contracts for project units now store `meta.projectId` and `meta.unitId`.
+- `releaseProjectMilestoneCommissions()` pays the four parties in proportion to completed
+  `project_milestones` (floor per milestone, full remaining balance on the last one).
+  Credits only the unpaid difference, so repeats are safe. Non-project deals still settle once.
+- Updating a milestone (`PATCH /api/projects/[id]/milestones/[milestoneId]`) triggers the release.
+- New `commission_entries.paid_etb` column (migration applied; settled rows backfilled).
+  Commissions panel shows the released amount for partial payouts.
+- Checks: migration applied (47 tables); `tsc --noEmit` exit 0; Vitest 15 files / 112 tests
+  pass (3 new milestone release tests); live DB test against project `pr-1` (6 milestones):
+  2/6 → ETB 333,333 released, 3/6 → 500,000, 6/6 → 1,000,000 and split settled. Test data removed;
+  audit chain verified valid (319 rows).

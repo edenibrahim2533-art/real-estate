@@ -404,6 +404,7 @@ export const commissionEntries = pgTable("commission_entries", {
   role: text("role").notNull(),
   percent: doublePrecision("percent").notNull(),
   amountEtb: bigint("amount_etb", { mode: "number" }).notNull(),
+  paidEtb: bigint("paid_etb", { mode: "number" }).notNull().default(0),
   status: text("status").notNull().default("pending"),
   walletTxId: text("wallet_tx_id"),
 })

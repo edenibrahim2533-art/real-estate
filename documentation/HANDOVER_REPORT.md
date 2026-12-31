@@ -45,7 +45,7 @@ in this report and in `PROJECT_STATUS.md`.
 | Agent availability, GPS check-in, timed dispatch fallback | Done |
 | Referrals, performance score, league table | Done |
 | Offers, reservations, unit holds, conversion to contract | Done |
-| Wallet ledger, commission split, settlement | Done |
+| Wallet ledger, commission split, settlement | Done; off-plan/project sale deals release the four-party split by construction milestone |
 | Monetisation: subscriptions, boosts, credits, badges | Done |
 | Moderated reviews and ratings | Done |
 | CRM leads, reports, CSV exports | Done |

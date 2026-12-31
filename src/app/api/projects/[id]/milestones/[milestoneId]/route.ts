@@ -9,6 +9,7 @@ import {
   type ProjectMilestone,
   type ProjectMilestoneStatus,
 } from "@/lib/data-store"
+import { releaseProjectMilestoneCommissions } from "@/lib/finance-store"
 
 const STATUSES: ProjectMilestoneStatus[] = ["planned", "in_progress", "completed"]
 
@@ -78,6 +79,13 @@ export async function PATCH(
 
   const updated = await updateProjectMilestone(milestone.id, patch)
   await createAudit(user, "project.milestone_updated", `${project.name} — ${milestone.title}`, { milestoneId: milestone.id })
+
+  // Release milestone commission tranches to the four parties of linked sale contracts.
+  try {
+    await releaseProjectMilestoneCommissions(project.id, user)
+  } catch (error) {
+    console.error("[v0] milestone commission release failed", error)
+  }
 
   return NextResponse.json({ milestone: updated ?? milestone })
 }

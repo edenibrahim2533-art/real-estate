@@ -210,6 +210,7 @@ interface CommissionEntry {
   role: string
   percent: number
   amountEtb: number
+  paidEtb?: number
   status: string
 }
 
@@ -286,6 +287,9 @@ export function CommissionsPanel({ canSettle }: { canSettle?: boolean }) {
                 <span className="text-right">
                   <span className="block text-[12.5px] font-bold">{etb(entry.amountEtb)}</span>
                   <Badge tone={entry.status === "settled" ? "green" : "grey"}>{entry.status}</Badge>
+                  {(entry.paidEtb ?? 0) > 0 && entry.status !== "settled" && (
+                    <span className="mt-1 block text-[10.5px] text-muted">{etb(entry.paidEtb ?? 0)} released</span>
+                  )}
                 </span>
               </li>
             ))}

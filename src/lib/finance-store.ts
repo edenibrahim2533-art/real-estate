@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, lte, ne, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
 import { createAudit, nextId, notify, nowIso, type UserRecord } from "@/lib/data-store"
-import { splitAmount, type CommissionParty } from "@/lib/commission-math"
+import { milestoneReleaseTarget, splitAmount, type CommissionParty } from "@/lib/commission-math"
 import { sendUserSms } from "@/lib/sms-delivery"
 
 export { splitAmount, type CommissionParty } from "@/lib/commission-math"
@@ -19,6 +19,8 @@ export interface CommissionEntry {
   role: string
   percent: number
   amountEtb: number
+  /** Amount already credited to the party wallet. */
+  paidEtb: number
   status: "pending" | "settled"
   walletTxId?: string | null
 }
@@ -96,6 +98,7 @@ export async function createCommissionSplit(
           role: share.role,
           percent: share.percent,
           amountEtb: share.amountEtb,
+          paidEtb: 0,
           status: "pending",
           walletTxId: null,
         })
@@ -121,6 +124,7 @@ export async function createCommissionSplit(
       role: row.role,
       percent: row.percent,
       amountEtb: Number(row.amountEtb),
+      paidEtb: Number(row.paidEtb ?? 0),
       status: row.status as CommissionEntry["status"],
       walletTxId: row.walletTxId,
     })),
@@ -170,10 +174,79 @@ export async function listCommissionSplits(filters: { status?: string; partyUser
         role: entry.role,
         percent: entry.percent,
         amountEtb: Number(entry.amountEtb),
+        paidEtb: Number(entry.paidEtb ?? 0),
         status: entry.status as CommissionEntry["status"],
         walletTxId: entry.walletTxId,
       })),
   }))
+}
+
+/**
+ * Releases each party's share toward a cumulative target. Credits only the unpaid difference,
+ * so a milestone release can be repeated safely and never pays twice.
+ */
+async function releaseSplitToTargets(input: {
+  split: typeof tables.commissionSplits.$inferSelect
+  entries: Array<typeof tables.commissionEntries.$inferSelect>
+  targetFor: (entry: typeof tables.commissionEntries.$inferSelect) => number
+  reference: string
+  memo: string
+  actor: UserRecord | null
+  auditAction: string
+  auditDetail: Record<string, unknown>
+}): Promise<boolean> {
+  const { split, entries, targetFor, reference, memo, actor } = input
+  const timestamp = nowIso()
+  let changed = false
+  let allSettled = true
+  for (const entry of entries) {
+    const amountEtb = Number(entry.amountEtb)
+    const paidEtb = Number(entry.paidEtb ?? 0)
+    const target = Math.min(amountEtb, Math.max(paidEtb, targetFor(entry)))
+    const delta = target - paidEtb
+    let walletTxId = entry.walletTxId
+    if (delta > 0 && entry.partyUserId) {
+      const tx = await creditWallet(entry.partyUserId, delta, {
+        reference,
+        memo,
+        kind: "commission",
+      })
+      walletTxId = tx.id
+      await notify(
+        entry.partyUserId,
+        "Commission released",
+        `ETB ${delta.toLocaleString()} was credited to your wallet for ${split.propertyTitle}.`,
+        "payment",
+      )
+    }
+    const newPaid = entry.partyUserId ? target : amountEtb
+    const settled = newPaid >= amountEtb
+    if (delta > 0 || settled !== (entry.status === "settled")) {
+      await db
+        .update(tables.commissionEntries)
+        .set({ paidEtb: newPaid, status: settled ? "settled" : entry.status, walletTxId })
+        .where(eq(tables.commissionEntries.id, entry.id))
+      changed = true
+    }
+    if (!settled) allSettled = false
+  }
+  if (allSettled && split.status !== "settled") {
+    await db
+      .update(tables.commissionSplits)
+      .set({ status: "settled", settledAt: timestamp })
+      .where(eq(tables.commissionSplits.id, split.id))
+    await createAudit(actor, "commission.split_settled", split.propertyTitle, {
+      splitId: split.id,
+      grossEtb: Number(split.grossEtb),
+    })
+    changed = true
+  } else if (changed) {
+    await createAudit(actor, input.auditAction, split.propertyTitle, {
+      splitId: split.id,
+      ...input.auditDetail,
+    })
+  }
+  return changed
 }
 
 /** Credits every linked party wallet once and marks the split settled. */
@@ -181,27 +254,75 @@ export async function settleCommissionSplit(splitId: string, actor: UserRecord |
   const [split] = await db.select().from(tables.commissionSplits).where(eq(tables.commissionSplits.id, splitId)).limit(1)
   if (!split || split.status === "settled") return undefined
   const entries = await db.select().from(tables.commissionEntries).where(eq(tables.commissionEntries.splitId, splitId))
-  const timestamp = nowIso()
-  for (const entry of entries) {
-    if (entry.status === "settled" || !entry.partyUserId) continue
-    const tx = await creditWallet(entry.partyUserId, Number(entry.amountEtb), {
-      reference: `split:${splitId}`,
-      memo: `${entry.role} share · ${split.propertyTitle}`,
-      kind: "commission",
-    })
-    await db
-      .update(tables.commissionEntries)
-      .set({ status: "settled", walletTxId: tx.id })
-      .where(eq(tables.commissionEntries.id, entry.id))
-    await notify(entry.partyUserId, "Commission settled", `ETB ${Number(entry.amountEtb).toLocaleString()} was credited to your wallet for ${split.propertyTitle}.`, "payment")
-  }
-  await db
-    .update(tables.commissionSplits)
-    .set({ status: "settled", settledAt: timestamp })
-    .where(eq(tables.commissionSplits.id, splitId))
-  await createAudit(actor, "commission.split_settled", split.propertyTitle, { splitId, grossEtb: Number(split.grossEtb) })
+  await releaseSplitToTargets({
+    split,
+    entries,
+    targetFor: (entry) => Number(entry.amountEtb),
+    reference: `split:${splitId}`,
+    memo: `commission share · ${split.propertyTitle}`,
+    actor,
+    auditAction: "commission.split_released",
+    auditDetail: { grossEtb: Number(split.grossEtb) },
+  })
   const all = await listCommissionSplits()
   return all.find((item) => item.id === splitId)
+}
+
+/**
+ * Releases milestone-based commission tranches for every pending split tied to a project.
+ * A project contract split pays out in proportion to completed construction milestones.
+ * The final completed milestone releases the remaining balance and marks the split settled.
+ */
+export async function releaseProjectMilestoneCommissions(
+  projectId: string,
+  actor: UserRecord | null = null,
+): Promise<number> {
+  if (!projectId) return 0
+  const milestones = await db
+    .select({ status: tables.projectMilestones.status })
+    .from(tables.projectMilestones)
+    .where(eq(tables.projectMilestones.projectId, projectId))
+  const total = milestones.length
+  if (total === 0) return 0
+  const completed = milestones.filter((item) => item.status === "completed").length
+
+  const reservationRows = await db
+    .select({ id: tables.reservations.id })
+    .from(tables.reservations)
+    .where(eq(tables.reservations.projectId, projectId))
+  const reservationIds = reservationRows.map((row) => row.id)
+
+  const condition = reservationIds.length
+    ? or(sql`${tables.contracts.meta}->>'projectId' = ${projectId}`, inArray(tables.contracts.reservationId, reservationIds))
+    : sql`${tables.contracts.meta}->>'projectId' = ${projectId}`
+  const contractRows = await db
+    .select({ id: tables.contracts.id })
+    .from(tables.contracts)
+    .where(and(condition, eq(tables.contracts.kind, "sale")))
+  const dealIds = contractRows.map((row) => row.id)
+  if (dealIds.length === 0) return 0
+
+  const splits = await db
+    .select()
+    .from(tables.commissionSplits)
+    .where(and(inArray(tables.commissionSplits.dealId, dealIds), ne(tables.commissionSplits.status, "settled")))
+  let released = 0
+  for (const split of splits) {
+    const entries = await db.select().from(tables.commissionEntries).where(eq(tables.commissionEntries.splitId, split.id))
+    const progress = { completed, total }
+    const changed = await releaseSplitToTargets({
+      split,
+      entries,
+      targetFor: (entry) => milestoneReleaseTarget(Number(entry.amountEtb), progress.completed, progress.total),
+      reference: `split:${split.id}:m${completed}-${total}`,
+      memo: `${completed}/${total} project milestones · ${split.propertyTitle}`,
+      actor,
+      auditAction: "commission.milestone_released",
+      auditDetail: { grossEtb: Number(split.grossEtb), completed, total },
+    })
+    if (changed) released += 1
+  }
+  return released
 }
 
 /* -------------------------------------------------------------------------- */

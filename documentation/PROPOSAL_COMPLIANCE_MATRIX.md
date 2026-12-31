@@ -66,7 +66,7 @@ Evidence paths are relative to the repository root. Live end-to-end evidence com
 | Agent availability, GPS check-in, dispatch, timed fallback | DONE | `/api/agents/availability`, `/api/agents/checkins`, `/api/agents/dispatch`, `src/lib/dispatch-store.ts`; audit passes offer/accept/escalate | None |
 | Offers and reservations | DONE | `/api/offers`, `/api/reservations`; audit passes reserve → convert → contract | None |
 | Wallet ledger and settlements | DONE | `src/lib/finance-store.ts`; advisory locks, idempotent settle | Gateway top-up needs Chapa key |
-| Commission split engine | DONE | Four parties, largest-remainder rounding, auto settle on sale completion | Milestone-based split not built (single-shot by design) |
+| Commission split engine | DONE | Four parties, largest-remainder rounding, automatic on sale completion. Project/off-plan unit contracts pay each party in tranches as construction milestones complete; the final milestone releases the balance. Other deals settle in one payout. `paid_etb` tracks releases; UI shows released amount. | None |
 | Subscriptions, boosts, credit packs, badges | DONE | `/api/subscriptions`, `/api/boosts`, `/api/credits`, `/api/admin/badges`; audit passes | None |
 | Moderated reviews and ratings | DONE | `/api/reviews`, moderation queue | None |
 | Reports and CSV exports | DONE | `/api/reports`; role-scoped | None |

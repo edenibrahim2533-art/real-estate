@@ -700,3 +700,25 @@ current tree (47 tables, 947 EN / 947 AM keys, 15 Vitest files / 109 tests).
 - Phase 2: ~90%
 - Phase 3: ~85%
 - Overall: ~92% — not 100%.
+
+---
+
+## 24. Milestone-based four-party commission splitting (31 December 2026)
+
+The proposal (page 5) lists "automated milestone-based four-party commission splitting".
+This pass adds it for off-plan/project unit sales.
+
+- Unit reservations converted to contracts store `meta.projectId` and `meta.unitId`.
+- On completion payment, a project contract creates the four-party split (idempotent).
+  Payouts are released as `project_milestones` complete: `floor(amount × done / total)` per
+  milestone; the last milestone pays the remaining balance and marks the split settled.
+- Updating a milestone via `PATCH /api/projects/[id]/milestones/[milestoneId]` triggers the release.
+- Non-project sale deals still settle in one payout. Manual `/api/commissions` settlement is kept.
+- `commission_entries.paid_etb` tracks cumulative releases; partial payouts are safe to repeat.
+
+| # | Item | Was | Now | Evidence |
+| --- | --- | --- | --- | --- |
+| C26 / F17 | Milestone-based four-party commission splitting | ✅ (single-shot) | ✅ (milestone-based for project deals) | `releaseProjectMilestoneCommissions`, `milestoneReleaseTarget`, migrate + 112 tests, live DB test on `pr-1` |
+
+Open item removed: milestone-based commission splitting. Other open items are unchanged
+(gateway credentials and specs, Sent.dm/Resend keys, store signing, Carta registry, UAT).

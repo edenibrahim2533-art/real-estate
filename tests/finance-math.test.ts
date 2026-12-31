@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { splitAmount } from "@/lib/commission-math"
+import { milestoneReleaseTarget, splitAmount } from "@/lib/commission-math"
 import { buildRentSchedule } from "@/lib/rental-schedule"
 import { performanceScore } from "@/lib/agent-score"
 
@@ -31,6 +31,28 @@ describe("commission split", () => {
 
   it("returns zeros for an empty or zero pool", () => {
     expect(splitAmount(0, [{ role: "a", name: "A", percent: 100 }])[0].amountEtb).toBe(0)
+  })
+})
+
+describe("milestone commission releases", () => {
+  it("releases a share after each completed milestone and the full balance at the end", () => {
+    expect(milestoneReleaseTarget(100_000, 0, 4)).toBe(0)
+    expect(milestoneReleaseTarget(100_000, 1, 4)).toBe(25_000)
+    expect(milestoneReleaseTarget(100_000, 2, 4)).toBe(50_000)
+    expect(milestoneReleaseTarget(100_000, 3, 4)).toBe(75_000)
+    expect(milestoneReleaseTarget(100_000, 4, 4)).toBe(100_000)
+  })
+
+  it("rounds intermediate releases down and pays the remainder on the last milestone", () => {
+    expect(milestoneReleaseTarget(100, 1, 3)).toBe(33)
+    expect(milestoneReleaseTarget(100, 2, 3)).toBe(66)
+    expect(milestoneReleaseTarget(100, 3, 3)).toBe(100)
+  })
+
+  it("handles zero milestones and out-of-range counts safely", () => {
+    expect(milestoneReleaseTarget(100_000, 0, 0)).toBe(0)
+    expect(milestoneReleaseTarget(100_000, 9, 4)).toBe(100_000)
+    expect(milestoneReleaseTarget(100_000, -2, 4)).toBe(0)
   })
 })
 
