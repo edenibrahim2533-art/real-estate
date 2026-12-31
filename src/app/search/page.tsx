@@ -26,6 +26,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
             propertyType: pick("propertyType"),
             location: pick("location"),
             minBedrooms: pick("minBedrooms"),
+            minBathrooms: pick("minBathrooms"),
+            maxPrice: pick("maxPrice"),
+            area: pick("area"),
+            furnished: pick("furnished"),
+            constructionStatus: pick("constructionStatus"),
+            verifiedOnly: pick("verifiedOnly") !== "false",
             q: pick("q"),
           }}
         />
