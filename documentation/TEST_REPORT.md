@@ -777,3 +777,30 @@ builds, production deployment.
 Behavior: off-plan/project sale contracts pay the four commission parties in tranches as
 construction milestones complete. The final milestone releases the remaining balance. Deals
 not tied to a project settle in one payout. Repeat calls never pay twice.
+
+---
+
+## 17. Final independent proposal compliance audit (31 December 2026)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `tsc --noEmit` | Exit 0 |
+| Unit tests | `vitest run` | 16 files / 117 tests pass |
+| Production build | `next build` | Exit 0 |
+| Commission engine audit | `node scripts/commission-audit.mjs http://127.0.0.1:3100` | **66/66 pass** |
+| Full proposal audit | `node scripts/final-audit.mjs http://127.0.0.1:3200` (dev, OTP demo) | **121/121 pass**, exit 0 |
+| Offline / low-bandwidth | `scripts/low-bandwidth-check.mjs` | 9/9 pass |
+| Amharic portal chrome | HTTP with `ee_lang=am` | Amharic sidebar, role, promo and offline page rendered |
+
+Commission engine checks proved: percentage totals 100; exact largest-remainder split; platform
+share credited to the admin wallet; four-party manual split credits all four wallets; milestone
+tranches partial then settled; 12 simultaneous milestone updates pay the target once; release
+capped by received funds; milestone reversal clawback; rollback on insufficient wallet balance
+(409, milestone unchanged); admin refund/cancel reversal; non-admin 403; re-settle 409; payout
+request reserved pending and admin paid/rejected separation; blocked gateway payment does not
+credit a wallet; audit chain valid after the run.
+
+Full audit log: `documentation/FINAL_AUDIT_2026-12-31.log`.
+Exact completion counts: `documentation/PROPOSAL_COMPLIANCE_MATRIX.md`.
+Readiness decision: `documentation/PRODUCTION_READINESS_REPORT.md` — not ready for production until
+external credentials, store builds and client UAT/sign-off close.
