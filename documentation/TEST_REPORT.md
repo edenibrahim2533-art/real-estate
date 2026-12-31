@@ -726,3 +726,38 @@ transaction), routes `/api/payments/[reference]`, `/api/payments/chapa/callback`
   the return page verifies with Chapa directly.
 - The dev server was restarted after `pnpm build` (the build replaces `.next`), as noted in
   AGENTS.md.
+
+---
+
+## 15. Final proposal audit (31 December 2026)
+
+`node scripts/final-audit.mjs` ran against `http://127.0.0.1:3000` with local Postgres 16.
+Full log: `documentation/FINAL_AUDIT_2026-12-31.log`.
+
+| Check | Result |
+| --- | --- |
+| Final audit script | **PASS=118 FAIL=0**, exit 0 |
+| TypeScript (`tsc --noEmit`) | exit 0 |
+| Vitest | 15 files / 109 tests pass |
+| Audit chain after the run | `valid: true`, 319 rows checked |
+| Android debug APK | Exists at `android/app/build/outputs/apk/debug/app-debug.apk` |
+
+What the audit covered: RBAC denials, payment fail-closed checks and no secret leak,
+audit chain, MFA round trip, property create → moderate → publish, hybrid agent application
+and assignment, collaboration, KYC, projects/units, referrals, reservations → contract,
+leases and rent payments, subscriptions, boosts, credits, badges, dispatch and timed
+escalation, cron, valuation, rental yield, masked chat, calls, health, and all role pages
+(buyer 13, owner 17, agent 20, admin 24) plus public pages.
+
+Fixes made during this pass:
+
+- `createAudit` now assigns the next `seq` inside the advisory lock. Before this, new rows had
+  a null `seq`, so the chain could break after the next append. `rechain-audit.ts` orders null
+  rows last. 204 rows were re-chained, then verified valid.
+- `decideAgentApplication` stored the listing slug as `agent_assignments.property_id`; it now
+  stores the listing id, matching the contract and listing checks.
+- `scripts/final-audit.mjs` page lists were corrected: removed `/admin/users` and `/properties`
+  (no such pages; the real routes are `/admin/customers`, `/api/admin/users` and `/search`).
+
+Not covered by this audit: real gateway checkout, real SMS/email delivery, signed store
+builds, production deployment.

@@ -92,11 +92,96 @@ Result: `BUILD SUCCESSFUL`, APK at `android/app/build/outputs/apk/debug/app-debu
 This is a debug-signed build that loads `CAPACITOR_SERVER_URL`; a store release
 still needs a release keystore and `assembleRelease` / Xcode signing.
 
+## Local iOS project status (31 December 2026)
+
+The iOS shell exists and is configured. Files:
+`ios/App/App.xcodeproj`, `ios/App/App/Info.plist`, `ios/App/CapApp-SPM/Package.swift`,
+`ios/App/App/Assets.xcassets`, `ios/App/App/Base.lproj/LaunchScreen.storyboard`,
+`AppDelegate.swift`, `SceneDelegate.swift`, `App.swift`, `CapacitorView.swift`.
+
+| Setting | Value |
+| --- | --- |
+| Bundle ID | `et.ethioestate.app` |
+| Display name | EthioEstate |
+| Minimum iOS | 15.0 |
+| URL scheme | `ethioestate://` |
+| Launch colour | `#0e3b2c` |
+| Dependency manager | Swift Package Manager (`CapApp-SPM`), no CocoaPods files |
+| Encryption declaration | `ITSAppUsesNonExemptEncryption = false` (HTTPS only) |
+| App icon / splash | `Assets.xcassets` + `LaunchScreen.storyboard` from `assets/` |
+
+**No iOS build was run.** Xcode and the iOS SDK do not run on Windows. The files are
+ready for a Mac or a cloud macOS runner.
+
+### iOS build and App Store steps (on a Mac or cloud Mac)
+
+1. Install Xcode 16+, accept the licence, run `sudo xcodebuild -runFirstLaunch`.
+2. Set `CAPACITOR_SERVER_URL=https://<production-domain>` and run `npm run mobile:sync`.
+3. Run `npm run mobile:open:ios` (or `npx cap open ios`).
+4. In Xcode open target **App → Signing & Capabilities**: pick the Apple team, confirm
+   bundle ID `et.ethioestate.app`, add **Associated Domains** →
+   `applinks:<production-domain>`.
+5. Confirm `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`.
+6. Set the host in `ios/App/App/Info.plist` universal-link setup if it differs.
+7. Select **Any iOS Device**, then **Product → Archive**. Validate and upload to
+   App Store Connect / TestFlight.
+8. Add internal testers and smoke test on a device (sign in, search, save, inquiry,
+   viewing request, offer, call).
+9. Submit for App Store review with privacy answers (account, photos, messages,
+   location) and the privacy policy URL.
+
+Requires an Apple Developer Program membership (99 USD/year).
+
+## Android release signing and Play Store steps
+
+Current artefact: debug-signed APK at
+`android/app/build/outputs/apk/debug/app-debug.apk` (5.8 MB, `et.ethioestate.app`,
+versionCode 1, versionName 1.0, compileSdk/targetSdk 37, minSdk 26).
+The debug APK is for device testing only. Play Store rejects it.
+
+1. Create a release keystore once and keep it in a password manager and CI secrets:
+   ```bash
+   keytool -genkeypair -v -keystore ethioestate-release.keystore \
+     -alias ethioestate -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Add signing to `android/app/build.gradle` (or `android/keystore.properties` read by
+   Gradle) with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Never commit
+   the keystore or passwords.
+3. Bump `versionCode` and `versionName` in `android/app/build.gradle`.
+4. Set `CAPACITOR_SERVER_URL=https://<production-domain>` and run `npm run mobile:sync`.
+5. Build the bundle:
+   ```bash
+   cd android
+   export JAVA_HOME=<JDK 21>
+   <gradle>/bin/gradle bundleRelease --no-daemon
+   ```
+   Output: `android/app/build/outputs/bundle/release/app-release.aab`.
+6. In Google Play Console create the app (`et.ethioestate.app`), enable **Play App
+   Signing**, upload the `.aab` to internal testing, then production.
+7. Fill the Data safety form (account, photos, messages, location) and the privacy
+   policy URL.
+8. Add the Play App Signing SHA-256 and upload-key SHA-256 to
+   `ANDROID_SHA256_CERT_FINGERPRINTS` on the server so `assetlinks.json` resolves.
+9. Install from the internal test track and smoke test the same flow as iOS.
+
 ## Store release checklist
 
 - [ ] `CAPACITOR_SERVER_URL` set to the production domain, `npm run mobile:sync` re-run.
-- [ ] Version bumped (`android/app/build.gradle`, `ios/App/App.xcodeproj` `MARKETING_VERSION`).
+- [ ] Version bumped (`android/app/build.gradle`, iOS `MARKETING_VERSION`).
 - [ ] Privacy policy + data-safety answers (accounts, photos, messages, location are collected).
-- [ ] Signing keys stored in CI secrets; Play App Signing and App Store Connect app created.
-- [ ] Deep link endpoints verified with `curl -I https://<host>/.well-known/assetlinks.json`.
+- [ ] Android release keystore created and stored in CI secrets; Play App Signing on.
+- [ ] Apple Developer account, App Store Connect app and signing team set.
+- [ ] Deep link endpoints verified with `curl -I https://<host>/.well-known/assetlinks.json`
+      and `https://<host>/.well-known/apple-app-site-association`.
 - [ ] Smoke test on device: sign in, search, save, inquiry, viewing request, offer.
+
+## What is done here vs external
+
+| Item | State |
+| --- | --- |
+| App ID, icons, splash, deep link scheme, universal/App Links endpoints | Done in repo |
+| Android debug build | Done (APK exists) |
+| Android release signing + `.aab` | Needs keystore and Play Console account |
+| iOS project and configuration | Done in repo |
+| iOS build, TestFlight, App Store | Needs macOS/Xcode and Apple account |
+| Store listings, privacy forms, device smoke tests | Needs client accounts and devices |

@@ -31,7 +31,7 @@ async function main() {
     target: string
     detail: unknown
     created_at: string
-  }>("SELECT id, seq, actor_id, actor_name, action, target, detail, created_at FROM audit_logs ORDER BY seq ASC")
+  }>("SELECT id, seq, actor_id, actor_name, action, target, detail, created_at FROM audit_logs ORDER BY seq ASC NULLS LAST, created_at ASC, id ASC")
 
   let prevHash = AUDIT_GENESIS_HASH
   let previousSeq = 0

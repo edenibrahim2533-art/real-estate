@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto"
-import { and, asc, desc, eq, gte, ilike, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gte, ilike, inArray, isNotNull, lt, ne, or, sql, type SQL } from "drizzle-orm"
 import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
 import { hashPassword } from "@/lib/password"
@@ -1607,11 +1607,13 @@ export async function createAudit(
   const row = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${AUDIT_CHAIN_LOCK})`)
     const [previous] = await tx
-      .select({ hash: tables.auditLogs.hash })
+      .select({ hash: tables.auditLogs.hash, seq: tables.auditLogs.seq })
       .from(tables.auditLogs)
+      .where(isNotNull(tables.auditLogs.seq))
       .orderBy(desc(tables.auditLogs.seq))
       .limit(1)
     const prevHash = previous?.hash ?? AUDIT_GENESIS_HASH
+    const nextSeq = (previous?.seq ?? 0) + 1
     const hash = auditHash({ prevHash, id, actorId, actorName, action, target, detail, createdAt })
     const [inserted] = await tx
       .insert(tables.auditLogs)
@@ -1623,6 +1625,7 @@ export async function createAudit(
         target,
         detail: detail ?? null,
         createdAt,
+        seq: nextSeq,
         prevHash,
         hash,
       })
@@ -1932,7 +1935,7 @@ export async function decideAgentApplication(
     const ownerId = property?.ownerId ?? project?.developerUserId
     if (ownerId && (property || project)) {
       assignment = await createAgentAssignment({
-        propertyId: property ? property.slug ?? property.id : application.targetId,
+        propertyId: property ? property.id : application.targetId,
         propertyTitle: property?.title ?? project?.name ?? application.targetName,
         agent: { id: application.agentUserId, name: application.agentName },
         ownerId,

@@ -1,6 +1,6 @@
 # EthioEstate — Project Status
 
-**Last updated:** 29 December 2026
+**Last updated:** 31 December 2026
 **Proposal baseline:** *Real Estate Marketplace — Complete Software Development Proposal & System Requirements* (Website + Android + iOS, three phases)
 **Related documents:** `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `DATABASE_SCHEMA.md`, `RUN_PROJECT.md`, `DEPLOYMENT_GUIDE.md`, `SECURITY_REPORT.md`, `USER_MANUAL.md`, `HANDOVER_REPORT.md`, `TEST_REPORT.md`, `MOBILE_APPS.md`, `AGENTS.md`
 
@@ -513,3 +513,21 @@ shells that load the hosted web app.
   upload/media API checks, two-session browser verification of a live video co-tour (masked
   aliases, live two-way video, mute, end-call, history) plus the co-tour and market-intelligence
   pages. Evidence is in `documentation/TEST_REPORT.md` §10–§13.
+
+---
+
+## 9. 31 December 2026 — final audit pass
+
+- Fixed the audit chain sequence: `createAudit` now assigns the next `seq` inside the
+  advisory lock, and `rechain-audit.ts` sorts rows with a null `seq` last.
+- Fixed agent assignment: owner approval now stores the listing id in
+  `agent_assignments.property_id` (same key as contracts and listing checks).
+- Added `scripts/final-audit.mjs` (118 checks) and `documentation/FINAL_AUDIT_2026-12-31.log`:
+  **PASS=118 FAIL=0**, exit 0. Audit chain valid after the run (319 rows).
+- Added `documentation/PROPOSAL_COMPLIANCE_MATRIX.md` (requirement → status → evidence → open item).
+- Consolidated `EXTERNAL_INTEGRATIONS.md`, `MOBILE_APPS.md` (Android signing and store steps, iOS
+  configuration and App Store steps), `SECURITY_REPORT.md` (production readiness checklist) and
+  `HANDOVER_REPORT.md`.
+- Checks: `tsc --noEmit` exit 0; Vitest 15 files / 109 tests pass.
+- Open items are unchanged: gateway credentials and specs, Sent.dm and Resend keys, store
+  accounts and signing, Carta registry, UAT and sign-off. The project is not 100% until these close.

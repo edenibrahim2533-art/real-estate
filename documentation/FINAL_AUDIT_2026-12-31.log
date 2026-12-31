@@ -1,0 +1,121 @@
+PASS unauth /api/leases -> 401
+PASS buyer /api/admin/users -> 403
+PASS buyer /api/reports -> 403
+PASS buyer /api/admin/messaging -> 403
+PASS agent /api/admin/users -> 403
+PASS /api/payments returns providers
+PASS chapa checkout not ready without key
+PASS /api/payments no secret values
+PASS chapa payment intent blocked 503
+PASS chapa webhook bad signature rejected
+PASS audit chain valid
+PASS MFA enroll returns secret
+PASS MFA confirm returns 8 recovery codes
+PASS MFA login challenge
+PASS MFA login with code succeeds
+PASS MFA disable succeeds
+PASS owner creates property -> 201
+PASS property has Ethiopian address + media
+PASS DB property status pending_review
+PASS DB property panorama stored
+PASS buyer create property -> 403
+PASS buyer moderate property -> 403
+PASS owner (non-admin) moderate -> 403
+PASS admin publishes + Carta verifies
+PASS DB property published & carta verified
+PASS public can read published property
+PASS register second agent
+PASS agent2 login ok
+PASS agent applies to represent property
+PASS owner approves agent application
+PASS DB active assignment created
+PASS assigned agent edits listing -> 200
+PASS non-assigned agent edit -> 403
+PASS cross-company collaboration created
+PASS DB collaboration row exists
+PASS agent2 submits KYC
+PASS admin verifies KYC
+PASS DB user kyc_status verified
+PASS agent creates referral code
+PASS referral click tracked
+PASS register buyer with referral code
+PASS DB user referred_by_code set
+PASS DB referral signup event recorded
+PASS developer creates project -> 201
+PASS developer adds unit -> 201
+PASS developer adds milestone -> 201
+PASS DB project slug stored
+PASS public project page 200
+PASS public units list 200
+PASS buyer reserves unit -> 201
+PASS DB reservation held
+PASS DB unit status held
+PASS reservation convert -> contract
+PASS buyer reviews contract
+PASS contract OTP issued (demo)
+PASS wrong OTP rejected 400
+PASS buyer signs contract with OTP
+PASS DB contract status payment + otp signature
+PASS buyer pays contract -> completed
+PASS DB contract completed with reference
+PASS commission split created
+PASS commission split settled
+PASS commission has >=3 parties
+PASS commission entries settled
+PASS wallet transactions recorded for split
+PASS buyer submits offer -> 201
+PASS owner accepts offer
+PASS offer agreement contract created
+PASS buyer signs offer agreement (drawn)
+PASS DB offer contract completed
+PASS contract document HTML 200
+PASS contract document contains Amharic
+PASS mandate contract created
+PASS agent signs mandate (drawn)
+PASS DB mandate completed
+PASS mandate activated assignment
+PASS owner creates lease -> 201
+PASS DB lease active
+PASS lease generates rent schedule
+PASS tenant pays rent instalment
+PASS DB rent payment recorded paid
+PASS tenant requests renewal
+PASS owner renews lease
+PASS DB lease renewed
+PASS lease e-contract created
+PASS tenant signs lease contract
+PASS DB lease contract completed
+PASS tenant portal lists leases
+PASS agent subscribes (pro)
+PASS DB subscription active
+PASS owner boosts listing
+PASS DB boost row exists
+PASS agent buys credit pack
+PASS DB credit ledger entry exists
+PASS admin grants badge
+PASS DB badge stored
+PASS owner creates dispatch
+PASS DB dispatch task offered
+PASS dispatch has >=1 candidate
+PASS offered agent accepts dispatch
+PASS second dispatch created
+PASS decline escalates to next agent
+PASS cron maintenance runs
+PASS valuation API returns data
+PASS rental yield API returns data
+PASS conversation created
+PASS masked message sent
+PASS call starts ringing
+PASS callee answers call
+PASS call ends
+PASS DB call session ended
+PASS health endpoint ok
+PASS buyer pages all 200 (13)
+PASS owner pages all 200 (17)
+PASS agent pages all 200 (20)
+PASS admin pages all 200 (24)
+PASS public pages all 200 (15)
+PASS Amharic home renders Ge'ez
+
+RESULT PASS=118 FAIL=0
+EXIT=0

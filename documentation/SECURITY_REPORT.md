@@ -1,7 +1,7 @@
 # EthioEstate — Security Report
 
 **Scope:** the Next.js application, API handlers and Neon Postgres backend in this repository.
-**Last reviewed:** 26 December 2026.
+**Last reviewed:** 31 December 2026.
 
 ## 1. Implemented controls
 
@@ -67,5 +67,62 @@
 ## 4. Secrets handling
 
 No secrets are committed. Credentials are provided through Vercel project environment variables
-(`DATABASE_URL`, `AWS_*`, payment provider variables, `CRON_SECRET`). The audit chain and the
-demo seed never store credentials.
+(`DATABASE_URL`, `AWS_*`, payment provider variables, `CRON_SECRET`, `SENTDM_*`, `RESEND_*`).
+Payment gateway keys can also live in the encrypted `payment_gateway_credentials` vault
+(`/admin/payments`) and are never returned to the browser. The audit chain and the demo seed
+never store credentials.
+
+---
+
+## 5. Production readiness checklist (31 December 2026)
+
+Use this list before cutover. Items marked **External** need a client account, credential or
+sign-off. Items marked **Done** are in the repository.
+
+### Done in the repository
+
+- [x] Password hashing (scrypt), secure sessions, logout revocation, password reset tokens
+      hashed at rest with 30-minute expiry.
+- [x] TOTP MFA with recovery codes and login challenge.
+- [x] RBAC on layouts and API handlers; ownership checks on listing edits.
+- [x] Fixed-window rate limits on login, register, reset, MFA, uploads, calls and referral clicks.
+- [x] Hash-chained audit log with advisory-locked append and live chain verification at
+      `/api/audit`. Sequence numbers are assigned inside the lock, so new rows stay in the chain.
+      Recovery tool: `npm run db:rechain-audit`.
+- [x] Enforcing nonce CSP; security headers; upload MIME/size allowlist and byte-range streaming.
+- [x] Payments fail closed; signed webhook verification; Chapa verify-before-paid.
+- [x] Masked chat and calls; no email or phone exposed in conversations.
+- [x] Sent.dm webhook signature verification; delivery log; EN/AM templates.
+- [x] Health endpoint `/api/health`; uptime workflow; backup/restore drill recorded in
+      `BACKUP_RESTORE_DRILL.md`.
+- [x] Cron routes protected by `CRON_SECRET`.
+
+### External or production steps
+
+- [ ] Set all production env vars (see `EXTERNAL_INTEGRATIONS.md` §2). No default or demo keys.
+- [ ] Set `CRON_SECRET`, `OTP_PEPPER` and `APP_ORIGIN` to strong production values.
+- [ ] Use a production Postgres (Neon) with point-in-time restore and run one restore drill.
+- [ ] Configure TLS and the production domain; confirm HSTS and the nonce CSP in a production build.
+- [ ] Configure object storage bucket, CORS and lifecycle rules.
+- [ ] Add real `CHAPA_SECRET_KEY` and webhook secret; run one test payment end to end.
+- [ ] Add Telebirr / CBE Birr / SantimPay credentials and finish their clients from the official specs.
+- [ ] Add `SENTDM_API_KEY`, `SENTDM_WEBHOOK_SECRET`, sender and confirm +251 coverage.
+- [ ] Add `RESEND_API_KEY` and a verified `EMAIL_FROM` domain.
+- [ ] Sign Android release `.aab`; build and sign iOS `.ipa`; complete store privacy forms.
+- [ ] Move rate limiting to a shared store (for example Redis) if the app runs on more than one instance.
+- [ ] Add a TURN relay to `ICE_SERVERS` if users behind strict networks report failed calls.
+- [ ] Confirm audit log retention and backup policy with the client.
+- [ ] Complete UAT (`UAT_TEST_CASES.md`) and record sign-off.
+- [ ] Rotate every key that was ever shared outside a secret manager.
+
+### Known residual risks
+
+| Risk | Level | Mitigation / next step |
+| --- | --- | --- |
+| In-memory rate limiter | Medium (multi-instance only) | Move to Redis or edge firewall when scaling out. |
+| Calls use public STUN | Low | Add TURN if needed; media is peer-to-peer and never recorded. |
+| Carta is a moderator flag, not a registry lookup | Medium | Treat as manual until registry API access exists. |
+| E-signature is OTP-based, not a certified e-sign vendor | Medium | Add a certified vendor if the client requires legal accreditation. |
+| Some portal chrome strings remain English | Low | Continue translation pass; core flows and all routed public pages are bilingual. |
+| Store builds not signed | High for release | Blocked on keystore and Apple account; debug APK exists. |
+| Payment clients for three gateways not built | High for those gateways | Blocked on official specs and merchant credentials. |
