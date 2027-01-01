@@ -75,7 +75,7 @@ export function ListingCard({ listing, className }: { listing: Listing; classNam
             )}
             {listing.tag && (
               <span className="inline-flex items-center rounded-full ee-bg-gold px-2.5 py-1 text-[10.5px] font-bold text-[#2a1c05] shadow-gold">
-                {listing.tag}
+                {listing.tag === "Featured" ? t("badgeFeatured") : listing.tag}
               </span>
             )}
           </div>

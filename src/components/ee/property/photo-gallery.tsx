@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { ChevronLeft, ChevronRight, Hand, Images, Maximize, Minimize, Minus, Plus } from "lucide-react"
+import { useTranslation } from "@/i18n-context"
 import type { PropertyPhoto } from "@/lib/property-details"
 import { cn } from "@/lib/utils"
 import { StageButton, StageHint, StagePill, useFullscreen } from "./media-utils"
@@ -18,6 +19,7 @@ interface DragState {
 }
 
 export function PhotoGallery({ photos }: { photos: PropertyPhoto[] }) {
+  const { t } = useTranslation()
   const [index, setIndex] = useState(0)
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -138,7 +140,7 @@ export function PhotoGallery({ photos }: { photos: PropertyPhoto[] }) {
   return (
     <div>
       <div
-        aria-label={`${photo.room} — photo ${index + 1} of ${count}`}
+        aria-label={t("galleryPhotoAlt", { room: photo.room, index: index + 1, count })}
         aria-roledescription="carousel"
         className="ee-stage relative h-[280px] touch-pan-y overflow-hidden rounded-2xl border border-line bg-[#0d241c] sm:h-[380px] lg:h-[420px] xl:h-[460px]"
         data-fullscreen={isFullscreen ? "true" : undefined}
@@ -187,14 +189,14 @@ export function PhotoGallery({ photos }: { photos: PropertyPhoto[] }) {
           <>
             <StageButton
               className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 sm:grid"
-              label="Previous photo"
+              label={t("galleryPrevPhoto")}
               onClick={() => go(index - 1)}
             >
               <ChevronLeft className="h-5 w-5" />
             </StageButton>
             <StageButton
               className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 sm:grid"
-              label="Next photo"
+              label={t("galleryNextPhoto")}
               onClick={() => go(index + 1)}
             >
               <ChevronRight className="h-5 w-5" />
@@ -205,20 +207,20 @@ export function PhotoGallery({ photos }: { photos: PropertyPhoto[] }) {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-4">
           <StageHint className="hidden md:inline-flex">
             <Hand aria-hidden="true" className="h-4 w-4" />
-            Drag or use ← → to browse · Double-click to zoom
+            {t("galleryDesktopHint")}
           </StageHint>
           <StageHint className="md:hidden">
             <Hand aria-hidden="true" className="h-4 w-4" />
-            Swipe to browse · Double-tap to zoom
+            {t("galleryMobileHint")}
           </StageHint>
           <div className="pointer-events-auto flex items-center gap-1.5">
-            <StageButton disabled={zoom <= MIN_ZOOM} label="Zoom out" onClick={() => stepZoom(-0.35)}>
+            <StageButton disabled={zoom <= MIN_ZOOM} label={t("galleryZoomOut")} onClick={() => stepZoom(-0.35)}>
               <Minus className="h-4 w-4" />
             </StageButton>
-            <StageButton disabled={zoom >= MAX_ZOOM} label="Zoom in" onClick={() => stepZoom(0.35)}>
+            <StageButton disabled={zoom >= MAX_ZOOM} label={t("galleryZoomIn")} onClick={() => stepZoom(0.35)}>
               <Plus className="h-4 w-4" />
             </StageButton>
-            <StageButton label={isFullscreen ? "Exit full screen" : "View full screen"} onClick={() => void toggleFullscreen()}>
+            <StageButton label={isFullscreen ? t("galleryExitFullScreen") : t("galleryFullScreen")} onClick={() => void toggleFullscreen()}>
               {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
             </StageButton>
           </div>
@@ -232,7 +234,7 @@ export function PhotoGallery({ photos }: { photos: PropertyPhoto[] }) {
       {count > 1 && (
         <div className="mt-3 flex items-center gap-2">
           <button
-            aria-label="Scroll photo thumbnails back"
+            aria-label={t("galleryThumbsBack")}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-card text-foreground transition hover:border-primary/50 hover:text-primary"
             onClick={() => scrollStrip(-1)}
             type="button"
@@ -244,7 +246,7 @@ export function PhotoGallery({ photos }: { photos: PropertyPhoto[] }) {
               const active = itemIndex === index
               return (
                 <button
-                  aria-label={`Show ${item.room} photo`}
+                  aria-label={t("galleryShowPhoto", { room: item.room })}
                   aria-pressed={active}
                   className={cn(
                     "relative h-[62px] w-[92px] shrink-0 snap-start overflow-hidden rounded-xl border-2 transition sm:h-[72px] sm:w-[114px]",
@@ -264,7 +266,7 @@ export function PhotoGallery({ photos }: { photos: PropertyPhoto[] }) {
             })}
           </div>
           <button
-            aria-label="Scroll photo thumbnails forward"
+            aria-label={t("galleryThumbsForward")}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-card text-foreground transition hover:border-primary/50 hover:text-primary"
             onClick={() => scrollStrip(1)}
             type="button"

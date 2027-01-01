@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/ee/site-footer"
 import { Metric, Pill } from "@/components/ee/ui"
 import { useTranslation } from "@/i18n-context"
 import { etb } from "@/lib/ee-data"
-import { PROJECT_STATUS_LABELS, type ProjectCard } from "@/lib/project-view"
+import { PROJECT_STATUS_KEYS, type ProjectCard } from "@/lib/project-view"
 
 interface DeveloperRow {
   id: string
@@ -118,7 +118,7 @@ export function DevelopersIndex({
                         {t("homeFromPrice", { price: etb(project.priceFromEtb) })}
                       </p>
                       <p className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-ok">
-                        {PROJECT_STATUS_LABELS[project.status] ?? project.status}
+                        {t(PROJECT_STATUS_KEYS[project.status] ?? "prStatus")}
                       </p>
                     </div>
                   </Link>

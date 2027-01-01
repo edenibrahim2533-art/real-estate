@@ -21,7 +21,7 @@ import { FeaturedListings } from "@/components/ee/featured-listings"
 import { Reveal } from "@/components/ee/reveal"
 import { Avatar, IconBox } from "@/components/ee/ui"
 import { IMG, etb, type Listing } from "@/lib/ee-data"
-import { PROJECT_STATUS_LABELS } from "@/lib/project-view"
+import { PROJECT_STATUS_KEYS, localizeBedroomsLabel } from "@/lib/project-view"
 import type { ProjectCard } from "@/lib/project-view"
 import type { PublicAgent } from "@/lib/directory-store"
 import { cn } from "@/lib/utils"
@@ -207,7 +207,7 @@ export function HomeLanding({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-forest/75 via-transparent to-transparent" />
                       <span className="absolute left-4 top-4 inline-flex items-center rounded-full ee-bg-gold px-3 py-1 text-[10.5px] font-bold text-[#2a1c05] shadow-gold">
-                        {PROJECT_STATUS_LABELS[featuredProject.status] ?? featuredProject.status}
+                        {t(PROJECT_STATUS_KEYS[featuredProject.status] ?? "prStatus")}
                       </span>
                       <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-cream">
                         <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> {featuredProject.locationLabel}
@@ -223,7 +223,7 @@ export function HomeLanding({
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-3 py-1.5 text-[12px] font-semibold text-foreground/80">
-                          <BedDouble className="h-4 w-4 text-muted" aria-hidden="true" /> {featuredProject.bedroomsLabel}
+                          <BedDouble className="h-4 w-4 text-muted" aria-hidden="true" /> {localizeBedroomsLabel(featuredProject.bedroomsLabel, t)}
                         </span>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-3 py-1.5 text-[12px] font-semibold text-foreground/80">
                           <Ruler className="h-4 w-4 text-muted" aria-hidden="true" /> {featuredProject.areaLabel}

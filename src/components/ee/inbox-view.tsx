@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowRight, Inbox, MapPin, Phone, Search, Send, ShieldCheck, Video } from "lucide-react"
 import { Avatar, Card, IconBox, Panel, Pill, type Tone } from "@/components/ee/ui"
 import { useMarketplace } from "@/context/marketplace-context"
+import { useTranslation } from "@/i18n-context"
 import { apiGet } from "@/lib/api"
 import type { Inquiry } from "@/lib/data-store"
 import { IMG, inquiries as sampleInquiries } from "@/lib/ee-data"
@@ -83,7 +84,17 @@ function fromApiInquiry(inquiry: Inquiry): Thread {
   }
 }
 
+const statusKey = (status: Thread["status"]) =>
+  status === "Replied"
+    ? "inboxReplied"
+    : status === "Viewing scheduled"
+      ? "inboxViewingScheduled"
+      : status === "Closed"
+        ? "inboxClosed"
+        : "pending"
+
 export function InboxView() {
+  const { t } = useTranslation()
   const { user, token, authReady } = useMarketplace()
   const [apiThreads, setApiThreads] = useState<Thread[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -135,6 +146,17 @@ export function InboxView() {
   const active = threads.find((thread) => thread.id === activeId) ?? threads[0]
   const conversation = replies[active.id] ?? [{ from: "user" as const, text: active.message, time: active.time }]
   const usingSample = apiThreads.length === 0
+  const tabLabel = (value: Tab) => (value === "All" ? t("filterAll") : value === "Pending" ? t("pending") : t("inboxReplied"))
+  const agentRoleLabel = (role: string) =>
+    role === "Listing Agent · Verified"
+      ? t("inboxListingAgentVerified")
+      : role === "Property Consultant"
+        ? t("inboxPropertyConsultant")
+        : role === "Listing Agent"
+          ? t("inboxListingAgent")
+          : role === "Assigned by EthioEstate"
+            ? t("inboxAssignedBy")
+            : role
 
   const sendReply = () => {
     const text = draft.trim()
@@ -143,7 +165,7 @@ export function InboxView() {
       ...current,
       [active.id]: [
         ...(current[active.id] ?? [{ from: "user" as const, text: active.message, time: active.time }]),
-        { from: "user", text, time: "Just now" },
+        { from: "user", text, time: t("inboxJustNow") },
       ],
     }))
     setDraft("")
@@ -153,42 +175,40 @@ export function InboxView() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-golddeep">Customer portal</p>
-          <h1 className="mt-1 font-display text-[28px] font-extrabold leading-tight sm:text-[30px]">Messages &amp; Inquiries</h1>
-          <p className="mt-1 max-w-2xl text-[13px] text-muted">
-            Track every conversation you started about a property. Calls stay masked until you choose to share your number.
-          </p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-golddeep">{t("inboxEyebrow")}</p>
+          <h1 className="mt-1 font-display text-[28px] font-extrabold leading-tight sm:text-[30px]">{t("inboxTitle")}</h1>
+          <p className="mt-1 max-w-2xl text-[13px] text-muted">{t("inboxSubtitle")}</p>
         </div>
         <Link
           className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream shadow-pill transition hover:bg-deep"
           href="/search"
         >
-          <Search className="h-4 w-4" /> Start a new inquiry
+          <Search className="h-4 w-4" /> {t("inboxNewInquiry")}
         </Link>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <span className="ee-btn ee-btn-ghost h-9 px-3.5 text-[12px] font-bold">
-          <Inbox className="h-3.5 w-3.5 text-primary" /> {threads.length} conversations
+          <Inbox className="h-3.5 w-3.5 text-primary" /> {t("inboxConversations", { count: threads.length })}
         </span>
         {usingSample ? (
           <span className="inline-flex h-9 items-center gap-2 rounded-xl bg-goldsoft px-3 text-[11.5px] font-semibold text-golddeep">
             <ShieldCheck className="h-3.5 w-3.5" />
-            {authReady && user ? "Live inquiries appear here once you contact a listing." : "Showing demo conversations — sign in to see your live inquiries."}
+            {authReady && user ? t("inboxLiveHint") : t("inboxDemoHint")}
           </span>
         ) : (
           <span className="inline-flex h-9 items-center gap-2 rounded-xl bg-oksoft px-3 text-[11.5px] font-semibold text-ok">
-            <ShieldCheck className="h-3.5 w-3.5" /> Synced with your account
+            <ShieldCheck className="h-3.5 w-3.5" /> {t("inboxSynced")}
           </span>
         )}
-        {!loaded && <span className="text-[11.5px] text-muted">Loading your inquiries…</span>}
+        {!loaded && <span className="text-[11.5px] text-muted">{t("inboxLoading")}</span>}
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        <section aria-label="Conversations" className="rounded-3xl border border-line/80 bg-card shadow-card">
+        <section aria-label={t("inboxInbox")} className="rounded-3xl border border-line/80 bg-card shadow-card">
           <div className="border-b border-line/70 px-4 py-3">
-            <h2 className="font-display text-[15px] font-bold">Inbox</h2>
-            <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto rounded-xl bg-surface p-1" role="tablist" aria-label="Inquiry status">
+            <h2 className="font-display text-[15px] font-bold">{t("inboxInbox")}</h2>
+            <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto rounded-xl bg-surface p-1" role="tablist" aria-label={t("inboxStatusAria")}>
               {tabs.map((item) => (
                 <button
                   aria-selected={tab === item}
@@ -201,7 +221,7 @@ export function InboxView() {
                   role="tab"
                   type="button"
                 >
-                  {item}
+                  {tabLabel(item)}
                   <span className={cn("rounded-full px-1.5 text-[10px] leading-4", tab === item ? "bg-cream/20" : "bg-card text-muted")}>
                     {counts[item]}
                   </span>
@@ -230,7 +250,7 @@ export function InboxView() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-2">
                           <span className="truncate text-[12.5px] font-bold text-foreground">{thread.title}</span>
-                          <Pill tone={statusTone[thread.status]}>{thread.status}</Pill>
+                          <Pill tone={statusTone[thread.status]}>{t(statusKey(thread.status))}</Pill>
                         </span>
                         <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">
                           <MapPin className="h-3 w-3 shrink-0" /> <span className="truncate">{thread.location}</span>
@@ -248,15 +268,15 @@ export function InboxView() {
               <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brandsoft text-primary">
                 <Inbox className="h-5 w-5" />
               </span>
-              <h3 className="mt-3 font-display text-[15px] font-bold">No {tab.toLowerCase()} inquiries</h3>
-              <p className="mt-1 text-[12px] leading-5 text-muted">Try another tab or start a new inquiry from any listing.</p>
+              <h3 className="mt-3 font-display text-[15px] font-bold">{t("inboxEmptyTitle", { tab: tabLabel(tab) })}</h3>
+              <p className="mt-1 text-[12px] leading-5 text-muted">{t("inboxEmptyBody")}</p>
             </div>
           )}
         </section>
 
         <div className="space-y-5">
           <Panel
-            action={<Pill tone={statusTone[active.status]}>{active.status}</Pill>}
+            action={<Pill tone={statusTone[active.status]}>{t(statusKey(active.status))}</Pill>}
             bodyClassName="p-0"
             icon={<Inbox className="h-4 w-4 text-primary" />}
             title={active.title}
@@ -272,7 +292,7 @@ export function InboxView() {
                   <Avatar alt={active.agent.name} size={28} src={active.agent.avatar} ring={false} />
                   <span>
                     <span className="block text-[12px] font-bold">{active.agent.name}</span>
-                    <span className="block text-[10.5px] text-ok">{active.agent.role}</span>
+                    <span className="block text-[10.5px] text-ok">{agentRoleLabel(active.agent.role)}</span>
                   </span>
                 </div>
               </div>
@@ -305,7 +325,7 @@ export function InboxView() {
             </ol>
 
             <div className="border-t border-line/70 p-4">
-              <label className="sr-only" htmlFor="inbox-reply">Reply to {active.agent.name}</label>
+              <label className="sr-only" htmlFor="inbox-reply">{t("inboxReplyTo", { name: active.agent.name })}</label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-card px-3.5 text-[13px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
@@ -317,7 +337,7 @@ export function InboxView() {
                       sendReply()
                     }
                   }}
-                  placeholder={`Write a reply to ${active.agent.name}…`}
+                  placeholder={t("inboxReplyPlaceholder", { name: active.agent.name })}
                   value={draft}
                 />
                 <button
@@ -326,12 +346,12 @@ export function InboxView() {
                   onClick={sendReply}
                   type="button"
                 >
-                  <Send className="h-4 w-4" /> Send
+                  <Send className="h-4 w-4" /> {t("inboxSend")}
                 </button>
               </div>
               <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-muted">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                Replies are saved to this conversation in the demo. Phone numbers stay masked until both sides agree to share them.
+                {t("inboxReplyNote")}
               </p>
             </div>
           </Panel>
@@ -341,24 +361,24 @@ export function InboxView() {
               <div className="flex items-center gap-3">
                 <IconBox tone="green"><Phone className="h-4 w-4" /></IconBox>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-bold">Masked calling</p>
-                  <p className="text-[11.5px] text-muted">Talk to agents without sharing your real number.</p>
+                  <p className="text-[13px] font-bold">{t("inboxMaskedCalling")}</p>
+                  <p className="text-[11.5px] text-muted">{t("inboxMaskedCallingBody")}</p>
                 </div>
               </div>
               <Link className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary" href="/customer/cotour">
-                Open live co-touring <ArrowRight className="h-3.5 w-3.5" />
+                {t("inboxOpenCotour")} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </Card>
             <Card className="p-4">
               <div className="flex items-center gap-3">
                 <IconBox tone="gold"><Video className="h-4 w-4" /></IconBox>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-bold">Live video viewing</p>
-                  <p className="text-[11.5px] text-muted">Schedule a guided tour from anywhere in Ethiopia.</p>
+                  <p className="text-[13px] font-bold">{t("inboxLiveVideo")}</p>
+                  <p className="text-[11.5px] text-muted">{t("inboxLiveVideoBody")}</p>
                 </div>
               </div>
               <Link className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary" href="/customer/viewings">
-                View upcoming viewings <ArrowRight className="h-3.5 w-3.5" />
+                {t("inboxViewViewings")} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </Card>
           </div>

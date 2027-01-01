@@ -43,6 +43,27 @@ export const UNIT_STATUS_LABELS: Record<Unit["status"], string> = {
   sold: "Sold",
 }
 
+export const PROJECT_STATUS_KEYS: Record<DeveloperProject["status"], string> = {
+  "pre-construction": "preConstruction",
+  "under-construction": "statusUnderConstruction",
+  completed: "statusCompleted",
+}
+
+export const UNIT_STATUS_KEYS: Record<Unit["status"], string> = {
+  available: "statusAvailable",
+  held: "statusOnHold",
+  reserved: "statusReserved",
+  sold: "statusSold",
+}
+
+export function localizeBedroomsLabel(
+  label: string,
+  t: (key: string, options?: Record<string, string | number>) => string,
+): string {
+  const range = label.replace(/\s*beds$/i, "")
+  return range && range !== label ? t("projectBedsRange", { range }) : label
+}
+
 export function formatLocation(location: { city?: string; subcity?: string; neighborhood?: string }): string {
   return [location.neighborhood, location.subcity, location.city].filter(Boolean).join(", ")
 }

@@ -6,7 +6,7 @@ import { Card, Pill, Progress } from "@/components/ee/ui"
 import { useTranslation } from "@/i18n-context"
 import { etb } from "@/lib/ee-data"
 import type { PublicDeveloper } from "@/lib/directory-store"
-import { PROJECT_STATUS_LABELS, type ProjectCard } from "@/lib/project-view"
+import { PROJECT_STATUS_KEYS, type ProjectCard } from "@/lib/project-view"
 
 interface DeveloperProjectRow {
   id: string
@@ -65,7 +65,7 @@ export function DeveloperProfileView({
                     <div className="flex flex-1 flex-col p-4">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="font-display text-[16px] font-extrabold">{project.name}</h3>
-                        <Pill tone="gold">{PROJECT_STATUS_LABELS[project.status] ?? project.status}</Pill>
+                        <Pill tone="gold">{t(PROJECT_STATUS_KEYS[project.status] ?? "prStatus")}</Pill>
                       </div>
                       {project.card && <p className="mt-1 text-[12px] text-muted">{project.card.locationLabel}</p>}
                       {project.card && (

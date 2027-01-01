@@ -30,7 +30,7 @@ tested % = TESTED / (all rows except OUT) × 100.
 | P1-02 | Responsive public marketplace website | TESTED | `src/app/{page,search,map,properties,agents,agencies,developers,projects}` | `final-audit`: 15 public pages 200 |
 | P1-03 | Search, filters, map-first discovery and inquiries | TESTED | `/search`, `/map`, `/api/properties`, `/api/inquiries`, `search-params.ts` | `final-audit`: property create/publish/public read; pages 200; `tests/search-filters.test.ts` 11 tests; `tests/search-params.test.ts` |
 | P1-04 | Property pages with photos, 360° tours and video walkthroughs | TESTED | `property-media.ts`, `/api/uploads`, `panorama-viewer`, `video-tour` | `final-audit`: panorama stored; `tests/property-media.test.ts` 5 tests |
-| P1-05 | Full Amharic/English bilingual UX | PARTIAL | 1,276 EN/AM keys; public chrome, directory, auth, register, mobile, detail pages, dashboard and portal chrome localized | Parity and portal-nav tests pass; live panel body copy and page titles are still English |
+| P1-05 | Full Amharic/English bilingual UX | PARTIAL | 1,405 EN/AM keys; home, search, map, saved, inbox, login, register, forgot/reset password, directory pages, property badges and unit status localized | Parity, key-coverage and portal-nav tests pass; browser test 1 Jan 2027: language switch changes html lang, headings and labels on home, forgot-password and saved pages; `scripts/i18n-live-check.mjs` finds English left on /messages (portal header), property photo room names and sample saved-search fixtures; portal page headers and admin/live panels are still English |
 | P1-06 | Ethiopian calendar and address compatibility | TESTED | `format.ts`, `ethiopian-address.ts` | `tests/ethiopian-address.test.ts` 8 tests; `final-audit` address check |
 | P1-07 | ETB/USD toggle | CODE | `currency.ts`, `currency-preference.tsx`, `ee_currency` cookie | Not covered by an automated test in this pass |
 | P1-08 | Owner, agent, agency and developer accounts, profiles and dashboards | TESTED | `/api/auth/**`, role portals | `final-audit`: logins, 13/17/20/24 role pages 200 |
@@ -86,7 +86,7 @@ tested % = TESTED / (all rows except OUT) × 100.
 | P3-02 | Rental yield analytics | TESTED | `/api/rental-yield`, `valuation-math.ts` | `final-audit` rental yield API |
 | P3-03 | Monetization tiers (featured boosts, SuperAgent badges, subscriptions, lead credits) | TESTED | Phase 2 module APIs | `final-audit`: subscribe, boost, credits, badge |
 | P3-04 | Post-lease tenant and maintenance portal | OUT | Tenant maintenance removed; tenant lease portal exists | Client instruction; written scope confirmation still to file |
-| P3-05 | Unit test suite | TESTED | `tests/*.test.ts` | Vitest: 19 files / 142 tests pass |
+| P3-05 | Unit test suite | TESTED | `tests/*.test.ts` | Vitest: 19 files / 143 tests pass |
 | P3-06 | End-to-end proposal audit | TESTED | `scripts/final-audit.mjs`, `scripts/commission-audit.mjs` | Logs in `documentation/FINAL_AUDIT_2026-12-31.log`; commission audit 66/66 |
 | P3-07 | CI pipeline (typecheck, test, build) | CODE | `.github/workflows/ci.yml` | Same commands pass locally; CI run for this commit not observed |
 | P3-08 | Health check, uptime monitoring and SLA reporting (≥ 99.5%) | PARTIAL | `/api/health`, `.github/workflows/uptime.yml`, `SLA_MONITORING.md` | Health endpoint tested; production URL monitor, status page and SLA reports not configured |

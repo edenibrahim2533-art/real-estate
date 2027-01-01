@@ -53,7 +53,7 @@ export function AgenciesIndex({ agencies }: { agencies: AgencyRow[] }) {
             {agencies.map((agency) => (
               <article className="flex flex-col rounded-2xl border border-line bg-card p-5 shadow-card" key={agency.name}>
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="font-display text-[18px] font-extrabold text-foreground">{agency.name}</h2>
+                  <h2 className="font-display text-[18px] font-extrabold text-foreground">{agency.name === "Independent agents" ? t("independentAgents") : agency.name}</h2>
                   <Pill tone={agency.verified > 0 ? "green" : "gold"}>
                     {agency.verified > 0 ? t("agenciesVerified") : t("agenciesPending")}
                   </Pill>

@@ -21,7 +21,7 @@ import { Pill, Progress } from "@/components/ee/ui"
 import { useTranslation } from "@/i18n-context"
 import { formatETB } from "@/lib/format"
 import { projectProgressPercent } from "@/lib/project-math"
-import { UNIT_STATUS_LABELS, type ProjectPageData } from "@/lib/project-view"
+import { PROJECT_STATUS_KEYS, UNIT_STATUS_KEYS, localizeBedroomsLabel, type ProjectPageData } from "@/lib/project-view"
 import type { ProjectMilestone, Unit } from "@/lib/data-store"
 import { cn } from "@/lib/utils"
 
@@ -49,7 +49,7 @@ export function LiveProjectHero({ data }: { data: ProjectPageData }) {
       <div className="relative mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-14">
         <div className="max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-deep">{data.statusLabel}</span>
+            <span className="rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-deep">{t(PROJECT_STATUS_KEYS[project.status] ?? "prStatus")}</span>
             {data.developer.verified && (
               <span className="inline-flex items-center gap-1 rounded-full bg-cream/15 px-2.5 py-1 text-[11px] font-bold text-cream">
                 <BadgeCheck className="h-3.5 w-3.5 text-gold" /> {t("prVerifiedDev")}
@@ -104,7 +104,7 @@ export function LiveProjectOverview({ data }: { data: ProjectPageData }) {
           <p className="mt-3 whitespace-pre-line text-[13.5px] leading-7 text-foreground/85">{project.description}</p>
           <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Fact icon={<Building2 className="h-4 w-4" />} label={t("prUnitsPublished")} value={String(units.length)} />
-            <Fact icon={<Users className="h-4 w-4" />} label={t("prBedrooms")} value={data.bedroomsLabel} />
+            <Fact icon={<Users className="h-4 w-4" />} label={t("prBedrooms")} value={localizeBedroomsLabel(data.bedroomsLabel, t)} />
             <Fact icon={<Ruler className="h-4 w-4" />} label={t("prSizes")} value={data.areaLabel} />
             <Fact icon={<CalendarClock className="h-4 w-4" />} label={t("prPlannedHandover")} value={dateLabel(project.completionDate)} />
             <Fact icon={<CheckCircle2 className="h-4 w-4" />} label={t("prSold")} value={t("prSoldUnits", { count: sold })} />
@@ -259,9 +259,9 @@ export function LiveProjectUnits({ projectId, units, priceFromEtb }: { projectId
           </label>
           <select className={`${inputCls} w-40`} id="unit-status" onChange={(event) => setStatus(event.target.value)} value={status}>
             <option value="all">{t("prAllStatuses")}</option>
-            {Object.entries(UNIT_STATUS_LABELS).map(([value, label]) => (
+            {Object.entries(UNIT_STATUS_KEYS).map(([value, key]) => (
               <option key={value} value={value}>
-                {label}
+                {t(key)}
               </option>
             ))}
           </select>
@@ -325,7 +325,7 @@ export function LiveProjectUnits({ projectId, units, priceFromEtb }: { projectId
                   <td className="px-3 py-2.5">{unit.areaSqm} m²</td>
                   <td className="px-3 py-2.5 font-bold text-foreground">{formatETB(unit.priceEtb)}</td>
                   <td className="px-3 py-2.5">
-                    <Badge tone={UNIT_TONES[unit.status] ?? "grey"}>{UNIT_STATUS_LABELS[unit.status] ?? unit.status}</Badge>
+                    <Badge tone={UNIT_TONES[unit.status] ?? "grey"}>{t(UNIT_STATUS_KEYS[unit.status] ?? "statusLabel")}</Badge>
                   </td>
                   <td className="px-3 py-2.5">
                     {unit.status === "available" ? (

@@ -37,6 +37,32 @@ import type { EthiopianAddressLocation } from "@/lib/ethiopian-address"
 import type { AmenityKey, PropertyDetail } from "@/lib/property-details"
 import { cn } from "@/lib/utils"
 
+type Translate = (key: string, options?: Record<string, string | number>) => string
+
+const AMENITY_KEY_MAP: Record<string, string> = {
+  kitchen: "featureKitchen",
+  balcony: "featureBalcony",
+  parking: "featureParking",
+  elevator: "featureElevator",
+  gym: "featureGym",
+  security: "featureSecurity",
+  generator: "featureGenerator",
+  water: "featureWater",
+  internet: "featureInternet",
+  cctv: "featureCctv",
+  playground: "featurePlayground",
+  garden: "featureGarden",
+}
+
+function amenityLabel(key: string, fallback: string, t: Translate): string {
+  const count = Number.parseInt(fallback, 10)
+  if (key === "bed") return t("featureBeds", { count: Number.isFinite(count) ? count : 0 })
+  if (key === "bath") return t("featureBaths", { count: Number.isFinite(count) ? count : 0 })
+  if (key === "living") return t("featureLiving", { count: Number.isFinite(count) ? count : 0 })
+  const mapped = AMENITY_KEY_MAP[key]
+  return mapped ? t(mapped) : fallback
+}
+
 function featureIcon(key: AmenityKey): LucideIcon {
   switch (key) {
     case "bed":
@@ -182,7 +208,7 @@ export function PropertyFacts({
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brandsoft text-primary">
                     <Icon aria-hidden="true" className="h-4 w-4" />
                   </span>
-                  <span className="text-[12px] font-semibold leading-tight text-foreground/90">{feature.label}</span>
+                  <span className="text-[12px] font-semibold leading-tight text-foreground/90">{amenityLabel(feature.key, feature.label, t)}</span>
                 </li>
               )
             })}
@@ -230,7 +256,7 @@ export function PropertyAbout({ detail }: { detail: PropertyDetail }) {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-2.5 py-1.5 text-[12px] font-medium text-foreground/85"
                     key={amenity.label}
                   >
-                    <Icon aria-hidden="true" className="h-4 w-4 text-golddeep" /> {amenity.label}
+                    <Icon aria-hidden="true" className="h-4 w-4 text-golddeep" /> {amenityLabel(amenity.key, amenity.label, t)}
                   </li>
                 )
               })}

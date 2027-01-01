@@ -1,4 +1,7 @@
+"use client"
+
 import Link from "next/link"
+import { useTranslation } from "@/i18n-context"
 import { cn } from "@/lib/utils"
 
 export function LogoMark({ className }: { className?: string }) {
@@ -29,8 +32,9 @@ export function Logo({
   tagline?: boolean
   className?: string
 }) {
+  const { t } = useTranslation()
   return (
-    <Link aria-label="EthioEstate home" className={cn("group inline-flex items-center gap-2.5", className)} href="/">
+    <Link aria-label={t("logoHomeAria")} className={cn("group inline-flex items-center gap-2.5", className)} href="/">
       <LogoMark className="h-9 w-9 shrink-0 transition duration-300 group-hover:-rotate-3" />
       <span className="leading-none">
         <span
@@ -48,7 +52,7 @@ export function Logo({
               tone === "light" ? "text-cream/55" : "text-muted"
             )}
           >
-            Ethiopia&apos;s Real Estate Marketplace
+            {t("logoTagline")}
           </span>
         )}
       </span>

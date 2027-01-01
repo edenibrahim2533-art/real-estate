@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/ee/site-footer"
 import { Pill, Progress } from "@/components/ee/ui"
 import { useTranslation } from "@/i18n-context"
 import { formatETB } from "@/lib/format"
-import { PROJECT_STATUS_LABELS, type ProjectCard } from "@/lib/project-view"
+import { PROJECT_STATUS_KEYS, localizeBedroomsLabel, type ProjectCard } from "@/lib/project-view"
 
 export function ProjectsIndex({ projects }: { projects: ProjectCard[] }) {
   const { t } = useTranslation()
@@ -43,7 +43,7 @@ export function ProjectsIndex({ projects }: { projects: ProjectCard[] }) {
                     </div>
                   )}
                   <span className="absolute left-3 top-3 rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-deep">
-                    {PROJECT_STATUS_LABELS[project.status] ?? project.status}
+                    {t(PROJECT_STATUS_KEYS[project.status] ?? "prStatus")}
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-5">
@@ -75,7 +75,7 @@ export function ProjectsIndex({ projects }: { projects: ProjectCard[] }) {
                     <Progress className="mt-2" value={project.progress} />
                   </div>
                   <div className="mt-5 flex items-center justify-between gap-3">
-                    <Pill tone="green">{project.bedroomsLabel}</Pill>
+                    <Pill tone="green">{localizeBedroomsLabel(project.bedroomsLabel, t)}</Pill>
                     <Link
                       className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[12.5px] font-bold text-cream transition hover:bg-deep"
                       href={`/projects/${project.slug}`}
