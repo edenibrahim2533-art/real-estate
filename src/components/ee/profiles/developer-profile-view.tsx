@@ -19,11 +19,11 @@ interface DeveloperProjectRow {
   card: ProjectCard | null
 }
 
-function statusLabel(kycStatus: string, verified: boolean): { label: string; tone: "green" | "gold" | "grey" } {
-  if (verified) return { label: "KYC verified", tone: "green" }
-  if (kycStatus === "pending") return { label: "Verification pending", tone: "gold" }
-  if (kycStatus === "rejected") return { label: "Verification rejected", tone: "grey" }
-  return { label: "Verification not submitted", tone: "grey" }
+function statusLabel(kycStatus: string, verified: boolean): { labelKey: string; tone: "green" | "gold" | "grey" } {
+  if (verified) return { labelKey: "kycStatusVerified", tone: "green" }
+  if (kycStatus === "pending") return { labelKey: "kycStatusPending", tone: "gold" }
+  if (kycStatus === "rejected") return { labelKey: "kycStatusRejected", tone: "grey" }
+  return { labelKey: "kycStatusNone", tone: "grey" }
 }
 
 export function DeveloperProfileView({
@@ -44,7 +44,7 @@ export function DeveloperProfileView({
 
       <section className="mt-4 rounded-3xl border border-line bg-card p-6 shadow-card">
         <div className="flex flex-wrap items-center gap-2">
-          <Pill tone={status.tone}>{status.label}</Pill>
+          <Pill tone={status.tone}>{t(status.labelKey)}</Pill>
           <Pill tone="grey">{developer.projects.length} {t("developersProjects")}</Pill>
           <Pill tone="grey">{totalUnits} {t("pfUnitsPipelineLabel")}</Pill>
         </div>

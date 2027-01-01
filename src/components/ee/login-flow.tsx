@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
@@ -9,35 +9,39 @@ import { z } from "zod"
 import { toast } from "sonner"
 import { ArrowRight, Check, Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react"
 import { useMarketplace } from "@/context/marketplace-context"
+import { useTranslation } from "@/i18n-context"
 import { DEMO_ACCOUNTS } from "@/lib/constants"
 import { cn } from "@/lib/utils"
 
 const fieldClass =
   "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13.5px] text-foreground shadow-soft outline-none transition placeholder:text-muted/70 focus:border-primary/70 focus:ring-4 focus:ring-primary/10"
 
-const roleLabels: Record<string, string> = {
-  buyer: "Buyer",
-  owner: "Property Owner",
-  agent: "Agent",
-  developer: "Developer",
-  admin: "Administrator",
+const roleKeys: Record<string, string> = {
+  buyer: "roleBuyer",
+  owner: "roleOwner",
+  agent: "roleAgent",
+  developer: "roleDeveloper",
+  admin: "roleAdmin",
 }
 
-const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Enter your email address.")
-    .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
-  remember: z.boolean(),
-})
+const createLoginSchema = (t: (key: string) => string) =>
+  z.object({
+    email: z
+      .string()
+      .trim()
+      .min(1, t("loginEmailRequired"))
+      .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, t("loginEmailInvalid")),
+    password: z.string().min(1, t("loginPasswordRequired")),
+    remember: z.boolean(),
+  })
 
-type LoginValues = z.infer<typeof loginSchema>
+type LoginValues = z.infer<ReturnType<typeof createLoginSchema>>
 
 export function LoginFlow() {
   const { login } = useMarketplace()
+  const { t } = useTranslation()
   const router = useRouter()
+  const loginSchema = useMemo(() => createLoginSchema(t), [t])
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState("")
   const [mfaRequired, setMfaRequired] = useState(false)
@@ -65,7 +69,7 @@ export function LoginFlow() {
   }
 
   const finishSignIn = () => {
-    toast.success("Signed in", { description: "Welcome back to EthioEstate." })
+    toast.success(t("loginSignedIn"), { description: t("loginSignedInDesc") })
     const requestedPath = new URLSearchParams(window.location.search).get("next")
     const safePath = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
       ? requestedPath
@@ -76,7 +80,7 @@ export function LoginFlow() {
   const onSubmit = async (values: LoginValues) => {
     setServerError("")
     if (mfaRequired && !mfaCode.trim()) {
-      setServerError("Enter the 6-digit code from your authenticator app.")
+      setServerError(t("loginMfaRequired"))
       return
     }
     const result = await login(values.email.trim(), values.password, mfaRequired ? mfaCode.trim() : undefined)
@@ -85,7 +89,7 @@ export function LoginFlow() {
       return
     }
     if (!result.ok) {
-      setServerError(result.error || "Unable to sign in. Check your email and password.")
+      setServerError(result.error || t("loginGenericError"))
       return
     }
     finishSignIn()
@@ -93,15 +97,13 @@ export function LoginFlow() {
 
   return (
     <div className="rounded-3xl border border-line/70 bg-card/85 p-6 shadow-card backdrop-blur-xl sm:p-8">
-      <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-[-0.035em]">Welcome Back</h1>
-      <p className="mt-1.5 text-[13.5px] text-muted">
-        Sign in to manage your saved homes, inquiries, contracts and payments.
-      </p>
+      <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-[-0.035em]">{t("loginWelcome")}</h1>
+      <p className="mt-1.5 text-[13.5px] text-muted">{t("loginSubtitle")}</p>
 
       <form className="mt-6" noValidate onSubmit={handleSubmit(onSubmit)}>
         <div>
           <label className="mb-1.5 block text-[12px] font-semibold" htmlFor="login-email">
-            Email Address <span className="text-danger">*</span>
+            {t("loginEmailLabel")} <span className="text-danger">*</span>
           </label>
           <input
             {...register("email")}
@@ -122,7 +124,7 @@ export function LoginFlow() {
 
         <div className="mt-4">
           <label className="mb-1.5 block text-[12px] font-semibold" htmlFor="login-password">
-            Password <span className="text-danger">*</span>
+            {t("loginPasswordLabel")} <span className="text-danger">*</span>
           </label>
           <span className="relative block">
             <input
@@ -136,7 +138,7 @@ export function LoginFlow() {
               type={showPassword ? "text" : "password"}
             />
             <button
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("loginHidePassword") : t("loginShowPassword")}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
               onClick={() => setShowPassword((value) => !value)}
               type="button"
@@ -159,17 +161,17 @@ export function LoginFlow() {
               id="login-remember"
               type="checkbox"
             />
-            Keep me signed in
+            {t("loginRemember")}
           </label>
           <Link className="text-[12.5px] font-semibold text-primary hover:underline" href="/forgot-password">
-            Forgot password?
+            {t("loginForgot")}
           </Link>
         </div>
 
         {mfaRequired && (
           <div className="mt-4 rounded-xl border border-primary/25 bg-brandsoft/50 p-3">
             <label className="mb-1.5 block text-[12px] font-semibold" htmlFor="login-mfa">
-              Authentication code
+              {t("loginMfaLabel")}
             </label>
             <input
               aria-describedby="login-mfa-hint"
@@ -179,11 +181,11 @@ export function LoginFlow() {
               inputMode="numeric"
               maxLength={10}
               onChange={(event) => setMfaCode(event.target.value)}
-              placeholder="6-digit code or recovery code"
+              placeholder={t("loginMfaPlaceholder")}
               value={mfaCode}
             />
             <p className="mt-1.5 text-[11.5px] text-muted" id="login-mfa-hint">
-              Open your authenticator app and enter the current 6-digit code. Recovery codes also work once each.
+              {t("loginMfaHint")}
             </p>
           </div>
         )}
@@ -199,21 +201,21 @@ export function LoginFlow() {
           disabled={isSubmitting}
           type="submit"
         >
-          {isSubmitting ? "Signing in…" : mfaRequired ? "Verify & Sign In" : "Sign In"}{" "}
+          {isSubmitting ? t("loginSigningIn") : mfaRequired ? t("loginVerifySignIn") : t("signIn")}{" "}
           {!isSubmitting && <ArrowRight className="h-4 w-4" />}
         </button>
 
         <p className="mt-4 text-center text-[12.5px] text-muted">
-          New to EthioEstate?{" "}
+          {t("loginNewHere")}{" "}
           <Link className="font-bold text-primary hover:underline" href="/register">
-            Create an account
+            {t("loginCreateAccount")}
           </Link>
         </p>
       </form>
 
       <div className="mt-6 border-t border-line pt-5">
         <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wide text-muted">
-          <KeyRound className="h-3.5 w-3.5" /> Demo accounts — tap to fill
+          <KeyRound className="h-3.5 w-3.5" /> {t("loginDemoTitle")}
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {DEMO_ACCOUNTS.map((account) => {
@@ -230,7 +232,9 @@ export function LoginFlow() {
                 type="button"
               >
                 <span className="min-w-0">
-                  <span className="block text-[12px] font-bold text-foreground">{roleLabels[account.role] ?? account.role}</span>
+                  <span className="block text-[12px] font-bold text-foreground">
+                    {roleKeys[account.role] ? t(roleKeys[account.role]) : account.role}
+                  </span>
                   <span className="block truncate text-[11px] text-muted">{account.email}</span>
                 </span>
                 {selected && <Check className="h-4 w-4 shrink-0 text-primary" />}
@@ -239,13 +243,13 @@ export function LoginFlow() {
           })}
         </div>
         <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
-          <Lock className="h-3.5 w-3.5" /> Demo password for every account: <span className="font-semibold text-foreground">demo123</span>
+          <Lock className="h-3.5 w-3.5" /> {t("loginDemoPassword")} <span className="font-semibold text-foreground">demo123</span>
         </p>
       </div>
 
       <p className="mt-5 flex items-start gap-2 rounded-xl bg-surface px-3 py-2.5 text-[11.5px] leading-5 text-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-        Protected by two-factor authentication (MFA). Never share your password or verification codes with anyone.
+        {t("loginSecurityNote")}
       </p>
     </div>
   )

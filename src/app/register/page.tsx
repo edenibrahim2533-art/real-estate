@@ -1,149 +1,75 @@
-import type { Metadata } from "next"
-import { BadgeCheck, CalendarDays, Check, Globe, ShieldCheck, Smartphone, Star, WifiOff } from "lucide-react"
+"use client"
+
+import { BadgeCheck, Check, ShieldCheck } from "lucide-react"
 import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { RegisterFlow } from "@/components/ee/register-flow"
-import { Avatar, Pill } from "@/components/ee/ui"
+import { useTranslation } from "@/i18n-context"
 import { IMG } from "@/lib/ee-data"
 
-export const metadata: Metadata = {
-  title: "Create your EthioEstate account",
-  description:
-    "Join EthioEstate as a property owner, agent, buyer, tenant or developer. KYC & Carta verification, MFA security and Ethiopian calendar support.",
-}
-
-const benefits = [
-  { title: "Verified Accounts", body: "KYC review and moderator title checks" },
-  { title: "Multiple Account Types", body: "Buyer, Tenant, Owner, Agent, Developer" },
-  { title: "Ethiopian Payments", body: "Chapa checkout ready; Telebirr, CBE Birr and SantimPay need merchant keys" },
-  { title: "Web, Android & iOS", body: "Access anywhere, anytime" },
+const benefitKeys = [
+  { title: "authHighlight1Title", body: "authHighlight1Body" },
+  { title: "authHighlight2Title", body: "authHighlight2Body" },
+  { title: "authHighlight3Title", body: "authHighlight3Body" },
 ]
 
-const ownerBenefits = [
-  "List, edit and manage properties",
-  "Add and control your agents",
-  "Track inquiries, viewings and offers",
-  "Receive payments and commissions",
-  "Detailed reports and analytics",
+const ownerBenefitKeys = [
+  "authOwnerBenefit1",
+  "authOwnerBenefit2",
+  "authOwnerBenefit3",
+  "authOwnerBenefit4",
+  "authOwnerBenefit5",
 ]
 
 export default function RegisterPage() {
+  const { t } = useTranslation()
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)_minmax(0,0.8fr)]">
+      <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
           <section className="relative hidden overflow-hidden rounded-3xl bg-forest p-7 text-cream lg:block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" src={IMG.apartment} />
             <div className="absolute inset-0 bg-gradient-to-b from-forest/85 via-forest/70 to-forest/95" />
             <div className="relative flex h-full flex-col">
               <span className="inline-flex w-fit rounded-full bg-gold px-3 py-1 text-[11.5px] font-extrabold text-deep">
-                Join EthioEstate
+                {t("authJoinBadge")}
               </span>
-              <h1 className="mt-5 font-display text-[40px] font-extrabold leading-[1.05]">
-                Create Your
-                <br />
-                Account
-              </h1>
-              <p className="mt-3 text-[14px] leading-7 text-cream/80">
-                Buy, rent, sell or manage properties across Ethiopia.
-              </p>
-
-              <ul className="mt-8 space-y-4">
-                {benefits.map((benefit) => (
-                  <li className="flex gap-3" key={benefit.title}>
+              <h1 className="mt-5 font-display text-[36px] font-extrabold leading-[1.08]">{t("authRegisterHeadline")}</h1>
+              <p className="mt-3 text-[14px] leading-7 text-cream/80">{t("authRegisterLead")}</p>
+              <ul className="mt-7 space-y-4">
+                {benefitKeys.map((item) => (
+                  <li className="flex gap-3" key={item.title}>
                     <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cream/10 text-gold">
                       <BadgeCheck className="h-4 w-4" />
                     </span>
                     <span>
-                      <span className="block text-[13.5px] font-bold">{benefit.title}</span>
-                      <span className="block text-[12px] text-cream/70">{benefit.body}</span>
+                      <span className="block text-[13.5px] font-bold">{t(item.title)}</span>
+                      <span className="block text-[12px] text-cream/70">{t(item.body)}</span>
                     </span>
                   </li>
                 ))}
               </ul>
-
             </div>
           </section>
 
-          <RegisterFlow />
-
-          <aside className="space-y-4">
-            <div className="rounded-2xl border border-line bg-goldsoft/60 p-5">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-card text-golddeep shadow-card">
-                  <BadgeCheck className="h-5 w-5" />
-                </span>
-                <h2 className="font-display text-[16px] font-extrabold">Owner Benefits</h2>
-              </div>
-              <ul className="mt-4 space-y-2.5">
-                {ownerBenefits.map((item) => (
-                  <li className="flex items-start gap-2 text-[12.5px] text-foreground/85" key={item}>
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-ok" /> {item}
+          <div className="space-y-4">
+            <RegisterFlow />
+            <section className="rounded-2xl border border-line bg-goldsoft/60 p-5">
+              <h2 className="flex items-center gap-2.5 font-display text-[15px] font-extrabold">
+                <ShieldCheck className="h-5 w-5 text-golddeep" /> {t("authOwnerTitle")}
+              </h2>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {ownerBenefitKeys.map((key) => (
+                  <li className="flex items-start gap-2 text-[12.5px] text-foreground/85" key={key}>
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-ok" /> {t(key)}
                   </li>
                 ))}
               </ul>
-            </div>
-
-            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="h-5 w-5 text-primary" />
-                  <h2 className="font-display text-[15px] font-bold">Two-Factor Authentication (MFA)</h2>
-                </div>
-                <span className="mt-1 flex h-5 w-9 items-center rounded-full bg-primary px-0.5" aria-hidden="true">
-                  <span className="ml-auto h-4 w-4 rounded-full bg-card" />
-                </span>
-              </div>
-              <p className="mt-1 text-[12px] text-muted">Extra security for your account.</p>
-              <ul className="mt-3 space-y-2 text-[12.5px]">
-                {["SMS Code (Recommended)", "Authenticator App", "Email Code"].map((option, index) => (
-                  <li
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
-                      index === 0 ? "border-primary/30 bg-brandsoft font-semibold text-primary" : "border-line text-foreground/80"
-                    }`}
-                    key={option}
-                  >
-                    <span
-                      className={`grid h-4 w-4 place-items-center rounded-full border ${
-                        index === 0 ? "border-primary" : "border-line"
-                      }`}
-                    >
-                      {index === 0 && <span className="h-2 w-2 rounded-full bg-primary" />}
-                    </span>
-                    {option}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
-              <div className="flex items-center gap-2.5">
-                <CalendarDays className="h-5 w-5 text-golddeep" />
-                <h2 className="font-display text-[15px] font-bold">Ethiopian Calendar Support</h2>
-              </div>
-              <p className="mt-2 text-[12.5px] leading-6 text-muted">
-                Use both Ethiopian and Gregorian calendars for key dates — viewings, contracts and payments.
-              </p>
-              <div className="mt-3 flex items-center gap-2 text-[12px] font-semibold text-foreground/80">
-                <Globe className="h-4 w-4 text-muted" /> EN / አማ <Pill tone="grey">ነሐሴ 28, 2019</Pill>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
-              <div className="flex items-center gap-2.5">
-                <WifiOff className="h-5 w-5 text-primary" />
-                <h2 className="font-display text-[15px] font-bold">Low-Bandwidth / Offline Ready</h2>
-              </div>
-              <p className="mt-2 text-[12.5px] leading-6 text-muted">
-                Public pages are cached for offline reading. Actions you submit are sent again when you reconnect.
-              </p>
-              <div className="mt-3 flex items-center gap-2 text-[12px] font-semibold text-ok">
-                <Smartphone className="h-4 w-4" /> Android &amp; iOS web shells available
-              </div>
-            </div>
-          </aside>
+              <p className="mt-3 text-[11.5px] leading-5 text-muted">{t("authSecurityNote")}</p>
+            </section>
+          </div>
         </div>
       </main>
       <SiteFooter />

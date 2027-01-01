@@ -26,10 +26,8 @@ export function ProjectsIndex({ projects }: { projects: ProjectCard[] }) {
         {projects.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
             <Building2 className="mx-auto h-8 w-8 text-muted" />
-            <h2 className="mt-3 font-display text-[18px] font-extrabold text-foreground">No off-plan projects are published yet</h2>
-            <p className="mx-auto mt-1 max-w-md text-[13px] leading-6 text-muted">
-              Verified developers publish their developments here once unit inventory and construction milestones are set up.
-            </p>
+            <h2 className="mt-3 font-display text-[18px] font-extrabold text-foreground">{t("projectsEmptyTitle")}</h2>
+            <p className="mx-auto mt-1 max-w-md text-[13px] leading-6 text-muted">{t("projectsEmptyBody")}</p>
           </div>
         ) : (
           <div className="mt-8 grid gap-5 lg:grid-cols-3">

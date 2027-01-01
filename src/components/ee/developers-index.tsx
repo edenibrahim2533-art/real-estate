@@ -18,11 +18,11 @@ interface DeveloperRow {
   projects: number
 }
 
-function statusLabel(kycStatus: string, verified: boolean): { label: string; tone: "green" | "gold" | "grey" } {
-  if (verified) return { label: "KYC verified", tone: "green" }
-  if (kycStatus === "pending") return { label: "Verification pending", tone: "gold" }
-  if (kycStatus === "rejected") return { label: "Verification rejected", tone: "grey" }
-  return { label: "Verification not submitted", tone: "grey" }
+function statusLabel(kycStatus: string, verified: boolean): { labelKey: string; tone: "green" | "gold" | "grey" } {
+  if (verified) return { labelKey: "kycStatusVerified", tone: "green" }
+  if (kycStatus === "pending") return { labelKey: "kycStatusPending", tone: "gold" }
+  if (kycStatus === "rejected") return { labelKey: "kycStatusRejected", tone: "grey" }
+  return { labelKey: "kycStatusNone", tone: "grey" }
 }
 
 export function DevelopersIndex({
@@ -70,11 +70,11 @@ export function DevelopersIndex({
                 <article className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-5 shadow-card" key={developer.id}>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-[18px] font-extrabold text-foreground">{developer.name}</h2>
-                    <Pill tone={status.tone}>{status.label}</Pill>
+                    <Pill tone={status.tone}>{t(status.labelKey)}</Pill>
                   </div>
                   <div className="flex items-center gap-2 text-[12.5px] text-foreground/80">
                     <Building2 className="h-4 w-4 text-muted" />
-                    {developer.projects === 1 ? "1 listed project" : `${developer.projects} listed projects`}
+                    {t("developersListedProjects", { count: developer.projects })}
                   </div>
                   <Link
                     className="mt-auto inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line px-4 text-[12.5px] font-bold text-foreground transition hover:border-primary/40 hover:text-primary"

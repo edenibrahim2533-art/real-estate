@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -20,57 +20,62 @@ import {
   UserRound,
 } from "lucide-react"
 import { useMarketplace } from "@/context/marketplace-context"
+import { useTranslation } from "@/i18n-context"
 import { cn } from "@/lib/utils"
 
 const roles = [
-  { key: "owner", label: "Property Owner", desc: "List and manage my properties", icon: House, apiRole: "owner" as const },
-  { key: "agent", label: "Agent", desc: "Represent properties (with owner approval)", icon: Briefcase, apiRole: "agent" as const },
-  { key: "buyer", label: "Buyer", desc: "Find and buy properties", icon: UserRound, apiRole: "buyer" as const },
-  { key: "tenant", label: "Tenant", desc: "Find and rent properties", icon: KeyRound, apiRole: "buyer" as const },
-  { key: "developer", label: "Developer", desc: "Manage projects and units", icon: Building2, apiRole: "developer" as const },
+  { key: "owner", labelKey: "regRoleOwner", descKey: "regRoleOwnerDesc", icon: House, apiRole: "owner" as const },
+  { key: "agent", labelKey: "regRoleAgent", descKey: "regRoleAgentDesc", icon: Briefcase, apiRole: "agent" as const },
+  { key: "buyer", labelKey: "regRoleBuyer", descKey: "regRoleBuyerDesc", icon: UserRound, apiRole: "buyer" as const },
+  { key: "tenant", labelKey: "regRoleTenant", descKey: "regRoleTenantDesc", icon: KeyRound, apiRole: "buyer" as const },
+  { key: "developer", labelKey: "regRoleDeveloper", descKey: "regRoleDeveloperDesc", icon: Building2, apiRole: "developer" as const },
 ]
 
 const roleKeys = roles.map((item) => item.key) as [string, ...string[]]
 
-const steps = ["Account Type", "Your Details", "Verification (MFA)", "Complete"]
+const stepKeys = ["regStep1", "regStep2", "regStep3", "regStep4"]
 
 const fieldClass =
   "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[13.5px] text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
 
-const registerSchema = z
-  .object({
-    role: z.string().refine((value) => roleKeys.includes(value), "Choose the account type you want to create."),
-    accountType: z.enum(["individual", "company"]).default("individual"),
-    companyName: z.string().trim().max(120).optional(),
-    fullName: z
-      .string()
-      .trim()
-      .refine((value) => value.split(/\s+/).filter(Boolean).length >= 2, "Enter your first and last name."),
-    email: z
-      .string()
-      .trim()
-      .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Enter a valid email address."),
-    phone: z.string().trim().min(7, "Enter a valid phone number."),
-    language: z.string().min(1, "Choose your account language."),
-    password: z.string().min(6, "Password must be at least 6 characters."),
-    confirm: z.string().min(1, "Confirm your password."),
-    terms: z.boolean().refine((value) => value, "Please accept the Terms of Service and Privacy Policy."),
+const createRegisterSchema = (t: (key: string) => string) =>
+  z
+    .object({
+      role: z.string().refine((value) => roleKeys.includes(value), t("regChooseType")),
+      accountType: z.enum(["individual", "company"]).default("individual"),
+      companyName: z.string().trim().max(120).optional(),
+      fullName: z
+        .string()
+        .trim()
+        .refine((value) => value.split(/\s+/).filter(Boolean).length >= 2, t("regErrName")),
+      email: z
+        .string()
+        .trim()
+        .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, t("regErrEmail")),
+      phone: z.string().trim().min(7, t("regErrPhone")),
+      language: z.string().min(1, t("regErrLanguage")),
+      password: z.string().min(6, t("regErrPassword")),
+      confirm: z.string().min(1, t("regErrConfirm")),
+      terms: z.boolean().refine((value) => value, t("regErrTerms")),
+    })
+    .refine((values) => values.password === values.confirm, {
+      message: t("regErrMatch"),
+      path: ["confirm"],
+    })
+
+const createOtpSchema = (t: (key: string) => string) =>
+  z.object({
+    code: z.string().regex(/^\d{6}$/, t("regErrCode")),
   })
-  .refine((values) => values.password === values.confirm, {
-    message: "Passwords do not match.",
-    path: ["confirm"],
-  })
 
-type RegisterValues = z.infer<typeof registerSchema>
-
-const otpSchema = z.object({
-  code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code sent to your phone."),
-})
-
-type OtpValues = z.infer<typeof otpSchema>
+type RegisterValues = z.infer<ReturnType<typeof createRegisterSchema>>
+type OtpValues = z.infer<ReturnType<typeof createOtpSchema>>
 
 export function RegisterFlow() {
   const { register } = useMarketplace()
+  const { t } = useTranslation()
+  const registerSchema = useMemo(() => createRegisterSchema(t), [t])
+  const otpSchema = useMemo(() => createOtpSchema(t), [t])
   const [registered, setRegistered] = useState(false)
   const [mfaDone, setMfaDone] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -115,14 +120,14 @@ export function RegisterFlow() {
     setServerError("")
     const apiRole = selectedRole?.apiRole
     if (!apiRole) {
-      setServerError("Choose the account type you want to create.")
+      setServerError(t("regChooseType"))
       return
     }
     const [firstName, ...rest] = values.fullName.trim().split(/\s+/)
     const referralCode = new URLSearchParams(window.location.search).get("ref") ?? undefined
     const companyName = (values.companyName ?? "").trim()
     if (isCompany && companyName.length < 2) {
-      setServerError("Enter your company name (2–120 characters).")
+      setServerError(t("regCompanyNameError"))
       return
     }
     const result = await register({
@@ -137,27 +142,27 @@ export function RegisterFlow() {
       referralCode: referralCode?.trim().toUpperCase() || undefined,
     })
     if (!result.ok) {
-      setServerError(result.error ?? "Unable to create your account.")
+      setServerError(result.error ?? t("regUnable"))
       return
     }
-    toast.success("Account created", { description: "Enter the 6-digit code we sent to your phone." })
+    toast.success(t("regAccountCreated"), { description: t("regAccountCreatedDesc") })
     setRegistered(true)
   }
 
   const verify = () => {
     setMfaDone(true)
-    toast.success("Phone verified", { description: "Your EthioEstate account is ready." })
+    toast.success(t("regPhoneVerified"), { description: t("regPhoneVerifiedDesc") })
   }
 
   return (
     <div className="rounded-3xl border border-line bg-card p-5 shadow-lift sm:p-7">
       <ol className="flex items-center gap-1 sm:gap-2">
-        {steps.map((label, index) => {
+        {stepKeys.map((labelKey, index) => {
           const number = index + 1
           const active = step === number
           const done = step > number
           return (
-            <li className="flex flex-1 items-center gap-2" key={label}>
+            <li className="flex flex-1 items-center gap-2" key={labelKey}>
               <span
                 className={cn(
                   "grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-bold",
@@ -167,9 +172,9 @@ export function RegisterFlow() {
                 {done ? <Check className="h-3.5 w-3.5" /> : number}
               </span>
               <span className={cn("hidden text-[11.5px] font-semibold sm:block", active ? "text-foreground" : "text-muted")}>
-                {label}
+                {t(labelKey)}
               </span>
-              {index < steps.length - 1 && <span className="h-px flex-1 bg-line" aria-hidden="true" />}
+              {index < stepKeys.length - 1 && <span className="h-px flex-1 bg-line" aria-hidden="true" />}
             </li>
           )
         })}
@@ -180,29 +185,27 @@ export function RegisterFlow() {
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-oksoft text-ok">
             <Check className="h-8 w-8" />
           </span>
-          <h1 className="mt-4 font-display text-[26px] font-extrabold">Welcome to EthioEstate</h1>
+          <h1 className="mt-4 font-display text-[26px] font-extrabold">{t("regWelcome")}</h1>
           <p className="mx-auto mt-2 max-w-sm text-[13.5px] leading-6 text-muted">
-            Your {selectedRole?.label.toLowerCase()} account is ready. Add your KYC and Carta documents when you are ready
-            to list or transact.
+            {t("regWelcomeBody", { role: selectedRole ? t(selectedRole.labelKey) : t("regRoleBuyer") })}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-[13.5px] font-bold text-cream" href="/dashboard/workspace">
-              Go to my dashboard <ArrowRight className="h-4 w-4" />
+              {t("regGoDashboard")} <ArrowRight className="h-4 w-4" />
             </Link>
             <Link className="inline-flex h-11 items-center rounded-xl border border-line px-5 text-[13.5px] font-bold" href="/search">
-              Browse properties
+              {t("regBrowse")}
             </Link>
           </div>
         </div>
       ) : registered ? (
         <form className="mt-7" noValidate onSubmit={otpForm.handleSubmit(verify)}>
-          <h1 className="font-display text-[26px] font-extrabold">Verify your phone number</h1>
+          <h1 className="font-display text-[26px] font-extrabold">{t("regVerifyPhone")}</h1>
           <p className="mt-2 text-[13.5px] leading-6 text-muted">
-            We sent a 6-digit code to {phone || "your phone"}. Two-factor authentication protects your listings, offers and
-            payouts.
+            {t("regVerifyBody", { phone: phone || "—" })}
           </p>
           <label className="mt-5 block" htmlFor="register-otp">
-            <span className="mb-1.5 block text-[12px] font-semibold">Verification code</span>
+            <span className="mb-1.5 block text-[12px] font-semibold">{t("regVerificationCode")}</span>
             <input
               aria-describedby={otpForm.formState.errors.code ? "register-otp-error" : undefined}
               onChange={(event) =>
@@ -228,25 +231,25 @@ export function RegisterFlow() {
             disabled={otpForm.formState.isSubmitting}
             type="submit"
           >
-            <ShieldCheck className="h-4 w-4" /> Verify &amp; continue
+            <ShieldCheck className="h-4 w-4" /> {t("regVerifyContinue")}
           </button>
           <button
             className="mt-3 w-full text-center text-[12.5px] font-semibold text-primary hover:underline"
-            onClick={() => toast.success("A new 6-digit code has been sent.")}
+            onClick={() => toast.success(t("regResendToast"))}
             type="button"
           >
-            Resend code
+            {t("regResend")}
           </button>
         </form>
       ) : (
         <form className="mt-6" noValidate onSubmit={handleSubmit(submit)}>
-          <h1 className="font-display text-[28px] font-extrabold leading-tight">Get Started with EthioEstate</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">Create an account in minutes and start your real estate journey.</p>
+          <h1 className="font-display text-[28px] font-extrabold leading-tight">{t("regTitle")}</h1>
+          <p className="mt-1.5 text-[13.5px] text-muted">{t("regSubtitle")}</p>
 
           <fieldset className="mt-6">
-            <legend className="mb-2 text-[13px] font-bold">I want to join as</legend>
+            <legend className="mb-2 text-[13px] font-bold">{t("regJoinAs")}</legend>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              {roles.map(({ key, label, desc, icon: Icon }) => {
+              {roles.map(({ key, labelKey, descKey, icon: Icon }) => {
                 const active = role === key
                 return (
                   <button
@@ -267,8 +270,8 @@ export function RegisterFlow() {
                       </span>
                     )}
                     <Icon className={cn("mx-auto h-6 w-6", active ? "text-primary" : "text-golddeep")} />
-                    <span className="mt-2 block text-[12.5px] font-bold text-foreground">{label}</span>
-                    <span className="mt-0.5 block text-[10.5px] leading-4 text-muted">{desc}</span>
+                    <span className="mt-2 block text-[12.5px] font-bold text-foreground">{t(labelKey)}</span>
+                    <span className="mt-0.5 block text-[10.5px] leading-4 text-muted">{t(descKey)}</span>
                   </button>
                 )
               })}
@@ -278,12 +281,12 @@ export function RegisterFlow() {
 
           {isOwnerLike && (
             <div className="mt-5 rounded-2xl border border-line bg-surface/50 p-4">
-              <p className="text-[12px] font-semibold text-foreground">Owner account type</p>
+              <p className="text-[12px] font-semibold text-foreground">{t("regOwnerType")}</p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {(
                   [
-                    { key: "individual", label: "Individual owner" },
-                    { key: "company", label: "Company owner" },
+                    { key: "individual", labelKey: "regIndividualOwner" },
+                    { key: "company", labelKey: "regCompanyOwner" },
                   ] as const
                 ).map((option) => (
                   <button
@@ -298,14 +301,14 @@ export function RegisterFlow() {
                     onClick={() => setValue("accountType", option.key, { shouldValidate: true })}
                     type="button"
                   >
-                    {option.label}
+                    {t(option.labelKey)}
                   </button>
                 ))}
               </div>
               {isCompany && (
                 <div className="mt-3">
                   <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="register-company">
-                    Company name <span className="text-danger">*</span>
+                    {t("regCompanyName")} <span className="text-danger">*</span>
                   </label>
                   <input
                     {...field("companyName")}
@@ -325,7 +328,7 @@ export function RegisterFlow() {
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="register-name">
-                Full Name <span className="text-danger">*</span>
+                {t("regFullName")} <span className="text-danger">*</span>
               </label>
               <input
                 {...field("fullName")}
@@ -339,7 +342,7 @@ export function RegisterFlow() {
             </div>
             <div>
               <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="register-email">
-                Email Address <span className="text-danger">*</span>
+                {t("loginEmailLabel")} <span className="text-danger">*</span>
               </label>
               <input
                 {...field("email")}
@@ -354,7 +357,7 @@ export function RegisterFlow() {
             </div>
             <div>
               <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="register-phone">
-                Phone Number <span className="text-danger">*</span>
+                {t("phoneNumber")} <span className="text-danger">*</span>
               </label>
               <input
                 {...field("phone")}
@@ -369,7 +372,7 @@ export function RegisterFlow() {
             </div>
             <div>
               <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="register-language">
-                Account Language <span className="text-danger">*</span>
+                {t("regAccountLanguage")} <span className="text-danger">*</span>
               </label>
               <select {...field("language")} className={fieldClass} id="register-language">
                 <option>English (EN)</option>
@@ -378,7 +381,7 @@ export function RegisterFlow() {
             </div>
             <div>
               <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="register-password">
-                Password <span className="text-danger">*</span>
+                {t("loginPasswordLabel")} <span className="text-danger">*</span>
               </label>
               <span className="relative block">
                 <input
@@ -391,7 +394,7 @@ export function RegisterFlow() {
                   type={showPassword ? "text" : "password"}
                 />
                 <button
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("loginHidePassword") : t("loginShowPassword")}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
                   onClick={() => setShowPassword((value) => !value)}
                   type="button"
@@ -403,7 +406,7 @@ export function RegisterFlow() {
             </div>
             <div>
               <label className="mb-1.5 block text-[12px] font-semibold text-foreground" htmlFor="register-confirm">
-                Confirm Password <span className="text-danger">*</span>
+                {t("confirmPassword")} <span className="text-danger">*</span>
               </label>
               <input
                 {...field("confirm")}
@@ -426,11 +429,11 @@ export function RegisterFlow() {
               type="checkbox"
             />
             <span>
-              I agree to the <Link className="font-semibold text-primary underline" href="/register">Terms of Service</Link> and{" "}
-              <Link className="font-semibold text-primary underline" href="/register">Privacy Policy</Link>
+              {t("regTermsPrefix")} <Link className="font-semibold text-primary underline" href="/register">{t("regTermsOfService")}</Link>{" "}
+              {t("regAnd")} <Link className="font-semibold text-primary underline" href="/register">{t("regPrivacyPolicy")}</Link>
             </span>
             <span className="ml-auto hidden items-center gap-1.5 text-[11.5px] text-muted sm:inline-flex">
-              <Lock className="h-3.5 w-3.5" /> Your data is encrypted and secure
+              <Lock className="h-3.5 w-3.5" /> {t("regDataSecure")}
             </span>
           </label>
           {errors.terms && <p className="mt-1.5 text-[12px] font-medium text-danger">{errors.terms.message}</p>}
@@ -446,13 +449,13 @@ export function RegisterFlow() {
             disabled={isSubmitting}
             type="submit"
           >
-            {isSubmitting ? "Creating your account…" : `Create ${selectedRole ? selectedRole.label : "Account"}`}
+            {isSubmitting ? t("regCreating") : t("regCreate", { role: selectedRole ? t(selectedRole.labelKey) : t("register") })}
             {!isSubmitting && <ArrowRight className="h-4 w-4" />}
           </button>
           <p className="mt-4 text-center text-[12.5px] text-muted">
-            Already have an account?{" "}
+            {t("regHaveAccount")}{" "}
             <Link className="font-bold text-primary hover:underline" href="/login">
-              Log In
+              {t("regLogIn")}
             </Link>
           </p>
         </form>

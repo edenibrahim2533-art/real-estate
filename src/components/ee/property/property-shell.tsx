@@ -28,7 +28,7 @@ import { Logo, LogoMark } from "@/components/ee/logo"
 import { PortalThemeProvider, ThemeToggle } from "@/components/ee/portal-theme"
 import { useMarketplace } from "@/context/marketplace-context"
 import { useTranslation } from "@/i18n-context"
-import { notifications } from "@/lib/ee-data"
+import type { Notification } from "@/lib/data-store"
 import { cn } from "@/lib/utils"
 
 interface NavItem {
@@ -54,7 +54,6 @@ const navItems: NavItem[] = [
     labelKey: "psMessages",
     href: "/messages",
     icon: MessageSquare,
-    badge: 2,
     isActive: (pathname) => pathname.startsWith("/messages"),
   },
   { labelKey: "psContracts", href: "/contracts", icon: FileSignature, isActive: (pathname) => pathname.startsWith("/contracts") },
@@ -74,8 +73,41 @@ export function PropertyShell({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [openMenu, setOpenMenu] = useState<MenuKey>(null)
   const menuRootRef = useRef<HTMLDivElement>(null)
-  const unread = notifications.filter((item) => item.unread).length
-  const toneDot: Record<string, string> = { green: "bg-ok", gold: "bg-gold", blue: "bg-info", red: "bg-danger" }
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const unread = notifications.filter((item) => !item.read).length
+  const toneDot: Record<string, string> = {
+    inquiry: "bg-info",
+    appointment: "bg-info",
+    kyc: "bg-gold",
+    system: "bg-gold",
+    lease: "bg-ok",
+    payment: "bg-ok",
+    offer: "bg-gold",
+    review: "bg-info",
+    chat: "bg-info",
+    reservation: "bg-ok",
+    agent: "bg-gold",
+    subscription: "bg-gold",
+  }
+
+  useEffect(() => {
+    if (!user) {
+      setNotifications([])
+      return
+    }
+    let active = true
+    fetch("/api/notifications")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { notifications?: Notification[] } | null) => {
+        if (active) setNotifications(Array.isArray(data?.notifications) ? data.notifications.slice(0, 5) : [])
+      })
+      .catch(() => {
+        if (active) setNotifications([])
+      })
+    return () => {
+      active = false
+    }
+  }, [user])
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -314,27 +346,35 @@ export function PropertyShell({ children }: { children: ReactNode }) {
                       <p className="flex items-center justify-between px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-wider text-muted">
                         {t("psNotifications")} <span className="text-golddeep">{t("psUnread", { count: unread })}</span>
                       </p>
-                      <ul>
-                        {notifications.map((item) => (
-                          <li key={item.title}>
-                            <Link
-                              className="flex gap-2.5 rounded-xl px-2.5 py-2.5 hover:bg-surface"
-                              href="/customer/notifications"
-                              onClick={() => setOpenMenu(null)}
-                            >
-                              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${toneDot[item.tone]}`} aria-hidden="true" />
-                              <span className="min-w-0">
-                                <span className="flex items-center gap-1.5">
-                                  <span className="text-[12.5px] font-bold text-foreground">{item.title}</span>
-                                  {item.unread && <span className="sr-only">{t("psUnreadSr")}</span>}
+                      {notifications.length === 0 ? (
+                        <p className="px-2.5 py-3 text-[12.5px] text-muted">
+                          {user ? t("psNoNotifications") : t("psSignInNotifications")}
+                        </p>
+                      ) : (
+                        <ul>
+                          {notifications.map((item) => (
+                            <li key={item.id}>
+                              <Link
+                                className="flex gap-2.5 rounded-xl px-2.5 py-2.5 hover:bg-surface"
+                                href="/customer/notifications"
+                                onClick={() => setOpenMenu(null)}
+                              >
+                                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${toneDot[item.kind] ?? "bg-info"}`} aria-hidden="true" />
+                                <span className="min-w-0">
+                                  <span className="flex items-center gap-1.5">
+                                    <span className="text-[12.5px] font-bold text-foreground">{item.title}</span>
+                                    {!item.read && <span className="sr-only">{t("psUnreadSr")}</span>}
+                                  </span>
+                                  <span className="mt-0.5 block text-[11.5px] leading-4 text-muted">{item.message}</span>
+                                  <span className="mt-1 block text-[10.5px] font-medium text-muted/80">
+                                    {new Date(item.createdAt).toLocaleDateString()}
+                                  </span>
                                 </span>
-                                <span className="mt-0.5 block text-[11.5px] leading-4 text-muted">{item.body}</span>
-                                <span className="mt-1 block text-[10.5px] font-medium text-muted/80">{item.time}</span>
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       <Link
                         className="mt-1 flex h-9 items-center justify-center rounded-xl text-[12px] font-bold text-primary hover:bg-brandsoft"
                         href="/customer/notifications"
