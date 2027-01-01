@@ -2,9 +2,8 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Box, Play } from "lucide-react"
+import { ArrowRight, LayoutGrid, List } from "lucide-react"
 import { ListingCard } from "@/components/ee/listing-card"
-import { Reveal } from "@/components/ee/reveal"
 import { useTranslation } from "@/i18n-context"
 import type { Listing, ListingType } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
@@ -21,87 +20,75 @@ const filters: Array<{ labelKey: string; value: ListingType | "all" }> = [
 export function FeaturedListings({ listings }: { listings: Listing[] }) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<ListingType | "all">("all")
+  const [view, setView] = useState<"grid" | "list">("grid")
   const visible = listings
     .filter((listing) => !listing.offPlan)
     .filter((listing) => filter === "all" || listing.type === filter)
-    .slice(0, 4)
+    .slice(0, view === "grid" ? 8 : 4)
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-[18px] leading-tight text-foreground sm:text-[20px]">
-            {t("featuredTitle")}
-          </h2>
-        </div>
-        <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full border border-line/70 bg-surface/60 p-1 backdrop-blur">
-          {filters.map((item) => (
+        <h2 className="font-display text-[20px] leading-tight text-foreground sm:text-[24px]">{t("featuredTitle")}</h2>
+        <div className="flex items-center gap-2">
+          <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface p-1">
+            {filters.map((item) => (
+              <button
+                aria-pressed={filter === item.value}
+                className={cn(
+                  "h-8 shrink-0 rounded-full px-3 text-[12px] font-semibold transition-colors",
+                  filter === item.value ? "bg-primary text-cream" : "text-foreground/70 hover:bg-card hover:text-foreground"
+                )}
+                key={item.value}
+                onClick={() => setFilter(item.value)}
+                type="button"
+              >
+                {t(item.labelKey)}
+              </button>
+            ))}
+          </div>
+          <div className="hidden items-center gap-1 rounded-full bg-surface p-1 sm:flex">
             <button
-              aria-pressed={filter === item.value}
+              aria-label={t("viewGrid")}
+              aria-pressed={view === "grid"}
               className={cn(
-                "h-9 shrink-0 rounded-full px-3.5 text-[12.5px] font-semibold transition-all duration-300",
-                filter === item.value
-                  ? "bg-deep text-cream shadow-pill"
-                  : "text-foreground/70 hover:bg-surface hover:text-foreground"
+                "grid h-8 w-8 place-items-center rounded-full transition-colors",
+                view === "grid" ? "bg-primary text-cream" : "text-foreground/60 hover:text-foreground"
               )}
-              key={item.value}
-              onClick={() => setFilter(item.value)}
+              onClick={() => setView("grid")}
               type="button"
             >
-              {t(item.labelKey)}
+              <LayoutGrid className="h-4 w-4" />
             </button>
-          ))}
+            <button
+              aria-label={t("viewList")}
+              aria-pressed={view === "list"}
+              className={cn(
+                "grid h-8 w-8 place-items-center rounded-full transition-colors",
+                view === "list" ? "bg-primary text-cream" : "text-foreground/60 hover:text-foreground"
+              )}
+              onClick={() => setView("list")}
+              type="button"
+            >
+              <List className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
 
-      <Reveal>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.35fr)]">
-          {visible.map((listing) => (
-            <ListingCard key={listing.slug} listing={listing} />
-          ))}
-          {visible.length === 0 && (
-            <p className="col-span-full rounded-3xl border border-dashed border-line bg-card p-10 text-center text-sm text-muted">
-              {t("featuredEmpty")}
-            </p>
-          )}
+      <div className={cn("grid gap-4", view === "grid" ? "sm:grid-cols-2 xl:grid-cols-4" : "grid-cols-1")}>
+        {visible.map((listing) => (
+          <ListingCard key={listing.slug} listing={listing} />
+        ))}
+        {visible.length === 0 && (
+          <p className="col-span-full rounded-2xl border border-dashed border-line bg-card p-8 text-center text-sm text-muted">
+            {t("featuredEmpty")}
+          </p>
+        )}
+      </div>
 
-          <article className="group ee-lift relative hidden min-h-[400px] overflow-hidden rounded-[28px] xl:block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="360 degree virtual tours"
-              className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
-              src="/images/interior.png"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/70 to-forest/10" />
-            <div className="relative flex h-full flex-col justify-end p-7 text-cream">
-              <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-cream/20 bg-cream/10 px-3 py-1 text-[11px] font-semibold backdrop-blur-md">
-                <Box className="h-3.5 w-3.5 text-gold-bright" aria-hidden="true" />
-                360°
-              </span>
-              <h3 className="font-display text-[30px] leading-[1.04]">
-                {t("tourTitleLine1")}
-                <br />
-                <span className="italic text-gold-bright">{t("tourTitleLine2")}</span>
-              </h3>
-              <p className="mt-2.5 max-w-[250px] text-[12.5px] leading-5 text-cream/75">{t("tourBody")}</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Link className="ee-btn ee-btn-gold h-10 px-4 text-[12.5px]" href="/properties/3-bedroom-apartment-bole#tour">
-                  <Play className="h-3.5 w-3.5" /> {t("take360Tour")}
-                </Link>
-                <Link
-                  className="ee-btn h-10 border border-cream/25 bg-cream/[0.08] px-4 text-[12.5px] text-cream backdrop-blur-md hover:bg-cream/15"
-                  href="/properties/3-bedroom-apartment-bole#tour"
-                >
-                  <Box className="h-3.5 w-3.5" /> {t("searchExplore3d")}
-                </Link>
-              </div>
-            </div>
-          </article>
-        </div>
-      </Reveal>
-
-      <div className="mt-4 flex justify-end">
-        <Link className="ee-btn ee-btn-ghost h-11 px-5" href="/search">
+      <div className="mt-6 flex justify-center">
+        <Link className="ee-btn ee-btn-ghost h-10 rounded-full px-5 text-[12.5px]" href="/search">
           {t("viewAllProperties")} <ArrowRight className="h-4 w-4" />
         </Link>
       </div>

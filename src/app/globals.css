@@ -5,27 +5,27 @@
 :root {
   color-scheme: light;
   /* Colors are space-separated RGB channels so Tailwind can apply opacity modifiers. */
-  --background: 249 247 242;
-  --cream: 255 254 250;
-  --surface: 244 241 234;
+  --background: 248 249 250;
+  --cream: 255 255 255;
+  --surface: 243 245 247;
   --card: 255 255 255;
-  --foreground: 14 27 22;
-  --secondary: 14 27 22;
-  --muted: 104 114 108;
-  --line: 232 227 216;
-  --border: 232 227 216;
-  --primary: 12 88 64;
-  --brand: 12 88 64;
-  --deep: 8 54 39;
-  --forest: 5 32 24;
-  --brand-soft: 231 243 236;
-  --br-tint: 243 249 245;
-  --accent: 194 157 91;
-  --gold: 194 157 91;
-  --gold-bright: 234 212 164;
-  --gold-deep: 156 119 55;
-  --gold-ink: 116 85 25;
-  --gold-soft: 250 243 228;
+  --foreground: 23 33 29;
+  --secondary: 23 33 29;
+  --muted: 102 112 133;
+  --line: 229 233 239;
+  --border: 229 233 239;
+  --primary: 6 78 59;
+  --brand: 6 78 59;
+  --deep: 5 62 47;
+  --forest: 4 45 34;
+  --brand-soft: 232 243 239;
+  --br-tint: 244 249 247;
+  --accent: 197 165 114;
+  --gold: 197 165 114;
+  --gold-bright: 224 203 168;
+  --gold-deep: 154 121 70;
+  --gold-ink: 122 94 48;
+  --gold-soft: 248 243 234;
   --ok: 26 124 81;
   --ok-soft: 229 245 236;
   --warn: 173 114 28;
@@ -35,19 +35,17 @@
   --info: 44 106 170;
   --info-soft: 233 242 252;
   --glass: 255 255 255;
-  --shadow-card: 0 1px 1px rgba(9, 32, 24, 0.03), 0 10px 26px -18px rgba(9, 32, 24, 0.22),
-    0 34px 64px -46px rgba(9, 32, 24, 0.34);
-  --shadow-soft: 0 1px 2px rgba(9, 32, 24, 0.03), 0 8px 18px -14px rgba(9, 32, 24, 0.2);
-  --shadow-lift: 0 44px 88px -46px rgba(5, 32, 24, 0.46), 0 8px 20px -12px rgba(5, 32, 24, 0.12);
-  --shadow-pill: 0 12px 28px -14px rgba(12, 88, 64, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --shadow-gold: 0 14px 32px -16px rgba(156, 119, 55, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  --shadow-glass: 0 40px 90px -44px rgba(5, 30, 22, 0.42), 0 1px 0 rgba(255, 255, 255, 0.8) inset,
-    0 0 0 1px rgba(255, 255, 255, 0.45);
-  --ring-brand: 0 0 0 1px rgba(12, 88, 64, 0.16), 0 0 0 5px rgba(12, 88, 64, 0.08);
-  --radius: 1.125rem;
-  --grad-brand: radial-gradient(120% 130% at 8% 0%, #17805f 0%, rgba(23, 128, 95, 0) 58%),
-    linear-gradient(140deg, #0d5c43 0%, #0a4533 48%, #031c15 100%);
-  --grad-gold: linear-gradient(135deg, #f6e7c6 0%, #dcbb7c 44%, #b48a45 100%);
+  --shadow-card: 0 1px 2px rgba(23, 33, 29, 0.04), 0 6px 16px -12px rgba(23, 33, 29, 0.14);
+  --shadow-soft: 0 1px 2px rgba(23, 33, 29, 0.04), 0 4px 10px -8px rgba(23, 33, 29, 0.12);
+  --shadow-lift: 0 18px 40px -26px rgba(23, 33, 29, 0.28), 0 4px 12px -8px rgba(23, 33, 29, 0.1);
+  --shadow-pill: 0 6px 14px -8px rgba(6, 78, 59, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-gold: 0 6px 14px -8px rgba(154, 121, 70, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  --shadow-glass: 0 12px 30px -20px rgba(23, 33, 29, 0.22), 0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 0 0 1px rgba(23, 33, 29, 0.05);
+  --ring-brand: 0 0 0 1px rgba(6, 78, 59, 0.16), 0 0 0 5px rgba(6, 78, 59, 0.08);
+  --radius: 1rem;
+  --grad-brand: linear-gradient(135deg, #0a5c45 0%, #064e3b 55%, #053b2d 100%);
+  --grad-gold: linear-gradient(135deg, #d9c193 0%, #c5a572 55%, #a88652 100%);
   --grad-paper: radial-gradient(64% 50% at 92% -8%, rgba(194, 157, 91, 0.16) 0%, rgba(194, 157, 91, 0) 62%),
     radial-gradient(52% 46% at -6% 0%, rgba(12, 88, 64, 0.1) 0%, rgba(12, 88, 64, 0) 60%);
   /* Warm hairline used on dividers and panel rims; follows --gold per theme. */
@@ -119,8 +117,6 @@ html {
 
 body {
   background-color: rgb(var(--background));
-  background-image: var(--grain), var(--grad-paper);
-  background-attachment: fixed;
   color: rgb(var(--foreground));
   font-family: var(--font-inter), var(--font-ethiopic), Inter, "Segoe UI", Arial, sans-serif;
   font-feature-settings: "cv11", "ss01";
@@ -244,16 +240,14 @@ textarea:focus-visible {
 
 /* Elevated surface used for cards and panels: hairline rim, lit top edge, soft depth. */
 .ee-panel {
-  border: 1px solid rgb(var(--line) / 0.85);
-  background: linear-gradient(180deg, rgb(var(--card) / 0.97), rgb(var(--card) / 0.88));
-  box-shadow: var(--shadow-card), inset 0 1px 0 rgb(255 255 255 / 0.7);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--card));
+  box-shadow: var(--shadow-soft);
 }
 
 html[data-portal-theme="dark"] .portal-root .ee-panel {
-  background: linear-gradient(180deg, rgb(var(--card) / 0.94), rgb(var(--card) / 0.8));
-  box-shadow: var(--shadow-card), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  background: rgb(var(--card));
+  box-shadow: var(--shadow-soft);
 }
 
 /* Underline that draws in from the left on hover — used on quiet text links. */
@@ -276,7 +270,8 @@ html[data-portal-theme="dark"] .portal-root .ee-panel {
 }
 
 .ee-bg-gold {
-  background-image: var(--grad-gold);
+  background-color: rgb(var(--gold));
+  background-image: none;
 }
 
 .ee-btn {
@@ -308,20 +303,19 @@ html[data-portal-theme="dark"] .portal-root .ee-panel {
 }
 
 .ee-btn-primary {
-  background: var(--grad-brand);
+  background: rgb(var(--primary));
   color: rgb(var(--cream));
   box-shadow: var(--shadow-pill);
 }
 
 .ee-btn-primary:hover {
-  box-shadow:
-    0 16px 34px -14px rgba(13, 93, 67, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: rgb(var(--deep));
+  box-shadow: var(--shadow-pill);
 }
 
 .ee-btn-gold {
-  background: var(--grad-gold);
-  color: #2a1c05;
+  background: rgb(var(--gold));
+  color: #17211d;
   box-shadow: var(--shadow-gold);
 }
 
@@ -338,15 +332,15 @@ html[data-portal-theme="dark"] .portal-root .ee-panel {
 
 .ee-lift {
   transition:
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.3s ease;
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease;
 }
 
 .ee-lift:hover {
-  transform: translateY(-5px);
-  box-shadow: var(--shadow-lift);
-  border-color: rgb(var(--gold) / 0.5);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+  border-color: rgb(var(--primary) / 0.25);
 }
 
 .ee-sheen {

@@ -6,13 +6,13 @@ import {
   BadgeCheck,
   BedDouble,
   Building2,
+  CreditCard,
   House,
-  Layers,
-  Map,
   MapPin,
+  Play,
   Ruler,
-  Store,
-  Trees,
+  ShieldCheck,
+  Users,
 } from "lucide-react"
 import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
@@ -32,19 +32,24 @@ interface HomeStats {
 }
 
 const categories = [
-  { labelKey: "typeApartment", href: "/search?propertyType=apartment", icon: Building2 },
-  { labelKey: "typeHouse", href: "/search?propertyType=house", icon: House },
-  { labelKey: "typeVilla", href: "/search?propertyType=villa", icon: Trees },
-  { labelKey: "typeCommercial", href: "/search?propertyType=commercial", icon: Store },
-  { labelKey: "typeLand", href: "/search?propertyType=land", icon: Layers },
-  { labelKey: "navProjects", href: "/projects", icon: Map },
+  { labelKey: "typeApartment", href: "/search?propertyType=apartment", image: "/images/apartment.png" },
+  { labelKey: "typeHouse", href: "/search?propertyType=house", image: "/images/townhouse.png" },
+  { labelKey: "typeVilla", href: "/search?propertyType=villa", image: "/images/villa.png" },
+  { labelKey: "typeCommercial", href: "/search?propertyType=commercial", image: "/images/office.png" },
+  { labelKey: "typeLand", href: "/search?propertyType=land", image: "/images/land.png" },
+  { labelKey: "navProjects", href: "/projects", image: "/images/tower.png" },
+]
+
+const trustItems = [
+  { labelKey: "trustVerifiedTitle", icon: ShieldCheck },
+  { labelKey: "trustAgentsTitle", icon: Users },
+  { labelKey: "trustPaymentsTitle", icon: CreditCard },
 ]
 
 export function HomeLanding({
   listings,
   projects,
   agents,
-  stats,
 }: {
   listings: Listing[]
   projects: ProjectCard[]
@@ -52,69 +57,76 @@ export function HomeLanding({
   stats: HomeStats
 }) {
   const { t } = useTranslation()
-  const statItems = [
-    { value: stats.properties.toLocaleString("en-US"), labelKey: "homeStatProperties" },
-    { value: stats.agents.toLocaleString("en-US"), labelKey: "homeStatAgents" },
-    { value: stats.projects.toLocaleString("en-US"), labelKey: "homeStatProjects" },
-  ]
   const featuredProject = projects[0]
 
   return (
     <>
       <SiteHeader />
       <main>
-        <section className="mx-auto max-w-[1400px] px-4 pb-2 pt-8 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        <section className="relative isolate overflow-hidden bg-deep text-cream">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt={t("homeHeroImageAlt")}
+            className="absolute inset-0 -z-20 h-full w-full object-cover"
+            src={IMG.hero}
+          />
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(95deg,rgba(4,45,34,0.96)_0%,rgba(6,78,59,0.88)_38%,rgba(6,78,59,0.35)_68%,rgba(6,78,59,0.05)_100%)]" />
+
+          <div className="mx-auto max-w-[1400px] px-4 pb-24 pt-12 sm:px-6 sm:pb-28 sm:pt-16 lg:px-8 lg:pb-32 lg:pt-20">
             <div className="max-w-2xl">
-              <h1 className="font-display text-[26px] leading-tight text-foreground sm:text-[34px]">
-                {t("homeTitleLine1")} <span className="italic text-primary">{t("homeTitleLine2")}</span>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-gold-bright">{t("homeHeroEyebrow")}</p>
+              <h1 className="mt-3 font-display text-[32px] leading-[1.08] text-white sm:text-[44px] lg:text-[52px]">
+                {t("homeTitleLine1")}
+                <br />
+                {t("homeTitleLine2Prefix")} <span className="text-gold-bright">{t("homeTitleLine2")}</span>
               </h1>
-              <p className="mt-2 max-w-xl text-[13.5px] leading-6 text-muted">{t("homeSubtitle")}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link className="ee-btn ee-btn-primary h-10 px-4 text-[13px]" href="/search">
-                {t("homeHeroCta")}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link className="ee-btn ee-btn-ghost h-10 px-4 text-[13px]" href="/owner/add-property">
-                {t("homeListProperty")}
-              </Link>
+              <p className="mt-4 max-w-lg text-[14px] leading-6 text-cream/85 sm:text-[15px]">{t("homeSubtitle")}</p>
+              <ul className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3">
+                {trustItems.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <li className="flex items-center gap-2 text-[13px] font-semibold text-white/95" key={item.labelKey}>
+                      <Icon className="h-[18px] w-[18px] text-gold-bright" aria-hidden="true" />
+                      {t(item.labelKey)}
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           </div>
-
-          <dl className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 border-y border-line/70 py-3">
-            {statItems.map((stat) => (
-              <div className="flex items-baseline gap-2" key={stat.labelKey}>
-                <dd className="tnum font-display text-[20px] leading-none text-primary">{stat.value}</dd>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{t(stat.labelKey)}</dt>
-              </div>
-            ))}
-          </dl>
         </section>
 
-        <section aria-label={t("mapPageTitle")} className="mx-auto max-w-[1360px] px-4 pt-4 sm:px-6 lg:px-8">
+        <section aria-label={t("mapPageTitle")} className="relative z-10 mx-auto -mt-14 max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <MarketplaceSearch />
         </section>
 
-        <section aria-label={t("homeCategoriesTitle")} className="mx-auto max-w-[1400px] px-4 pt-8 sm:px-6 lg:px-8">
-          <h2 className="font-display text-[18px] leading-tight text-foreground sm:text-[20px]">{t("homeCategoriesTitle")}</h2>
-          <ul className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-            {categories.map((item) => {
-              const Icon = item.icon
-              return (
-                <li key={item.labelKey}>
-                  <Link
-                    className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-card px-3 py-4 text-center transition hover:border-primary/40 hover:shadow-card"
-                    href={item.href}
-                  >
-                    <span className="grid h-10 w-10 place-items-center rounded-full bg-brandsoft text-primary">
-                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                    </span>
-                    <span className="text-[12.5px] font-semibold text-foreground">{t(item.labelKey)}</span>
-                  </Link>
-                </li>
-              )
-            })}
+        <section aria-label={t("homeCategoriesTitle")} className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-[20px] leading-tight text-foreground sm:text-[24px]">{t("homeCategoriesTitle")}</h2>
+            <Link className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:text-deep" href="/search">
+              {t("homeViewAll")} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {categories.map((item) => (
+              <li key={item.labelKey}>
+                <Link
+                  className="group relative block h-[132px] overflow-hidden rounded-xl border border-line bg-card transition hover:shadow-card sm:h-[150px]"
+                  href={item.href}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    src={item.image}
+                  />
+                  <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-deep/85 px-3 py-2.5 text-[13px] font-semibold text-cream backdrop-blur-sm">
+                    <Building2 className="h-4 w-4 text-gold-bright" aria-hidden="true" />
+                    {t(item.labelKey)}
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
 
@@ -125,11 +137,9 @@ export function HomeLanding({
         <section className="mx-auto grid max-w-[1400px] gap-8 px-4 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8">
           <div>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="font-display text-[18px] leading-tight text-foreground sm:text-[20px]">
-                {t("homeProjectsTitle")}
-              </h2>
+              <h2 className="font-display text-[20px] leading-tight text-foreground sm:text-[24px]">{t("homeProjectsTitle")}</h2>
               <Link
-                className="ee-link inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold text-primary transition-colors hover:text-deep"
+                className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-primary hover:text-deep"
                 href="/projects"
               >
                 {t("homeViewAll")} <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -139,24 +149,27 @@ export function HomeLanding({
             {featuredProject ? (
               <>
                 <article className="group overflow-hidden rounded-2xl border border-line bg-card transition hover:shadow-card">
-                  <div className="grid sm:grid-cols-[minmax(0,220px)_1fr]">
-                    <div className="relative min-h-[180px] overflow-hidden">
+                  <div className="grid sm:grid-cols-[minmax(0,240px)_1fr]">
+                    <div className="relative min-h-[190px] overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         alt={featuredProject.name}
                         className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         src={featuredProject.image ?? IMG.apartment}
                       />
-                      <span className="absolute left-3 top-3 inline-flex items-center rounded-full ee-bg-gold px-2.5 py-1 text-[10.5px] font-bold text-[#2a1c05]">
+                      <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-gold px-2.5 py-1 text-[10.5px] font-bold text-[#17211d]">
                         {t(PROJECT_STATUS_KEYS[featuredProject.status] ?? "prStatus")}
+                      </span>
+                      <span className="absolute bottom-3 left-3 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-primary shadow-soft">
+                        <Play className="h-4 w-4 translate-x-[1px]" aria-hidden="true" />
                       </span>
                     </div>
                     <div className="flex flex-col p-4">
-                      <h3 className="font-display text-[16px] leading-tight text-foreground">{featuredProject.name}</h3>
-                      <p className="mt-1 flex items-center gap-1 text-[12px] text-muted">
+                      <h3 className="font-display text-[18px] leading-tight text-foreground">{featuredProject.name}</h3>
+                      <p className="mt-1 flex items-center gap-1 text-[12.5px] text-muted">
                         <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> {featuredProject.locationLabel}
                       </p>
-                      <p className="tnum mt-2 font-display text-[17px] text-primary">
+                      <p className="tnum mt-2 font-display text-[18px] font-semibold text-primary">
                         {t("homeFromPrice", { price: etb(featuredProject.priceFromEtb) })}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] font-semibold text-foreground/80">
@@ -170,7 +183,7 @@ export function HomeLanding({
                       </div>
                       <div className="mt-auto pt-4">
                         <Link
-                          className="ee-btn ee-btn-primary ml-auto flex h-9 w-fit px-3.5 text-[12.5px]"
+                          className="ee-btn ee-btn-primary ml-auto flex h-9 w-fit px-4 text-[12.5px]"
                           href={`/projects/${featuredProject.slug}`}
                         >
                           {t("homeViewProject")} <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -214,11 +227,9 @@ export function HomeLanding({
 
           <div>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="font-display text-[18px] leading-tight text-foreground sm:text-[20px]">
-                {t("homeAgentsTitle")}
-              </h2>
+              <h2 className="font-display text-[20px] leading-tight text-foreground sm:text-[24px]">{t("homeAgentsTitle")}</h2>
               <Link
-                className="ee-link inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold text-primary transition-colors hover:text-deep"
+                className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-primary hover:text-deep"
                 href="/agents"
               >
                 {t("homeViewAll")} <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -228,16 +239,16 @@ export function HomeLanding({
             {agents.length > 0 ? (
               <ul className="grid gap-3 sm:grid-cols-3">
                 {agents.map((agent) => (
-                  <li className="rounded-2xl border border-line bg-card p-4 text-center" key={agent.id}>
+                  <li className="rounded-2xl border border-line bg-card p-4 text-center transition hover:shadow-card" key={agent.id}>
                     <div className="relative mx-auto w-fit">
-                      <Avatar alt={agent.name} className="mx-auto ring-2 ring-brandsoft" size={56} src={agent.avatar} ring={false} />
-                      <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-card">
-                        <BadgeCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                      <Avatar alt={agent.name} className="mx-auto ring-2 ring-brandsoft" size={64} src={agent.avatar} ring={false} />
+                      <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-white">
+                        <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </div>
-                    <p className="mt-3 truncate font-display text-[13.5px] font-bold text-foreground">{agent.name}</p>
-                    <p className="truncate text-[11.5px] text-muted">{agent.agency}</p>
-                    <Link className="ee-btn ee-btn-ghost mt-3 h-9 w-full text-[12px]" href={`/agents/${agent.id}`}>
+                    <p className="mt-3 truncate font-display text-[14px] font-bold text-foreground">{agent.name}</p>
+                    <p className="truncate text-[12px] text-muted">{agent.agency}</p>
+                    <Link className="ee-btn ee-btn-ghost mt-3 h-9 w-full rounded-full text-[12px]" href={`/agents/${agent.id}`}>
                       {t("agentsViewProfile")}
                     </Link>
                   </li>
@@ -252,11 +263,20 @@ export function HomeLanding({
         </section>
 
         <section className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-brandsoft/60 px-4 py-3.5">
-            <p className="font-display text-[16px] text-foreground">{t("homeOwnerTitle")}</p>
-            <Link className="ee-btn ee-btn-primary h-9 px-4 text-[12.5px]" href="/owner/add-property">
-              {t("homeListProperty")}
-            </Link>
+          <div className="relative isolate overflow-hidden rounded-2xl bg-deep px-5 py-5 text-cream sm:px-8 sm:py-6">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-gold-bright">
+                <House className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-[200px] flex-1">
+                <p className="font-display text-[18px] leading-tight sm:text-[20px]">{t("homeOwnerTitle")}</p>
+                <p className="mt-1 text-[12.5px] text-cream/75">{t("homeOwnerBody")}</p>
+              </div>
+              <Link className="ee-btn ee-btn-gold h-10 px-5 text-[13px]" href="/owner/add-property">
+                {t("homeListProperty")}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </section>
       </main>

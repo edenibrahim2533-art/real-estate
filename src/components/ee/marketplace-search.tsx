@@ -7,8 +7,10 @@ import {
   Building2,
   CalendarDays,
   ChevronDown,
+  Coins,
   House,
   LandPlot,
+  Map as MapIcon,
   MapPin,
   Search,
   Store,
@@ -18,27 +20,15 @@ import { useTranslation } from "@/i18n-context"
 import { cn } from "@/lib/utils"
 
 const tabs = [
-  { key: "buy", labelKey: "navBuy", icon: House, purpose: "sale", type: "" },
-  { key: "rent", labelKey: "navRent", icon: CalendarDays, purpose: "rent", type: "" },
-  { key: "projects", labelKey: "navProjects", icon: Building2, purpose: "sale", type: "apartment" },
-  { key: "land", labelKey: "typeLand", icon: TreePine, purpose: "sale", type: "land" },
-  { key: "commercial", labelKey: "typeCommercial", icon: Store, purpose: "sale", type: "commercial" },
+  { key: "buy", labelKey: "navBuy", icon: House, purpose: "sale" },
+  { key: "rent", labelKey: "navRent", icon: CalendarDays, purpose: "rent" },
+  { key: "offplan", labelKey: "navOffPlan", icon: Building2, purpose: "sale" },
+  { key: "land", labelKey: "typeLand", icon: TreePine, purpose: "sale" },
+  { key: "commercial", labelKey: "typeCommercial", icon: Store, purpose: "sale" },
 ]
 
-const typeKeys: Record<string, string> = {
-  house: "typeHouse",
-  apartment: "typeApartment",
-  condo: "typeApartment",
-  villa: "typeVilla",
-  land: "typeLand",
-  commercial: "typeCommercial",
-}
-
-const segmentClass =
-  "flex h-[58px] items-center gap-3 rounded-2xl px-4 transition-colors hover:bg-surface/60 lg:rounded-full lg:border-r lg:border-line/60 lg:last-of-type:border-r-0"
-
-const selectClass =
-  "w-full appearance-none bg-transparent pr-5 text-[14px] font-semibold text-foreground outline-none"
+const segmentClass = "flex h-[54px] items-center gap-2.5 rounded-xl px-3 transition-colors hover:bg-surface/70"
+const selectClass = "w-full appearance-none bg-transparent pr-5 text-[13.5px] font-semibold text-foreground outline-none"
 
 export function MarketplaceSearch() {
   const { t } = useTranslation()
@@ -46,21 +36,19 @@ export function MarketplaceSearch() {
   const active = tabs.find((item) => item.key === tab) ?? tabs[0]
 
   return (
-    <div className="ee-glass rounded-[34px] p-2.5 sm:p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 pb-2.5 pt-1">
+    <div className="rounded-2xl border border-line bg-card p-3 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
         <div
           aria-label={t("searchAriaPurpose")}
-          className="inline-flex flex-wrap gap-1 rounded-full border border-line/60 bg-surface/60 p-1"
+          className="inline-flex flex-wrap gap-1 rounded-full bg-surface p-1"
           role="tablist"
         >
           {tabs.map(({ key, labelKey, icon: Icon }) => (
             <button
               aria-selected={tab === key}
               className={cn(
-                "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[12.5px] font-semibold transition-all duration-300",
-                tab === key
-                  ? "bg-deep text-cream shadow-pill"
-                  : "text-foreground/70 hover:bg-card hover:text-foreground"
+                "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors",
+                tab === key ? "bg-primary text-cream" : "text-foreground/70 hover:bg-card hover:text-foreground"
               )}
               key={key}
               onClick={() => setTab(key)}
@@ -72,38 +60,32 @@ export function MarketplaceSearch() {
             </button>
           ))}
         </div>
-        <div className="hidden items-center gap-1.5 pr-1 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-line/80 bg-card/70 px-3.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
+            href="/map"
+          >
+            <MapIcon className="h-4 w-4 text-primary" /> {t("homeMapSearch")}
+          </Link>
+          <Link
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
             href="/properties/3-bedroom-apartment-bole#tour"
           >
             <Box className="h-4 w-4 text-primary" /> {t("searchExplore3d")}
-          </Link>
-          <Link
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-line/80 bg-card/70 px-3.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
-            href="/properties/3-bedroom-apartment-bole#tour"
-          >
-            <span className="grid h-5 w-5 place-items-center rounded-full bg-brandsoft text-[9px] font-bold text-primary">
-              360
-            </span>
-            {t("searchVirtualTour")}
           </Link>
         </div>
       </div>
 
       <form
         action="/search"
-        className="grid gap-1.5 rounded-[26px] border border-line/70 bg-card p-2 shadow-soft lg:grid-cols-[1.15fr_1fr_0.8fr_0.95fr_auto] lg:items-center lg:rounded-full lg:gap-0"
+        className="grid gap-2 rounded-xl border border-line bg-surface/50 p-2 lg:grid-cols-[1.1fr_1fr_0.9fr_auto] lg:items-center lg:gap-0"
       >
         <input name="purpose" type="hidden" value={active.purpose} />
-        <input name="propertyType" type="hidden" value={active.type} />
 
-        <label className={segmentClass}>
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gold/25 bg-goldsoft text-goldink">
-            <MapPin className="h-4 w-4" aria-hidden="true" />
-          </span>
+        <label className={cn(segmentClass, "rounded-xl bg-card lg:rounded-r-none lg:border-r lg:border-line")}>
+          <MapPin className="h-[18px] w-[18px] shrink-0 text-gold" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted">{t("location")}</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t("location")}</span>
             <span className="relative block">
               <select aria-label={t("location")} className={selectClass} name="location" defaultValue="Addis Ababa">
                 <option>Addis Ababa</option>
@@ -121,45 +103,33 @@ export function MarketplaceSearch() {
           </span>
         </label>
 
-        <div className={segmentClass}>
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gold/25 bg-goldsoft text-goldink">
-            <Building2 className="h-4 w-4" aria-hidden="true" />
-          </span>
+        <label className={cn(segmentClass, "rounded-xl bg-card lg:rounded-none lg:border-r lg:border-line")}>
+          <Building2 className="h-[18px] w-[18px] shrink-0 text-gold" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted">{t("propertyType")}</span>
-            <span className="block truncate text-[13.5px] font-semibold text-foreground">
-              {active.type ? t(typeKeys[active.type] ?? active.type) : t("searchAnyType")}
-            </span>
-          </span>
-        </div>
-
-        <label className={segmentClass}>
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gold/25 bg-goldsoft text-goldink">
-            <LandPlot className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted">{t("bedrooms")}</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t("propertyType")}</span>
             <span className="relative block">
-              <select aria-label={t("bedrooms")} className={selectClass} name="minBedrooms" defaultValue="">
-                <option value="">{t("any")}</option>
-                <option value="1">1+</option>
-                <option value="2">2+</option>
-                <option value="3">3+</option>
-                <option value="4">4+</option>
+              <select aria-label={t("propertyType")} className={selectClass} name="propertyType" defaultValue="">
+                <option value="">{t("searchAllTypes")}</option>
+                <option value="apartment">{t("typeApartment")}</option>
+                <option value="house">{t("typeHouse")}</option>
+                <option value="villa">{t("typeVilla")}</option>
+                <option value="commercial">{t("typeCommercial")}</option>
+                <option value="land">{t("typeLand")}</option>
               </select>
               <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             </span>
           </span>
         </label>
 
-        <div className={segmentClass}>
+        <label className={cn(segmentClass, "rounded-xl bg-card lg:rounded-l-none")}>
+          <Coins className="h-[18px] w-[18px] shrink-0 text-gold" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted">{t("searchPriceRange")}</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t("searchPriceRange")}</span>
             <span className="block truncate text-[13.5px] font-semibold text-foreground">{t("searchPriceRangeValue")}</span>
           </span>
-        </div>
+        </label>
 
-        <button className="ee-btn ee-btn-primary ee-sheen h-[56px] w-full px-7 text-[14px] lg:w-auto" type="submit">
+        <button className="ee-btn ee-btn-primary h-12 w-full px-6 text-[14px] lg:w-auto" type="submit">
           <Search className="h-4 w-4" />
           {t("searchButton")}
         </button>

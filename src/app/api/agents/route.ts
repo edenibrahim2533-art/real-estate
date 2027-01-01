@@ -1,32 +1,18 @@
 import { NextResponse } from "next/server"
+import { listPublicAgents } from "@/lib/directory-store"
 
+/** Public directory of verified agents, read from the database. */
 export async function GET() {
-  const agents = [
-    {
-      id: "1",
-      name: "Samuel T.",
-      role: "Senior Agent",
-      experience: 5,
-      specialty: "Luxury Villas & Homes",
-      image: "/globe.svg",
-    },
-    {
-      id: "2",
-      name: "Mariam K.",
-      role: "Premium Agent",
-      experience: 3,
-      specialty: "Apartments & Condos",
-      image: "/globe.svg",
-    },
-    {
-      id: "3",
-      name: "Daniel M.",
-      role: "Investment Specialist",
-      experience: 7,
-      specialty: "Commercial Properties",
-      image: "/globe.svg",
-    },
-  ]
-
-  return NextResponse.json(agents)
+  const agents = await listPublicAgents()
+  return NextResponse.json(
+    agents.map((agent) => ({
+      id: agent.id,
+      name: agent.name,
+      agency: agent.agency,
+      avatar: agent.avatar,
+      verified: agent.verified,
+      listingCount: agent.listingCount,
+      areas: agent.areas,
+    })),
+  )
 }
