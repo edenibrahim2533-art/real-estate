@@ -158,6 +158,15 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     } catch {
       // Network error: still clear the local session state.
     }
+    try {
+      // Remove any cached pages or API responses (service worker caches, browser Cache Storage).
+      if (typeof window !== "undefined" && "caches" in window) {
+        const keys = await window.caches.keys()
+        await Promise.all(keys.map((key) => window.caches.delete(key)))
+      }
+    } catch {
+      // Cache Storage may be unavailable in private mode.
+    }
     setToken(null)
     setUser(null)
     setFavorites([])

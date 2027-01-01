@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { toast } from "sonner"
-import { ArrowRight, Check, Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react"
+import { ArrowRight, Check, Eye, EyeOff, KeyRound, Lock } from "lucide-react"
 import { useMarketplace } from "@/context/marketplace-context"
 import { useTranslation } from "@/i18n-context"
 import { DEMO_ACCOUNTS } from "@/lib/constants"
@@ -103,8 +103,8 @@ export function LoginFlow() {
   }
 
   return (
-    <div className="rounded-3xl border border-line/70 bg-card/85 p-6 shadow-card backdrop-blur-xl sm:p-8">
-      <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-[-0.035em]">{t("loginWelcome")}</h1>
+    <div>
+      <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em]">{t("loginWelcome")}</h1>
       <p className="mt-1.5 text-[13.5px] text-muted">{t("loginSubtitle")}</p>
 
       <form className="mt-6" noValidate onSubmit={handleSubmit(onSubmit)}>
@@ -220,6 +220,7 @@ export function LoginFlow() {
         </p>
       </form>
 
+      {process.env.NODE_ENV !== "production" && (
       <div className="mt-6 border-t border-line pt-5">
         <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wide text-muted">
           <KeyRound className="h-3.5 w-3.5" /> {t("loginDemoTitle")}
@@ -253,11 +254,7 @@ export function LoginFlow() {
           <Lock className="h-3.5 w-3.5" /> {t("loginDemoPassword")} <span className="font-semibold text-foreground">demo123</span>
         </p>
       </div>
-
-      <p className="mt-5 flex items-start gap-2 rounded-xl bg-surface px-3 py-2.5 text-[11.5px] leading-5 text-muted">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-        {t("loginSecurityNote")}
-      </p>
+      )}
     </div>
   )
 }

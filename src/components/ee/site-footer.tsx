@@ -46,8 +46,25 @@ const columns = [
   },
 ]
 
-export function SiteFooter() {
+export function SiteFooter({ minimal = false }: { minimal?: boolean } = {}) {
   const { t } = useTranslation()
+  if (minimal) {
+    return (
+      <footer className="mt-12 bg-deep text-cream">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
+          <Logo tone="light" />
+          <nav aria-label={t("footerColCompany")} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-cream/70">
+            <Link className="transition-colors hover:text-cream" href="/search?purpose=sale">{t("navBuy")}</Link>
+            <Link className="transition-colors hover:text-cream" href="/search?purpose=rent">{t("navRent")}</Link>
+            <Link className="transition-colors hover:text-cream" href="/projects">{t("navProjects")}</Link>
+            <Link className="transition-colors hover:text-cream" href="/login">{t("signIn")}</Link>
+            <Link className="transition-colors hover:text-cream" href="/register">{t("register")}</Link>
+          </nav>
+          <p className="w-full text-[11.5px] text-cream/50 sm:w-auto">{t("footerRights", { year: new Date().getFullYear() })}</p>
+        </div>
+      </footer>
+    )
+  }
   return (
     <footer className="mt-16 bg-deep text-cream">
       <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[220px_1fr] lg:px-8">

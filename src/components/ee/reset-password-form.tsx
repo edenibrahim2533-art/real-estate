@@ -60,7 +60,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-card p-5 shadow-lift sm:p-7">
+    <div>
       <h1 className="font-display text-[26px] font-extrabold leading-tight">{t("resetNewTitle")}</h1>
       <p className="mt-1.5 text-[13.5px] text-muted">{t("resetNewSubtitle")}</p>
 

@@ -91,24 +91,20 @@ export function SiteHeader() {
             <Bell className="h-[18px] w-[18px]" />
           </Link>
           {user ? (
-            <Link className="ee-btn ee-btn-primary hidden h-9 px-4 text-[12.5px] sm:inline-flex" href="/dashboard">
-              {t("myAccount")}
-            </Link>
+            <div className="hidden items-center md:flex">
+              <Link className="ee-btn ee-btn-primary h-9 px-4 text-[12.5px]" href="/dashboard">
+                {t("myAccount")}
+              </Link>
+            </div>
           ) : (
-            <>
-              <Link
-                className="ee-btn ee-btn-ghost hidden h-9 px-3.5 text-[12.5px] sm:inline-flex"
-                href="/login"
-              >
+            <div className="hidden items-center gap-1.5 md:flex">
+              <Link className="ee-btn ee-btn-ghost h-9 px-3.5 text-[12.5px]" href="/login">
                 {t("signIn")}
               </Link>
-              <Link
-                className="ee-btn ee-btn-primary hidden h-9 px-4 text-[12.5px] sm:inline-flex"
-                href="/register"
-              >
+              <Link className="ee-btn ee-btn-primary h-9 px-4 text-[12.5px]" href="/register">
                 {t("register")}
               </Link>
-            </>
+            </div>
           )}
           <button
             aria-controls="mobile-menu"

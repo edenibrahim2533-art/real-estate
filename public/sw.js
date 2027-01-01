@@ -1,40 +1,24 @@
-const CACHE_NAME = "ethioestate-shell-v1"
-const PRECACHE = ["/", "/search", "/manifest.webmanifest", "/offline"]
-const API_CACHE = "ethioestate-api-v1"
+// EthioEstate service worker — static assets only.
+// Login-first policy: pages and API responses are never stored in Cache Storage,
+// so private property data cannot be served from an offline cache after logout.
+const STATIC_CACHE = "ethioestate-static-v2"
+const NEVER_CACHE = [/^\/api\//, /^\/login/, /^\/register/, /^\/forgot-password/, /^\/reset-password/]
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE).catch(() => undefined))
-      .then(() => self.skipWaiting()),
-  )
+  event.waitUntil(self.skipWaiting())
 })
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== API_CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key !== STATIC_CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   )
 })
 
-async function networkFirst(request, cacheName) {
-  const cache = await caches.open(cacheName)
-  try {
-    const response = await fetch(request)
-    if (response.ok) cache.put(request, response.clone())
-    return response
-  } catch (error) {
-    const cached = await cache.match(request)
-    if (cached) return cached
-    throw error
-  }
-}
-
 async function cacheFirst(request) {
-  const cache = await caches.open(CACHE_NAME)
+  const cache = await caches.open(STATIC_CACHE)
   const cached = await cache.match(request)
   if (cached) return cached
   const response = await fetch(request)
@@ -48,26 +32,16 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  // Public catalogue reads work offline with the last successful response.
-  if (url.pathname.startsWith("/api/properties") && !url.searchParams.get("mine") && !url.searchParams.get("status")) {
-    event.respondWith(networkFirst(request, API_CACHE))
-    return
-  }
-  if (url.pathname.startsWith("/api/")) return
-
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined)
-          return response
-        })
-        .catch(async () => {
-          const cache = await caches.open(CACHE_NAME)
-          return (await cache.match(request)) || (await cache.match("/offline")) || (await cache.match("/")) || Response.error()
+  // Never store API responses, documents or auth pages.
+  if (request.mode === "navigate" || NEVER_CACHE.some((pattern) => pattern.test(url.pathname))) {
+    if (request.mode === "navigate") {
+      event.respondWith(
+        fetch(request).catch(async () => {
+          const offline = await caches.match("/offline")
+          return offline || Response.error()
         }),
-    )
+      )
+    }
     return
   }
 

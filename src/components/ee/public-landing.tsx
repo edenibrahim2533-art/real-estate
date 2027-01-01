@@ -1,19 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import {
-  ArrowRight,
-  BadgeCheck,
-  Building2,
-  CreditCard,
-  Headphones,
-  Mail,
-  MapPin,
-  Phone,
-  Play,
-  ShieldCheck,
-  Users,
-} from "lucide-react"
+import { ArrowRight, BadgeCheck, Building2, CreditCard, Play, ShieldCheck, Users } from "lucide-react"
 import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { MarketplaceSearch } from "@/components/ee/marketplace-search"
@@ -40,12 +28,6 @@ const benefits = [
   { titleKey: "trustAgentsTitle", bodyKey: "publicBenefitAgentsBody", icon: BadgeCheck },
   { titleKey: "trustPaymentsTitle", bodyKey: "publicBenefitPaymentsBody", icon: CreditCard },
   { titleKey: "publicBenefitToursTitle", bodyKey: "publicBenefitToursBody", icon: Play },
-]
-
-const steps = [
-  { titleKey: "publicStep1Title", bodyKey: "publicStep1Body" },
-  { titleKey: "publicStep2Title", bodyKey: "publicStep2Body" },
-  { titleKey: "publicStep3Title", bodyKey: "publicStep3Body" },
 ]
 
 /** Promotional landing page for visitors who are not signed in. Contains no property records. */
@@ -154,21 +136,6 @@ export function PublicLanding() {
           </ul>
         </section>
 
-        <section aria-label={t("publicHowTitle")} className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-6 lg:px-8">
-          <h2 className="font-display text-[20px] leading-tight text-foreground sm:text-[24px]">{t("publicHowTitle")}</h2>
-          <ol className="mt-4 grid gap-3 sm:grid-cols-3">
-            {steps.map((step, index) => (
-              <li className="rounded-xl border border-line bg-card p-4" key={step.titleKey}>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-primary font-display text-[14px] font-bold text-cream">
-                  {index + 1}
-                </span>
-                <h3 className="mt-3 font-display text-[15px] text-foreground">{t(step.titleKey)}</h3>
-                <p className="mt-1 text-[12.5px] leading-5 text-muted">{t(step.bodyKey)}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
         <section className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-6 lg:px-8">
           <div className="relative isolate overflow-hidden rounded-2xl bg-deep px-5 py-5 text-cream sm:px-8 sm:py-6">
             <div className="flex flex-wrap items-center gap-4">
@@ -187,39 +154,8 @@ export function PublicLanding() {
           </div>
         </section>
 
-        <section aria-label={t("publicContactTitle")} className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-line bg-card p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="max-w-md">
-                <h2 className="inline-flex items-center gap-2 font-display text-[18px] text-foreground sm:text-[20px]">
-                  <Headphones className="h-5 w-5 text-primary" aria-hidden="true" />
-                  {t("publicContactTitle")}
-                </h2>
-                <p className="mt-1.5 text-[13px] leading-6 text-muted">{t("publicContactBody")}</p>
-              </div>
-              <ul className="grid gap-2 text-[13px] font-semibold text-foreground sm:grid-cols-3 sm:gap-6">
-                <li>
-                  <a className="inline-flex items-center gap-2 hover:text-primary" href={`tel:${t("publicContactPhone").replace(/\s/g, "")}`}>
-                    <Phone className="h-4 w-4 text-gold" aria-hidden="true" />
-                    {t("publicContactPhone")}
-                  </a>
-                </li>
-                <li>
-                  <a className="inline-flex items-center gap-2 hover:text-primary" href={`mailto:${t("publicContactEmail")}`}>
-                    <Mail className="h-4 w-4 text-gold" aria-hidden="true" />
-                    {t("publicContactEmail")}
-                  </a>
-                </li>
-                <li className="inline-flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-gold" aria-hidden="true" />
-                  {t("publicContactAddress")}
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
       </main>
-      <SiteFooter />
+      <SiteFooter minimal />
     </>
   )
 }

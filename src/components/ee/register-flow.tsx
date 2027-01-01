@@ -163,7 +163,7 @@ export function RegisterFlow() {
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-card p-5 shadow-lift sm:p-7">
+    <div>
       <ol className="flex items-center gap-1 sm:gap-2">
         {stepKeys.map((labelKey, index) => {
           const number = index + 1

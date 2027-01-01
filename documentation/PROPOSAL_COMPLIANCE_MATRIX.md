@@ -5,6 +5,7 @@
 Proposal & System Requirements (7 pages, November 2026).
 **Code baseline:** commit `053050c` plus the audit corrections in this pass.
 **Scope note:** The tenant maintenance portal is out of scope by client instruction. It is marked `OUT`.
+**Policy update (1 Jan 2027, commit `99ca5f3`):** Login-first access policy. Guests see a promotional landing page only. Property pages, search, map, directories and property APIs need a signed-in session. See `documentation/LOGIN_FIRST_POLICY.md`. This updates the access part of P1-02; the marketplace itself is unchanged after login.
 
 ## Status codes
 
@@ -27,7 +28,7 @@ tested % = TESTED / (all rows except OUT) × 100.
 | ID | Requirement | Status | Source evidence | Test evidence / note |
 | --- | --- | --- | --- | --- |
 | P1-01 | Single unified backend for web, Android and iOS | TESTED | Next.js API routes + Postgres (47 tables), `src/lib/db/schema.ts` | `final-audit` health, API flows; `api/health` |
-| P1-02 | Responsive public marketplace website | TESTED | `src/app/{page,search,map,properties,agents,agencies,developers,projects}` | `final-audit`: 15 public pages 200 |
+| P1-02 | Responsive marketplace website (login-first since 1 Jan 2027: guest landing page; marketplace after login) | TESTED | `src/app/{page,search,map,properties,agents,agencies,developers,projects}`, `src/lib/public-access.ts`, `src/components/ee/public-landing.tsx`, `documentation/LOGIN_FIRST_POLICY.md` | `scripts/login-first-security-check.mjs`: guest redirects, guest API 401, cross-account 403, role checks, expired session, logout invalidation; browser test: guest landing, login return to saved search, authenticated marketplace |
 | P1-03 | Search, filters, map-first discovery and inquiries | TESTED | `/search`, `/map`, `/api/properties`, `/api/inquiries`, `search-params.ts` | `final-audit`: property create/publish/public read; pages 200; `tests/search-filters.test.ts` 11 tests; `tests/search-params.test.ts` |
 | P1-04 | Property pages with photos, 360° tours and video walkthroughs | TESTED | `property-media.ts`, `/api/uploads`, `panorama-viewer`, `video-tour` | `final-audit`: panorama stored; `tests/property-media.test.ts` 5 tests |
 | P1-05 | Full Amharic/English bilingual UX | PARTIAL | 1,405 EN/AM keys; home, search, map, saved, inbox, login, register, forgot/reset password, directory pages, property badges and unit status localized | Parity, key-coverage and portal-nav tests pass; browser test 1 Jan 2027: language switch changes html lang, headings and labels on home, forgot-password and saved pages; `scripts/i18n-live-check.mjs` finds English left on /messages (portal header), property photo room names and sample saved-search fixtures; portal page headers and admin/live panels are still English |

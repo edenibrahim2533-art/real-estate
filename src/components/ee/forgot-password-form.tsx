@@ -43,8 +43,8 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-card p-5 shadow-lift sm:p-7">
-      <h1 className="font-display text-[26px] font-extrabold leading-tight">{t("forgotTitle")}</h1>
+    <div>
+      <h1 className="font-display text-[24px] font-extrabold leading-tight">{t("forgotTitle")}</h1>
       <p className="mt-1.5 text-[13.5px] text-muted">{t("forgotSubtitle")}</p>
 
       {sent ? (
