@@ -10,6 +10,8 @@ import { Toaster } from "@/components/ui/sonner"
 import { ReactNode } from "react"
 import { cookies, headers } from "next/headers"
 import type { Metadata, Viewport } from "next"
+import en from "@/locales/en.json"
+import am from "@/locales/am.json"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" })
 const newsreader = Newsreader({
@@ -25,22 +27,25 @@ const ethiopic = Noto_Sans_Ethiopic({
   display: "swap",
 })
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: "EthioEstate | Ethiopia's Real Estate Marketplace",
-  description:
-    "Buy, rent, and invest in verified properties across Ethiopia. Explore 12,000+ listings, off-plan projects, trusted agents, 3D tours and secure payments on EthioEstate.",
-  applicationName: "EthioEstate",
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/apple-touch-icon.png",
-  },
-  openGraph: {
-    title: "EthioEstate | Ethiopia's Real Estate Marketplace",
-    description: "Verified listings, trusted agents, 3D tours and secure transactions across Ethiopia.",
-    type: "website",
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const language = normalizeLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value)
+  const dict = language === "am" ? am : en
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    title: dict.metaTitle,
+    description: dict.metaDescription,
+    applicationName: "EthioEstate",
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: "/icons/icon-192.png",
+      apple: "/apple-touch-icon.png",
+    },
+    openGraph: {
+      title: dict.metaTitle,
+      description: dict.metaDescription,
+      type: "website",
+    },
+  }
 }
 
 export const viewport: Viewport = {

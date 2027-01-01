@@ -14,13 +14,10 @@ export function ProjectsIndex({ projects }: { projects: ProjectCard[] }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-golddeep">{t("projectsEyebrow")}</p>
-          <h1 className="mt-2 font-display text-[36px] font-extrabold leading-tight text-balance sm:text-[44px]">
-            {t("projectsTitle")}
-          </h1>
-          <p className="mt-3 text-[14px] leading-7 text-muted">{t("projectsSubtitle")}</p>
+          <h1 className="font-display text-[24px] leading-tight text-foreground sm:text-[30px]">{t("projectsTitle")}</h1>
+          <p className="mt-1.5 text-[13px] leading-6 text-muted">{t("projectsSubtitle")}</p>
         </div>
 
         {projects.length === 0 ? (
@@ -30,7 +27,7 @@ export function ProjectsIndex({ projects }: { projects: ProjectCard[] }) {
             <p className="mx-auto mt-1 max-w-md text-[13px] leading-6 text-muted">{t("projectsEmptyBody")}</p>
           </div>
         ) : (
-          <div className="mt-8 grid gap-5 lg:grid-cols-3">
+          <div className="mt-6 grid gap-4 lg:grid-cols-3">
             {projects.map((project) => (
               <article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card" key={project.slug}>
                 <div className="relative">

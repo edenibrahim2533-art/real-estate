@@ -25,10 +25,7 @@ export function AgentsDirectory({ agents }: { agents: PublicAgent[] }) {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-golddeep">{t("agentsEyebrow")}</p>
-          <h1 className="mt-1.5 font-display text-[30px] font-extrabold leading-tight sm:text-[34px]">
-            {t("agentsTitle")}
-          </h1>
+          <h1 className="font-display text-[24px] leading-tight text-foreground sm:text-[30px]">{t("agentsTitle")}</h1>
           <p className="mt-1.5 text-[13px] leading-6 text-muted">{t("agentsSubtitle")}</p>
         </div>
         <form
@@ -48,7 +45,7 @@ export function AgentsDirectory({ agents }: { agents: PublicAgent[] }) {
         </form>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric icon={<BadgeCheck className="h-5 w-5" />} label={t("agentsMetricListed")} tone="green" value={agents.length} />
         <Metric
           icon={<Building2 className="h-5 w-5" />}

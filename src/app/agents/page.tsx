@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { AgentsDirectory } from "@/components/ee/agents-directory"
 import { listPublicAgents } from "@/lib/directory-store"
+import { requireListingAccess } from "@/lib/public-access"
 
 export const metadata: Metadata = {
   title: "Agents & Agencies | EthioEstate",
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic"
 
 export default async function AgentsPage() {
+  await requireListingAccess("/agents")
   const agents = await listPublicAgents()
   return (
     <>

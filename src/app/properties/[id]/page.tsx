@@ -14,11 +14,15 @@ import {
 } from "@/components/ee/property/property-info"
 import { etb } from "@/lib/ee-data"
 import { getPublishedPropertyRecord, similarPublishedListings } from "@/lib/catalogue"
+import { getSessionUser } from "@/lib/auth"
+import { requireListingAccess } from "@/lib/public-access"
 
 type Params = Promise<{ id: string }>
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params
+  // Login-first: property titles, prices and photos stay out of public metadata.
+  if (!(await getSessionUser())) return { title: "Property details | EthioEstate", robots: { index: false, follow: false } }
   const record = await getPublishedPropertyRecord(id)
   if (!record) return { title: "Property not found | EthioEstate" }
   const { listing, detail } = record
@@ -37,6 +41,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function PropertyDetailPage({ params }: { params: Params }) {
   const { id } = await params
+  await requireListingAccess(`/properties/${id}`)
   const record = await getPublishedPropertyRecord(id)
   if (!record) notFound()
   const { listing, detail, shareUrl, address } = record

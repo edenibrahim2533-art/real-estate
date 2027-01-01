@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -78,6 +78,12 @@ export function RegisterFlow() {
   const otpSchema = useMemo(() => createOtpSchema(t), [t])
   const [registered, setRegistered] = useState(false)
   const [mfaDone, setMfaDone] = useState(false)
+  const [nextPath, setNextPath] = useState("/")
+
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("next")
+    if (raw && raw.startsWith("/") && !raw.startsWith("//")) setNextPath(raw)
+  }, [])
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState("")
 
@@ -152,6 +158,8 @@ export function RegisterFlow() {
   const verify = () => {
     setMfaDone(true)
     toast.success(t("regPhoneVerified"), { description: t("regPhoneVerifiedDesc") })
+    // Registration signs the user in. Go back to the search, category or property they picked.
+    window.location.assign(nextPath)
   }
 
   return (
@@ -454,7 +462,7 @@ export function RegisterFlow() {
           </button>
           <p className="mt-4 text-center text-[12.5px] text-muted">
             {t("regHaveAccount")}{" "}
-            <Link className="font-bold text-primary hover:underline" href="/login">
+            <Link className="font-bold text-primary hover:underline" href={nextPath === "/" ? "/login" : `/login?next=${encodeURIComponent(nextPath)}`}>
               {t("regLogIn")}
             </Link>
           </p>

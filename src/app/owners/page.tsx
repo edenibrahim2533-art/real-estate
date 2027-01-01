@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { OwnersIndex, type OwnerCard } from "@/components/ee/owners-index"
 import { listUsers } from "@/lib/data-store"
 import { listPublishedListings } from "@/lib/catalogue"
+import { requireListingAccess } from "@/lib/public-access"
 
 export const metadata: Metadata = {
   title: "Property owners in Ethiopia | EthioEstate",
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 }
 
 export default async function OwnersPage() {
+  await requireListingAccess("/owners")
   const [users, listings] = await Promise.all([listUsers(), listPublishedListings()])
   const owners = users.filter((user) => user.role === "owner" || user.role === "developer")
   const verified = owners.filter((owner) => owner.kycStatus === "verified").length

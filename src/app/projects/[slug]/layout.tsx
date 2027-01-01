@@ -8,11 +8,14 @@ import { LiveProjectHero } from "@/components/ee/project/live-project"
 import { ProjectBreadcrumb } from "@/components/ee/project/project-breadcrumb"
 import { formatETB } from "@/lib/format"
 import { loadProjectPage } from "@/lib/project-pages"
+import { getSessionUser } from "@/lib/auth"
+import { requireListingAccess } from "@/lib/public-access"
 
 type Params = Promise<{ slug: string }>
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params
+  if (!(await getSessionUser())) return { title: "Off-plan project | EthioEstate" }
   const data = await loadProjectPage(slug)
   if (!data) return { title: "Project not found | EthioEstate" }
   return {
@@ -23,6 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ProjectLayout({ children, params }: { children: ReactNode; params: Params }) {
   const { slug } = await params
+  await requireListingAccess(`/projects/${slug}`)
   const data = await loadProjectPage(slug)
   if (!data) notFound()
 

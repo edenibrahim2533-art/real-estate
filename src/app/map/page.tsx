@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/ee/site-footer"
 import { MapIntro } from "@/components/ee/map-intro"
 import { MapSearch } from "@/components/ee/map-search"
 import { listPublishedListings } from "@/lib/catalogue"
+import { queryStringFrom, requireListingAccess } from "@/lib/public-access"
 
 export const metadata: Metadata = {
   title: "Map search for properties in Addis Ababa | EthioEstate",
@@ -15,6 +16,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 export default async function MapSearchPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
+  await requireListingAccess(`/map${queryStringFrom(params)}`)
   const initialPurpose = params.purpose === "rent" ? "rent" : "sale"
 
   return (

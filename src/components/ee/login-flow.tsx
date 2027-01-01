@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
@@ -46,6 +46,12 @@ export function LoginFlow() {
   const [serverError, setServerError] = useState("")
   const [mfaRequired, setMfaRequired] = useState(false)
   const [mfaCode, setMfaCode] = useState("")
+  const [nextPath, setNextPath] = useState("/")
+
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("next")
+    if (raw && raw.startsWith("/") && !raw.startsWith("//")) setNextPath(raw)
+  }, [])
 
   const {
     register,
@@ -73,8 +79,9 @@ export function LoginFlow() {
     const requestedPath = new URLSearchParams(window.location.search).get("next")
     const safePath = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
       ? requestedPath
-      : "/dashboard/workspace"
+      : "/"
     router.replace(safePath)
+    router.refresh()
   }
 
   const onSubmit = async (values: LoginValues) => {
@@ -207,7 +214,7 @@ export function LoginFlow() {
 
         <p className="mt-4 text-center text-[12.5px] text-muted">
           {t("loginNewHere")}{" "}
-          <Link className="font-bold text-primary hover:underline" href="/register">
+          <Link className="font-bold text-primary hover:underline" href={nextPath === "/" ? "/register" : `/register?next=${encodeURIComponent(nextPath)}`}>
             {t("loginCreateAccount")}
           </Link>
         </p>

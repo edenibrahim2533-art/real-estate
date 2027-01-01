@@ -129,6 +129,10 @@ function parseFilters(params: URLSearchParams): PropertyFilters {
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const user = await userFromRequest(request)
+  if (!user) {
+    // Login-first policy: no listing records before authentication.
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
   const filters = parseFilters(params)
   const wantsMine = params.get("mine") === "1" || params.get("mine") === "true"
   const requestedStatus = params.get("status")

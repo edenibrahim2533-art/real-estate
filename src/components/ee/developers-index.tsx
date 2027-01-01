@@ -37,21 +37,18 @@ export function DevelopersIndex({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
           <Link className="hover:text-primary" href="/">{t("breadcrumbHome")}</Link>
           <span aria-hidden="true">/</span>
           <span className="font-medium text-foreground">{t("breadcrumbDevelopers")}</span>
         </nav>
-        <div className="mt-3 max-w-2xl">
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-golddeep">{t("developersEyebrow")}</p>
-          <h1 className="mt-2 font-display text-[30px] font-extrabold leading-tight sm:text-[36px]">
-            {t("developersTitle")}
-          </h1>
-          <p className="mt-3 text-[14px] leading-7 text-muted">{t("developersSubtitle")}</p>
+        <div className="mt-4 max-w-2xl">
+          <h1 className="font-display text-[24px] leading-tight text-foreground sm:text-[30px]">{t("developersTitle")}</h1>
+          <p className="mt-1.5 text-[13px] leading-6 text-muted">{t("developersSubtitle")}</p>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric icon={<Briefcase className="h-5 w-5" />} label={t("developersMetricDevelopers")} value={developers.length} />
           <Metric icon={<BadgeCheck className="h-5 w-5" />} label={t("developersMetricVerified")} tone="green" value={developers.filter((d) => d.verified).length} />
           <Metric icon={<Building2 className="h-5 w-5" />} label={t("developersMetricProjects")} tone="gold" value={projects.length} />
@@ -63,7 +60,7 @@ export function DevelopersIndex({
             {t("agentsEmptyTitle")}
           </p>
         ) : (
-          <div className="mt-8 grid gap-5 lg:grid-cols-2">
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
             {developers.map((developer) => {
               const status = statusLabel(developer.kycStatus, developer.verified)
               return (

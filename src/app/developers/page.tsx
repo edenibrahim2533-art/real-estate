@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { DevelopersIndex } from "@/components/ee/developers-index"
 import { listProjectCards } from "@/lib/project-pages"
 import { listPublicDevelopers } from "@/lib/directory-store"
+import { requireListingAccess } from "@/lib/public-access"
 
 export const metadata: Metadata = {
   title: "Developers and off-plan projects in Ethiopia | EthioEstate",
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 }
 
 export default async function DevelopersPage() {
+  await requireListingAccess("/developers")
   const [rows, cards] = await Promise.all([listPublicDevelopers(), listProjectCards()])
   const developers = rows.map((developer) => ({
     id: developer.id,

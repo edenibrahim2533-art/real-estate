@@ -7,11 +7,14 @@ import { getPublicDeveloper } from "@/lib/directory-store"
 import { listProjectCards } from "@/lib/project-pages"
 import { listUnits, listProjectMilestones } from "@/lib/data-store"
 import { projectProgressPercent } from "@/lib/project-math"
+import { getSessionUser } from "@/lib/auth"
+import { requireListingAccess } from "@/lib/public-access"
 
 export const dynamic = "force-dynamic"
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
+  if (!(await getSessionUser())) return { title: "Developer | EthioEstate" }
   const developer = await getPublicDeveloper(slug)
   if (!developer) return { title: "Developer | EthioEstate" }
   return {
@@ -22,6 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function DeveloperProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
+  await requireListingAccess(`/developers/${slug}`)
   const developer = await getPublicDeveloper(slug)
   if (!developer) notFound()
 

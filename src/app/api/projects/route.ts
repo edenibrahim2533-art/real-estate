@@ -11,7 +11,10 @@ function slugify(value: string, suffix: string) {
   return `${base || "project"}-${suffix}`
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  if (!(await userFromRequest(request))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
   const projects = await listProjects()
   return NextResponse.json({ projects })
 }

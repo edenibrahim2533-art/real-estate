@@ -100,6 +100,23 @@ export function HomeLanding({
           <MarketplaceSearch />
         </section>
 
+        <nav aria-label={t("myAccount")} className="no-scrollbar mx-auto mt-4 flex max-w-[1200px] gap-2 overflow-x-auto px-4 sm:px-6 lg:px-8">
+          {[
+            { href: "/saved", labelKey: "savedTitle" },
+            { href: "/customer/notifications", labelKey: "notifications" },
+            { href: "/messages", labelKey: "quickMessages" },
+            { href: "/dashboard", labelKey: "myAccount" },
+          ].map((link) => (
+            <Link
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
+              href={link.href}
+              key={link.href}
+            >
+              {t(link.labelKey)}
+            </Link>
+          ))}
+        </nav>
+
         <section aria-label={t("homeCategoriesTitle")} className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display text-[20px] leading-tight text-foreground sm:text-[24px]">{t("homeCategoriesTitle")}</h2>
@@ -247,7 +264,9 @@ export function HomeLanding({
                       </span>
                     </div>
                     <p className="mt-3 truncate font-display text-[14px] font-bold text-foreground">{agent.name}</p>
-                    <p className="truncate text-[12px] text-muted">{agent.agency}</p>
+                    <p className="truncate text-[12px] text-muted">
+                      {agent.agency === "Independent agent" ? t("independentAgent") : agent.agency}
+                    </p>
                     <Link className="ee-btn ee-btn-ghost mt-3 h-9 w-full rounded-full text-[12px]" href={`/agents/${agent.id}`}>
                       {t("agentsViewProfile")}
                     </Link>

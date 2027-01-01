@@ -33,6 +33,9 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } })
   response.headers.set("Content-Security-Policy", csp)
+  // Pages are session-aware (login-first policy). Keep them out of shared caches and bfcache.
+  response.headers.set("Cache-Control", "private, no-store, max-age=0")
+  response.headers.set("Vary", "Cookie")
   return response
 }
 

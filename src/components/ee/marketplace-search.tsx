@@ -30,7 +30,7 @@ const tabs = [
 const segmentClass = "flex h-[54px] items-center gap-2.5 rounded-xl px-3 transition-colors hover:bg-surface/70"
 const selectClass = "w-full appearance-none bg-transparent pr-5 text-[13.5px] font-semibold text-foreground outline-none"
 
-export function MarketplaceSearch() {
+export function MarketplaceSearch({ publicMode = false }: { publicMode?: boolean } = {}) {
   const { t } = useTranslation()
   const [tab, setTab] = useState("buy")
   const active = tabs.find((item) => item.key === tab) ?? tabs[0]
@@ -60,7 +60,7 @@ export function MarketplaceSearch() {
             </button>
           ))}
         </div>
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className={cn("hidden items-center gap-2 lg:flex", publicMode && "lg:hidden")}>
           <Link
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-[12px] font-semibold text-foreground transition hover:border-primary/40 hover:text-primary"
             href="/map"

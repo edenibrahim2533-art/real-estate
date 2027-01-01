@@ -64,12 +64,16 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params
+  const user = await userFromRequest(request)
+  if (!user) {
+    // Login-first policy: property records stay private until sign-in.
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
   const property = await getPropertyByKey(id)
   if (!property) {
     return NextResponse.json({ error: "Property not found" }, { status: 404 })
   }
 
-  const user = await userFromRequest(request)
   const canSeeUnpublished = await canManageListing(user, property)
   if (property.status !== "published" && !canSeeUnpublished) {
     return NextResponse.json({ error: "Property not found" }, { status: 404 })

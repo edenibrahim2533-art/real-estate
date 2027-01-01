@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { AgenciesIndex } from "@/components/ee/agencies-index"
 import { listPublicAgents, listPublicAgencies } from "@/lib/directory-store"
+import { requireListingAccess } from "@/lib/public-access"
 
 export const metadata: Metadata = {
   title: "Real estate agencies in Ethiopia | EthioEstate",
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 }
 
 export default async function AgenciesPage() {
+  await requireListingAccess("/agencies")
   const agents = await listPublicAgents()
   const live = await listPublicAgencies()
   const agencies = live.map((agency) => ({

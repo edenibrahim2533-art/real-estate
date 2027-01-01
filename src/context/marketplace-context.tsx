@@ -14,7 +14,7 @@ interface MarketplaceContextType {
   favorites: string[]
   login: (email: string, password: string, mfaCode?: string) => Promise<{ ok: boolean; error?: string; mfaRequired?: boolean }>
   register: (data: RegisterData) => Promise<{ ok: boolean; error?: string }>
-  logout: () => void
+  logout: () => Promise<void>
   refreshUser: () => Promise<void>
   toggleFavorite: (propertyId: string) => void
   isFavorite: (propertyId: string) => boolean
@@ -151,11 +151,17 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const logout = () => {
-    void fetch("/api/auth/logout", { method: "POST" }).catch(() => {})
+  const logout = async () => {
+    // Invalidate the server session first, then clear private data and return to the public landing page.
+    try {
+      await fetch("/api/auth/logout", { method: "POST" })
+    } catch {
+      // Network error: still clear the local session state.
+    }
     setToken(null)
     setUser(null)
-    router.push("/")
+    setFavorites([])
+    router.replace("/")
     router.refresh()
   }
 

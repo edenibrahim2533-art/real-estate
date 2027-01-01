@@ -5,6 +5,7 @@ import { SearchExperience } from "@/components/ee/search-experience"
 import { listProperties, listPropertiesPage } from "@/lib/data-store"
 import { listingFromProperty } from "@/lib/property-details"
 import { SEARCH_PAGE_SIZE, filtersFromState, parseSearchState } from "@/lib/search-params"
+import { queryStringFrom, requireListingAccess } from "@/lib/public-access"
 
 export const metadata: Metadata = {
   title: "Search properties in Addis Ababa | EthioEstate",
@@ -15,6 +16,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
+  // Login-first: keep the full search in the return URL.
+  await requireListingAccess(`/search${queryStringFrom(params)}`)
   const state = parseSearchState(params)
   const filters = filtersFromState(state)
   const [{ properties, total }, published] = await Promise.all([

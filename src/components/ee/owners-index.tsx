@@ -45,7 +45,7 @@ export function OwnersIndex({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
           <Link className="hover:text-primary" href="/">
             {t("breadcrumbHome")}
@@ -53,13 +53,12 @@ export function OwnersIndex({
           <span aria-hidden="true">/</span>
           <span className="font-medium text-foreground">{t("ownersTitle")}</span>
         </nav>
-        <div className="mt-3 max-w-2xl">
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-golddeep">{t("ownersEyebrow")}</p>
-          <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight sm:text-[38px]">{t("ownersTitle")}</h1>
-          <p className="mt-3 text-[14px] leading-7 text-muted">{t("ownersSubtitle")}</p>
+        <div className="mt-4 max-w-2xl">
+          <h1 className="font-display text-[24px] leading-tight text-foreground sm:text-[30px]">{t("ownersTitle")}</h1>
+          <p className="mt-1.5 text-[13px] leading-6 text-muted">{t("ownersSubtitle")}</p>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label={t("ownersMetricAccounts")} value={owners.length} />
           <Metric icon={<BadgeCheck className="h-5 w-5" />} label={t("ownersMetricVerified")} tone="green" value={verified} />
           <Metric label={t("ownersMetricCompanies")} tone="gold" value={companies} />
@@ -71,7 +70,7 @@ export function OwnersIndex({
             {t("ownersEmpty")}
           </p>
         ) : (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {owners.map((owner) => (
               <article className="flex h-full flex-col rounded-2xl border border-line bg-card p-5 shadow-card" key={owner.id}>
                 <div className="flex items-start gap-4">

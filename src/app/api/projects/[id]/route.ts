@@ -3,9 +3,12 @@ import { createAudit, deleteProject, getProject, updateProject, userFromRequest 
 import { parseProjectInput } from "@/lib/project-input"
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  if (!(await userFromRequest(request))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
   const { id } = await params
   const project = await getProject(id)
   if (!project) {
