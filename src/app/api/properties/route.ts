@@ -7,6 +7,7 @@ import {
   getPropertyByKey,
   listAgentAssignments,
   listProperties,
+  listPropertiesPage,
   notify,
   userFromRequest,
   type Property,
@@ -19,7 +20,7 @@ import { parseMediaInput } from "@/lib/property-media"
 
 const PROPERTY_TYPES: Property["propertyType"][] = ["house", "apartment", "condo", "land", "commercial", "villa"]
 const PROPERTY_STATUSES: PropertyStatus[] = ["published", "pending_review", "sold", "rented", "rejected", "archived"]
-const SORT_KEYS: PropertySortKey[] = ["createdAt", "priceEtb", "viewsCount", "updatedAt"]
+const SORT_KEYS: PropertySortKey[] = ["createdAt", "priceEtb", "viewsCount", "updatedAt", "areaSqm"]
 const MAX_IMAGES = 20
 const MAX_AMENITIES = 40
 const LISTING_ROLES = ["owner", "agent", "developer", "admin"]
@@ -52,34 +53,75 @@ async function uniqueSlug(title: string): Promise<string> {
 
 function parseFilters(params: URLSearchParams): PropertyFilters {
   const filters: PropertyFilters = {}
-  const numeric = (key: string) => {
+  const text = (key: string) => {
     const raw = params.get(key)
-    if (raw === null || raw === "") return undefined
-    const parsed = Number(raw)
-    return Number.isFinite(parsed) ? parsed : undefined
+    if (raw === null) return undefined
+    const trimmed = raw.trim().slice(0, 120)
+    return trimmed || undefined
   }
-  const q = params.get("q") ?? params.get("search")
-  if (q) filters.q = q.trim()
-  const location = params.get("location")
-  if (location) filters.location = location.trim()
+  const numeric = (key: string) => {
+    const raw = text(key)
+    if (raw === undefined) return undefined
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
+  }
+  const q = text("q") ?? text("search")
+  if (q) filters.q = q
+  filters.location = text("location")
+  filters.region = text("region")
+  filters.city = text("city")
+  filters.subcity = text("subcity")
+  filters.neighborhood = text("neighborhood")
+  filters.landmark = text("landmark")
+  filters.zone = text("zone")
+  filters.woreda = text("woreda")
+  filters.kebele = text("kebele")
+  filters.street = text("street")
   filters.minPrice = numeric("minPrice")
   filters.maxPrice = numeric("maxPrice")
   filters.minBedrooms = numeric("minBedrooms")
-  const limit = numeric("limit")
-  if (limit !== undefined) filters.limit = limit
-  const propertyType = params.get("propertyType")
+  filters.minBathrooms = numeric("minBathrooms")
+  filters.minArea = numeric("minArea")
+  filters.maxArea = numeric("maxArea")
+  filters.limit = numeric("limit")
+  const offsetParam = numeric("offset")
+  const pageParam = numeric("page")
+  if (offsetParam !== undefined) {
+    filters.offset = Math.floor(offsetParam)
+  } else if (pageParam !== undefined && pageParam >= 1) {
+    filters.offset = (Math.floor(pageParam) - 1) * (filters.limit ?? 12)
+  }
+  const propertyType = text("propertyType")
   if (propertyType && PROPERTY_TYPES.includes(propertyType as Property["propertyType"])) {
     filters.propertyType = propertyType
   }
-  const purpose = params.get("purpose")
+  const purpose = text("purpose")
   if (purpose === "sale" || purpose === "rent") filters.purpose = purpose
-  const featured = params.get("featured")
-  if (featured !== null) filters.featured = featured === "true"
-  const cartaVerified = params.get("cartaVerified")
-  if (cartaVerified !== null) filters.cartaVerified = cartaVerified === "true"
-  const sortBy = params.get("sortBy")
+  const bool = (key: string) => {
+    const raw = params.get(key)
+    if (raw === null) return undefined
+    return raw === "true" || raw === "1"
+  }
+  filters.featured = bool("featured")
+  filters.cartaVerified = bool("cartaVerified")
+  filters.furnished = bool("furnished")
+  filters.has3d = bool("has3d")
+  filters.has360 = bool("has360")
+  filters.hasVideo = bool("hasVideo")
+  filters.hasFloorPlan = bool("hasFloorPlan")
+  filters.constructionStatus = text("constructionStatus")
+  const amenities = params.getAll("amenity").concat(params.getAll("amenities"))
+  if (amenities.length) filters.amenities = amenities.map((item) => item.trim()).filter(Boolean)
+  filters.lat = numeric("lat")
+  filters.lng = numeric("lng")
+  filters.radiusKm = numeric("radiusKm") ?? numeric("radius")
+  filters.minLat = numeric("minLat")
+  filters.maxLat = numeric("maxLat")
+  filters.minLng = numeric("minLng")
+  filters.maxLng = numeric("maxLng")
+  const sortBy = text("sortBy")
   if (sortBy && SORT_KEYS.includes(sortBy as PropertySortKey)) filters.sortBy = sortBy as PropertySortKey
-  const sortDir = params.get("sortDir")
+  const sortDir = text("sortDir")
   if (sortDir === "asc" || sortDir === "desc") filters.sortDir = sortDir
   return filters
 }
@@ -129,8 +171,11 @@ export async function GET(request: Request) {
     filters.status = "published"
   }
 
-  const properties = await listProperties(filters)
-  return NextResponse.json({ properties })
+  if (filters.limit === undefined) filters.limit = 200
+  const { properties, total } = await listPropertiesPage(filters)
+  const limit = filters.limit ?? 200
+  const offset = filters.offset ?? 0
+  return NextResponse.json({ properties, total, limit, offset, page: Math.floor(offset / Math.max(limit, 1)) + 1 })
 }
 
 export async function POST(request: Request) {

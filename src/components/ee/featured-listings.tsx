@@ -6,7 +6,7 @@ import { ArrowRight, Box, Play } from "lucide-react"
 import { ListingCard } from "@/components/ee/listing-card"
 import { Reveal } from "@/components/ee/reveal"
 import { useTranslation } from "@/i18n-context"
-import { listings as staticListings, type Listing, type ListingType } from "@/lib/ee-data"
+import type { Listing, ListingType } from "@/lib/ee-data"
 import { cn } from "@/lib/utils"
 
 const filters: Array<{ labelKey: string; value: ListingType | "all" }> = [
@@ -18,7 +18,7 @@ const filters: Array<{ labelKey: string; value: ListingType | "all" }> = [
   { labelKey: "typeLand", value: "Land" },
 ]
 
-export function FeaturedListings({ listings = staticListings }: { listings?: Listing[] }) {
+export function FeaturedListings({ listings }: { listings: Listing[] }) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<ListingType | "all">("all")
   const visible = listings

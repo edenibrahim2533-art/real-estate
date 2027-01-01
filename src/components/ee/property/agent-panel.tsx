@@ -168,12 +168,14 @@ export function AgentPanel({ propertyId, propertyTitle, price, purpose, agents, 
               {active.verified && <BadgeCheck aria-label={t("apVerifiedAgent")} className="h-[18px] w-[18px] shrink-0 text-ok" />}
             </p>
             <p className="mt-0.5 text-[12px] text-muted">
-              {active.title} · {active.agency}
+              {active.title}{active.agency ? ` · ${active.agency}` : ""}
             </p>
-            <p className="mt-1 flex items-center gap-1 text-[12.5px] font-semibold text-golddeep">
-              <Star aria-hidden="true" className="h-3.5 w-3.5 fill-gold text-gold" /> {active.rating}
-              <span className="font-normal text-muted">{t("apReviews", { count: active.reviews })}</span>
-            </p>
+            {active.reviews > 0 && (
+              <p className="mt-1 flex items-center gap-1 text-[12.5px] font-semibold text-golddeep">
+                <Star aria-hidden="true" className="h-3.5 w-3.5 fill-gold text-gold" /> {active.rating}
+                <span className="font-normal text-muted">{t("apReviews", { count: active.reviews })}</span>
+              </p>
+            )}
           </div>
         </div>
 

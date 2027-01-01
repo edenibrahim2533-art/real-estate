@@ -96,10 +96,12 @@ export function PropertyHeading({ listing, detail }: { listing: Listing; detail:
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-foreground">
-          <Star aria-hidden="true" className="h-4 w-4 fill-gold text-gold" /> {detail.rating.toFixed(1)}
-          <span className="font-normal text-muted">{t("pdReviews", { count: detail.reviewCount })}</span>
-        </span>
+        {detail.reviewCount > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-foreground">
+            <Star aria-hidden="true" className="h-4 w-4 fill-gold text-gold" /> {detail.rating.toFixed(1)}
+            <span className="font-normal text-muted">{t("pdReviews", { count: detail.reviewCount })}</span>
+          </span>
+        )}
         {listing.verified && (
           <span className="inline-flex items-center gap-1.5 rounded-xl bg-brandsoft px-3 py-2 text-[12.5px] font-bold text-primary">
             <BadgeCheck aria-hidden="true" className="h-[18px] w-[18px] text-ok" /> {t("pdVerifiedProperty")}

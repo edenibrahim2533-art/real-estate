@@ -536,7 +536,7 @@ function toProperty(row: PropertyRow): Property {
   }
 }
 
-export type PropertySortKey = "createdAt" | "priceEtb" | "viewsCount" | "updatedAt"
+export type PropertySortKey = "createdAt" | "priceEtb" | "viewsCount" | "updatedAt" | "areaSqm"
 
 export interface PropertyFilters {
   q?: string
@@ -545,6 +545,11 @@ export interface PropertyFilters {
   subcity?: string
   neighborhood?: string
   landmark?: string
+  city?: string
+  zone?: string
+  woreda?: string
+  kebele?: string
+  street?: string
   minPrice?: number
   maxPrice?: number
   minBedrooms?: number
@@ -556,32 +561,54 @@ export interface PropertyFilters {
   status?: PropertyStatus | "all"
   featured?: boolean
   cartaVerified?: boolean
+  furnished?: boolean
+  constructionStatus?: string
+  has3d?: boolean
+  has360?: boolean
+  hasVideo?: boolean
+  hasFloorPlan?: boolean
+  amenities?: string[]
+  lat?: number
+  lng?: number
+  radiusKm?: number
+  minLat?: number
+  maxLat?: number
+  minLng?: number
+  maxLng?: number
   ownerId?: string
   ids?: string[]
   sortBy?: PropertySortKey
   sortDir?: "asc" | "desc"
   limit?: number
+  offset?: number
 }
 
 function propertyOrder(sortBy?: PropertySortKey, sortDir?: "asc" | "desc") {
   const dir = sortDir === "asc" ? asc : desc
+  let primary
   switch (sortBy) {
     case "priceEtb":
-      return dir(tables.properties.priceEtb)
+      primary = dir(tables.properties.priceEtb)
+      break
     case "viewsCount":
-      return dir(tables.properties.viewsCount)
+      primary = dir(tables.properties.viewsCount)
+      break
     case "updatedAt":
-      return dir(tables.properties.updatedAt)
+      primary = dir(tables.properties.updatedAt)
+      break
+    case "areaSqm":
+      primary = dir(tables.properties.areaSqm)
+      break
     default:
-      return dir(tables.properties.createdAt)
+      primary = dir(tables.properties.createdAt)
   }
+  return [primary, asc(tables.properties.id)]
 }
 
-export async function listProperties(filters: PropertyFilters = {}): Promise<Property[]> {
+function propertyConditions(filters: PropertyFilters): SQL[] {
   const conditions: SQL[] = []
   if (filters.ownerId) conditions.push(eq(tables.properties.ownerId, filters.ownerId))
   if (filters.ids) {
-    if (filters.ids.length === 0) return []
     const match = or(inArray(tables.properties.id, filters.ids), inArray(tables.properties.slug, filters.ids))
     if (match) conditions.push(match)
   }
@@ -611,18 +638,78 @@ export async function listProperties(filters: PropertyFilters = {}): Promise<Pro
   if (filters.region) {
     conditions.push(sql`lower(coalesce(${tables.properties.location}->>'region', '')) = lower(${filters.region})`)
   }
+  if (filters.city) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'city', '')) = lower(${filters.city})`)
+  }
   if (filters.subcity) {
     conditions.push(sql`lower(coalesce(${tables.properties.location}->>'subcity', '')) = lower(${filters.subcity})`)
   }
   if (filters.neighborhood) {
     conditions.push(sql`lower(coalesce(${tables.properties.location}->>'neighborhood', '')) = lower(${filters.neighborhood})`)
   }
+  if (filters.zone) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'zone', '')) = lower(${filters.zone})`)
+  }
+  if (filters.woreda) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'woreda', '')) = lower(${filters.woreda})`)
+  }
+  if (filters.kebele) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'kebele', '')) = lower(${filters.kebele})`)
+  }
+  if (filters.street) {
+    conditions.push(sql`lower(coalesce(${tables.properties.location}->>'address', '')) = lower(${filters.street})`)
+  }
   if (filters.landmark) {
     conditions.push(sql`lower(coalesce(${tables.properties.location}->>'landmark', '')) ilike ${'%' + filters.landmark.toLowerCase() + '%'}`)
   }
-  const query = (filters.q ?? filters.location ?? "").trim()
-  if (query) {
-    const term = `%${query}%`
+  if (typeof filters.furnished === "boolean") {
+    const clause = sql`exists (select 1 from jsonb_array_elements_text(${tables.properties.amenities}) as a where lower(a) like '%furnished%' and lower(a) not like '%unfurnished%')`
+    conditions.push(filters.furnished ? clause : sql`not (${clause})`)
+  }
+  if (filters.constructionStatus) {
+    const status = filters.constructionStatus.toLowerCase()
+    conditions.push(sql`(
+      case
+        when coalesce(nullif(${tables.properties.detail}->>'constructionStatus', ''), '') <> '' then lower(${tables.properties.detail}->>'constructionStatus')
+        when ${tables.properties.yearBuilt} is not null and ${tables.properties.yearBuilt} > extract(year from now()) then 'under_construction'
+        when ${tables.properties.status} in ('sold', 'rented') then 'resale'
+        when ${tables.properties.status} = 'published' then 'ready_to_move_in'
+        else 'under_construction'
+      end
+    ) = ${status}`)
+  }
+  if (filters.has3d) {
+    conditions.push(sql`${tables.properties.media}->'model' is not null and ${tables.properties.media}->'model' <> 'null'::jsonb`)
+  }
+  if (filters.has360) {
+    conditions.push(sql`jsonb_array_length(coalesce(${tables.properties.media}->'panoramas', '[]'::jsonb)) > 0`)
+  }
+  if (filters.hasVideo) {
+    conditions.push(sql`${tables.properties.media}->'video' is not null and ${tables.properties.media}->'video' <> 'null'::jsonb`)
+  }
+  if (filters.hasFloorPlan) {
+    conditions.push(sql`jsonb_array_length(coalesce(${tables.properties.media}->'floorPlans', '[]'::jsonb)) > 0`)
+  }
+  for (const amenity of filters.amenities ?? []) {
+    const term = amenity.trim()
+    if (!term) continue
+    const safe = term.replace(/[%_]/g, "")
+    if (!safe) continue
+    conditions.push(
+      sql`exists (select 1 from jsonb_array_elements_text(${tables.properties.amenities}) as a where lower(a) ilike ${'%' + safe.toLowerCase() + '%'})`,
+    )
+  }
+  if (typeof filters.minLat === "number" && Number.isFinite(filters.minLat)) conditions.push(gte(tables.properties.lat, filters.minLat))
+  if (typeof filters.maxLat === "number" && Number.isFinite(filters.maxLat)) {
+    conditions.push(sql`${tables.properties.lat} <= ${filters.maxLat}`)
+  }
+  if (typeof filters.minLng === "number" && Number.isFinite(filters.minLng)) conditions.push(gte(tables.properties.lng, filters.minLng))
+  if (typeof filters.maxLng === "number" && Number.isFinite(filters.maxLng)) {
+    conditions.push(sql`${tables.properties.lng} <= ${filters.maxLng}`)
+  }
+  const q = (filters.q ?? "").trim()
+  if (q) {
+    const term = `%${q}%`
     const match = or(
       ilike(tables.properties.title, term),
       ilike(tables.properties.description, term),
@@ -630,15 +717,99 @@ export async function listProperties(filters: PropertyFilters = {}): Promise<Pro
     )
     if (match) conditions.push(match)
   }
+  const locationQuery = (filters.location ?? "").trim()
+  if (locationQuery && locationQuery !== q) {
+    const term = `%${locationQuery}%`
+    const match = or(
+      ilike(tables.properties.title, term),
+      ilike(tables.properties.description, term),
+      sql`${tables.properties.location}::text ILIKE ${term}`,
+    )
+    if (match) conditions.push(match)
+  }
+  return conditions
+}
 
+function hasRadius(filters: PropertyFilters): boolean {
+  return (
+    typeof filters.lat === "number" &&
+    Number.isFinite(filters.lat) &&
+    typeof filters.lng === "number" &&
+    Number.isFinite(filters.lng) &&
+    typeof filters.radiusKm === "number" &&
+    Number.isFinite(filters.radiusKm) &&
+    filters.radiusKm > 0
+  )
+}
+
+function withRadiusBox(filters: PropertyFilters): PropertyFilters {
+  if (!hasRadius(filters)) return filters
+  const lat = filters.lat as number
+  const lng = filters.lng as number
+  const radiusKm = filters.radiusKm as number
+  const dLat = radiusKm / 111
+  const dLng = radiusKm / (111 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01))
+  return {
+    ...filters,
+    minLat: Math.max(filters.minLat ?? -90, lat - dLat),
+    maxLat: Math.min(filters.maxLat ?? 90, lat + dLat),
+    minLng: Math.max(filters.minLng ?? -180, lng - dLng),
+    maxLng: Math.min(filters.maxLng ?? 180, lng + dLng),
+  }
+}
+
+function withinRadius(filters: PropertyFilters, properties: Property[]): Property[] {
+  if (!hasRadius(filters)) return properties
+  const lat = filters.lat as number
+  const lng = filters.lng as number
+  const radiusKm = filters.radiusKm as number
+  return properties.filter((property) => {
+    if (typeof property.lat !== "number" || typeof property.lng !== "number") return false
+    return distanceMeters({ lat, lng }, { lat: property.lat, lng: property.lng }) <= radiusKm * 1000
+  })
+}
+
+export async function listProperties(filters: PropertyFilters = {}): Promise<Property[]> {
+  if (filters.ids && filters.ids.length === 0) return []
+  const scoped = withRadiusBox(filters)
+  const conditions = propertyConditions(scoped)
   const limit = Math.min(Math.max(filters.limit ?? 200, 1), 500)
+  const offset = Math.max(filters.offset ?? 0, 0)
   const rows = await db
     .select()
     .from(tables.properties)
     .where(conditions.length ? and(...conditions) : undefined)
-    .orderBy(propertyOrder(filters.sortBy, filters.sortDir))
-    .limit(limit)
-  return rows.map(toProperty)
+    .orderBy(...propertyOrder(filters.sortBy, filters.sortDir))
+    .limit(hasRadius(filters) ? 500 : limit)
+    .offset(hasRadius(filters) ? 0 : offset)
+  const properties = withinRadius(filters, rows.map(toProperty))
+  return hasRadius(filters) ? properties.slice(offset, offset + limit) : properties
+}
+
+export async function listPropertiesPage(filters: PropertyFilters = {}): Promise<{ properties: Property[]; total: number }> {
+  if (filters.ids && filters.ids.length === 0) return { properties: [], total: 0 }
+  if (hasRadius(filters)) {
+    const all = await listProperties({ ...filters, limit: 500, offset: 0 })
+    const offset = Math.max(filters.offset ?? 0, 0)
+    const limit = Math.min(Math.max(filters.limit ?? 12, 1), 500)
+    return { properties: all.slice(offset, offset + limit), total: all.length }
+  }
+  const scoped = withRadiusBox(filters)
+  const conditions = propertyConditions(scoped)
+  const where = conditions.length ? and(...conditions) : undefined
+  const limit = Math.min(Math.max(filters.limit ?? 12, 1), 500)
+  const offset = Math.max(filters.offset ?? 0, 0)
+  const [rows, countRows] = await Promise.all([
+    db
+      .select()
+      .from(tables.properties)
+      .where(where)
+      .orderBy(...propertyOrder(filters.sortBy, filters.sortDir))
+      .limit(limit)
+      .offset(offset),
+    db.select({ count: sql<number>`count(*)::int` }).from(tables.properties).where(where),
+  ])
+  return { properties: rows.map(toProperty), total: Number(countRows[0]?.count ?? 0) }
 }
 
 export async function getProperty(id: string): Promise<Property | undefined> {
