@@ -28,9 +28,9 @@ tested % = TESTED / (all rows except OUT) × 100.
 | --- | --- | --- | --- | --- |
 | P1-01 | Single unified backend for web, Android and iOS | TESTED | Next.js API routes + Postgres (47 tables), `src/lib/db/schema.ts` | `final-audit` health, API flows; `api/health` |
 | P1-02 | Responsive public marketplace website | TESTED | `src/app/{page,search,map,properties,agents,agencies,developers,projects}` | `final-audit`: 15 public pages 200 |
-| P1-03 | Search, filters, map-first discovery and inquiries | TESTED | `/search`, `/map`, `/api/properties`, `/api/inquiries` | `final-audit`: property create/publish/public read; pages 200 |
+| P1-03 | Search, filters, map-first discovery and inquiries | TESTED | `/search`, `/map`, `/api/properties`, `/api/inquiries`, `search-params.ts` | `final-audit`: property create/publish/public read; pages 200; `tests/search-filters.test.ts` 11 tests; `tests/search-params.test.ts` |
 | P1-04 | Property pages with photos, 360° tours and video walkthroughs | TESTED | `property-media.ts`, `/api/uploads`, `panorama-viewer`, `video-tour` | `final-audit`: panorama stored; `tests/property-media.test.ts` 5 tests |
-| P1-05 | Full Amharic/English bilingual UX | PARTIAL | 1,094 EN/AM keys; public chrome, detail pages, auth, dashboard and portal chrome localized | Parity and portal-nav tests pass; live panel body copy and page titles are still English |
+| P1-05 | Full Amharic/English bilingual UX | PARTIAL | 1,276 EN/AM keys; public chrome, directory, auth, register, mobile, detail pages, dashboard and portal chrome localized | Parity and portal-nav tests pass; live panel body copy and page titles are still English |
 | P1-06 | Ethiopian calendar and address compatibility | TESTED | `format.ts`, `ethiopian-address.ts` | `tests/ethiopian-address.test.ts` 8 tests; `final-audit` address check |
 | P1-07 | ETB/USD toggle | CODE | `currency.ts`, `currency-preference.tsx`, `ee_currency` cookie | Not covered by an automated test in this pass |
 | P1-08 | Owner, agent, agency and developer accounts, profiles and dashboards | TESTED | `/api/auth/**`, role portals | `final-audit`: logins, 13/17/20/24 role pages 200 |
@@ -44,7 +44,7 @@ tested % = TESTED / (all rows except OUT) × 100.
 | P1-16 | Moderation, RBAC, MFA, secure APIs and immutable audit logs | TESTED | `middleware.ts`, `mfa.ts`, `audit-chain.ts`, per-route auth | `final-audit`: RBAC 401/403s, MFA round trip, audit chain valid; `tests/mfa`, `tests/audit-chain` |
 | P1-17 | Security headers, CSP nonce and rate limiting | CODE | `src/middleware.ts`, `src/lib/rate-limit.ts` | Browser CSP check is recorded in `TEST_REPORT.md`; rate limiter has no automated test |
 | P1-18 | Backups and restore | PARTIAL | `documentation/BACKUP_RESTORE_DRILL.md` | Local drill documented; production Neon restore drill not performed |
-| P1-19 | Low-bandwidth and offline resilience | PARTIAL | `public/sw.js`, `public/manifest.webmanifest`, `/offline`, network toasts | `scripts/low-bandwidth-check.mjs` 9/9 checks and payload budgets pass; real browser service-worker offline navigation not run |
+| P1-19 | Low-bandwidth and offline resilience | PARTIAL | `public/sw.js`, `public/manifest.webmanifest`, `/offline`, network toasts | `scripts/low-bandwidth-check.mjs` 9/9 pass (re-verified 1 Jan 2027, landing gzip 16.2 kB, search 13.5 kB, API 3.4 kB); real browser service-worker offline navigation not run |
 | P1-20 | Android application | PARTIAL | `android/`, `capacitor.config.ts`; debug APK exists | Release keystore, Play Console upload and device test are not done |
 | P1-21 | iOS application | PARTIAL | `ios/App/**` configured | Never built (needs macOS/Xcode and Apple account); no device test |
 | P1-22 | Developer and off-plan portal: unit-level inventory matrices | TESTED | `/api/projects/[id]/units`, unit inventory UI, public project pages | `final-audit` and `commission-audit`: create project/unit, public pages 200 |
@@ -86,7 +86,7 @@ tested % = TESTED / (all rows except OUT) × 100.
 | P3-02 | Rental yield analytics | TESTED | `/api/rental-yield`, `valuation-math.ts` | `final-audit` rental yield API |
 | P3-03 | Monetization tiers (featured boosts, SuperAgent badges, subscriptions, lead credits) | TESTED | Phase 2 module APIs | `final-audit`: subscribe, boost, credits, badge |
 | P3-04 | Post-lease tenant and maintenance portal | OUT | Tenant maintenance removed; tenant lease portal exists | Client instruction; written scope confirmation still to file |
-| P3-05 | Unit test suite | TESTED | `tests/*.test.ts` | Vitest: 16 files / 117 tests pass |
+| P3-05 | Unit test suite | TESTED | `tests/*.test.ts` | Vitest: 19 files / 142 tests pass |
 | P3-06 | End-to-end proposal audit | TESTED | `scripts/final-audit.mjs`, `scripts/commission-audit.mjs` | Logs in `documentation/FINAL_AUDIT_2026-12-31.log`; commission audit 66/66 |
 | P3-07 | CI pipeline (typecheck, test, build) | CODE | `.github/workflows/ci.yml` | Same commands pass locally; CI run for this commit not observed |
 | P3-08 | Health check, uptime monitoring and SLA reporting (≥ 99.5%) | PARTIAL | `/api/health`, `.github/workflows/uptime.yml`, `SLA_MONITORING.md` | Health endpoint tested; production URL monitor, status page and SLA reports not configured |
