@@ -83,7 +83,7 @@ export function PageHeader({
   const eyebrowText = eyebrow ?? t(navKey(PORTAL_LABELS[portal]))
 
   return (
-    <header className="mb-6">
+    <header className="mb-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PageBreadcrumbs portal={portal} trail={trail} />
         {backTarget && (
@@ -94,13 +94,13 @@ export function PageHeader({
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 max-w-3xl">
           {eyebrowText && <p className="ee-kicker">{eyebrowText}</p>}
-          <h1 className="mt-3 font-display text-[32px] leading-[1.04] text-foreground sm:text-[42px]">
+          <h1 className="mt-2 font-display text-[24px] leading-[1.1] text-foreground sm:text-[30px]">
             {title}
           </h1>
-          {description && <p className="mt-2.5 text-[13.5px] leading-6 text-muted">{description}</p>}
+          {description && <p className="mt-1.5 text-[13px] leading-5 text-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -108,7 +108,7 @@ export function PageHeader({
       {tabs && tabs.length > 0 && (
         <nav
           aria-label={t("portalRelatedViews")}
-          className="no-scrollbar mt-6 flex gap-1 overflow-x-auto rounded-full border border-line/60 bg-surface/60 p-1.5 backdrop-blur"
+          className="no-scrollbar mt-4 flex gap-1 overflow-x-auto rounded-full border border-line/60 bg-surface/60 p-1 backdrop-blur"
         >
           {tabs.map((tab) => {
             const active = tab.active ?? pathname === tab.href
@@ -116,7 +116,7 @@ export function PageHeader({
               <Link
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold transition-all duration-300",
+                  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold transition-all duration-300",
                   active ? "bg-deep text-cream shadow-pill" : "text-foreground/70 hover:bg-surface hover:text-foreground"
                 )}
                 href={tab.href}
@@ -152,7 +152,7 @@ export function RouteTabs({ tabs }: { tabs: Array<{ label: string; href: string 
   return (
     <nav
       aria-label={t("portalSectionNavigation")}
-      className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full border border-line/60 bg-surface/60 p-1.5 backdrop-blur"
+      className="no-scrollbar mb-4 flex gap-1 overflow-x-auto rounded-full border border-line/60 bg-surface/60 p-1 backdrop-blur"
     >
       {tabs.map((tab) => {
         const active = best?.href === tab.href
@@ -160,7 +160,7 @@ export function RouteTabs({ tabs }: { tabs: Array<{ label: string; href: string 
           <Link
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[12.5px] font-semibold transition-all duration-300",
+              "inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-[12px] font-semibold transition-all duration-300",
               active ? "bg-deep text-cream shadow-pill" : "text-foreground/70 hover:bg-surface hover:text-foreground"
             )}
             href={tab.href}

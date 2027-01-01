@@ -218,8 +218,8 @@ export function PortalShell({
 
           <nav aria-label={t("portalPrimaryAria", { portal: portalLabel })} className="ee-scroll relative flex-1 overflow-y-auto px-3 pb-3">
             {groups.map((group) => (
-              <div className="mb-4" key={group.label}>
-                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cream/35">
+              <div className="mb-3" key={group.label}>
+                <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-cream/35">
                   {t(navKey(group.label))}
                 </p>
                 <ul className="space-y-0.5">
@@ -232,7 +232,7 @@ export function PortalShell({
                           <Link
                             aria-current={isActive ? "page" : undefined}
                             className={cn(
-                              "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200",
+                              "flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all duration-200",
                               isActive
                                 ? "ee-bg-gold font-semibold text-[#231706] shadow-gold"
                                 : "text-cream/70 hover:bg-cream/[0.08] hover:text-cream"
@@ -266,7 +266,7 @@ export function PortalShell({
                           aria-controls={panelId}
                           aria-expanded={isOpen}
                           className={cn(
-                            "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium transition-all duration-200",
+                            "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-all duration-200",
                             childActive
                               ? "bg-cream/[0.1] text-cream"
                               : "text-cream/70 hover:bg-cream/[0.08] hover:text-cream"
@@ -378,7 +378,7 @@ export function PortalShell({
         )}
 
         <header className="sticky top-0 z-30 border-b border-line/70 bg-card/80 backdrop-blur-xl">
-          <div className="flex h-[68px] items-center gap-2.5 px-4 lg:px-8">
+          <div className="flex h-[56px] items-center gap-2.5 px-4 lg:px-6">
             <button
               aria-label={t("portalOpenNavigation")}
               className="grid h-10 w-10 place-items-center rounded-full border border-line/70 bg-card text-foreground transition hover:border-primary/40 lg:hidden"
@@ -447,7 +447,7 @@ export function PortalShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] px-4 py-7 lg:px-8 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1360px] px-4 py-4 lg:px-6 lg:py-5">{children}</main>
       </div>
     </PortalThemeProvider>
   )
