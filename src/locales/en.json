@@ -970,6 +970,7 @@
   "prLocTip1": "Ask the sales team for a site visit and they will share turn-by-turn directions.",
   "prLocTip2": "Neighbourhood amenities, schools and transport are confirmed in your pre-purchase briefing.",
   "prLocTip3": "All distances and land boundaries are verified against the title deed before contract signature.",
+  "prLocation": "Location",
   "prMilestoneNone": "Milestone updates have not been published for this project yet.",
   "prMilestoneSummary": "{{completed}} of {{total}} milestones completed, published by the developer.",
   "prMsCompleted": "Completed",
