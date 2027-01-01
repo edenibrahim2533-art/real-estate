@@ -5,6 +5,6 @@ import { clearSessionCookie } from "@/lib/session-cookie"
 export async function POST(request: Request) {
   await destroySession(tokenFromRequest(request))
   const response = NextResponse.json({ success: true })
-  clearSessionCookie(response)
+  clearSessionCookie(response, request)
   return response
 }

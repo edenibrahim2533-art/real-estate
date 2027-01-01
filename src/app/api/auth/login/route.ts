@@ -61,7 +61,7 @@ export async function POST(request: Request) {
   const token = await createSession(user.id)
   await createAudit(user, "auth.login", user.email, { mfa: Boolean(user.mfaEnabled) })
   const response = NextResponse.json({ success: true, token, user: publicUser(user) })
-  setSessionCookie(response, token)
+  setSessionCookie(response, token, request)
   return response
 }
 
