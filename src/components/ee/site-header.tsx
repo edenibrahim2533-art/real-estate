@@ -28,9 +28,9 @@ export function SiteHeader() {
   const pathname = usePathname()
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4">
-      <div className="ee-glass mx-auto flex h-16 max-w-[1400px] items-center gap-3 rounded-full pl-4 pr-2 sm:gap-5 sm:pl-5 sm:pr-2.5">
-        <Logo />
+    <header className="sticky top-0 z-50 border-b border-line/70 bg-card/95 px-3 backdrop-blur sm:px-5">
+      <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 sm:gap-4">
+        <Logo tagline={false} />
         <nav aria-label="Marketplace" className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) => {
             const active = link.section !== "/search" && pathname?.startsWith(link.section)

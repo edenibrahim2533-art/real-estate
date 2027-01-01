@@ -28,10 +28,9 @@ export function FeaturedListings({ listings }: { listings: Listing[] }) {
 
   return (
     <div>
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="ee-kicker">{t("homeFeaturedEyebrow")}</p>
-          <h2 className="mt-3 font-display text-[30px] leading-[1.08] text-foreground sm:text-[38px]">
+          <h2 className="font-display text-[18px] leading-tight text-foreground sm:text-[20px]">
             {t("featuredTitle")}
           </h2>
         </div>
@@ -56,7 +55,7 @@ export function FeaturedListings({ listings }: { listings: Listing[] }) {
       </div>
 
       <Reveal>
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.35fr)]">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.35fr)]">
           {visible.map((listing) => (
             <ListingCard key={listing.slug} listing={listing} />
           ))}
@@ -101,7 +100,7 @@ export function FeaturedListings({ listings }: { listings: Listing[] }) {
         </div>
       </Reveal>
 
-      <div className="mt-7 flex justify-end">
+      <div className="mt-4 flex justify-end">
         <Link className="ee-btn ee-btn-ghost h-11 px-5" href="/search">
           {t("viewAllProperties")} <ArrowRight className="h-4 w-4" />
         </Link>
