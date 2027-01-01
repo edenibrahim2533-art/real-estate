@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import * as tables from "@/lib/db/schema"
-import { listAgentAssignments, listProperties, type Property } from "@/lib/data-store"
+import { listAgentAssignments, listProjects, listProperties, type DeveloperProject, type Property } from "@/lib/data-store"
 
 /**
  * Public agent directory backed by the live database. Only KYC-verified agent accounts are
@@ -91,4 +91,102 @@ export async function getPublicAgent(id: string): Promise<PublicAgentProfile | u
   const agent = agents.find((item) => item.id === id)
   if (!agent) return undefined
   return { ...agent, listings: propertiesByAgent.get(agent.id) ?? [] }
+}
+
+export function directorySlug(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+}
+
+/** Agencies are real `users.agency` relationships from agent accounts, never grouped fixtures. */
+export interface PublicAgency {
+  slug: string
+  name: string
+  verified: boolean
+  agents: PublicAgent[]
+  listings: Property[]
+  areas: string[]
+  email: string
+  phone: string
+  since: string
+}
+
+export async function listPublicAgencies(): Promise<PublicAgency[]> {
+  const { agents, propertiesByAgent } = await loadDirectory()
+  const byName = new Map<string, PublicAgency>()
+  for (const agent of agents) {
+    const name = (agent.agency ?? "").trim()
+    if (!name || name === "Independent agent") continue
+    const slug = directorySlug(name)
+    const row = byName.get(slug) ?? {
+      slug,
+      name,
+      verified: false,
+      agents: [],
+      listings: [],
+      areas: [],
+      email: agent.email,
+      phone: agent.phone,
+      since: agent.since,
+    }
+    row.agents.push(agent)
+    row.verified = row.verified || agent.verified
+    row.listings.push(...(propertiesByAgent.get(agent.id) ?? []))
+    row.areas.push(...(agent.neighborhoods ?? []), ...(agent.areas ?? []))
+    if (!row.phone && agent.phone) row.phone = agent.phone
+    if (agent.since < row.since) row.since = agent.since
+    byName.set(slug, row)
+  }
+  return [...byName.values()]
+    .map((agency) => ({ ...agency, areas: Array.from(new Set(agency.areas)) }))
+    .sort((a, b) => b.listings.length - a.listings.length || a.name.localeCompare(b.name))
+}
+
+export async function getPublicAgency(slug: string): Promise<PublicAgency | undefined> {
+  return (await listPublicAgencies()).find((agency) => agency.slug === slug)
+}
+
+export interface PublicDeveloper {
+  id: string
+  slug: string
+  name: string
+  contactName: string
+  email: string
+  phone: string
+  kycStatus: string
+  verified: boolean
+  since: string
+  projects: DeveloperProject[]
+}
+
+/** Developers are accounts with role `developer`; projects come from the projects table. */
+export async function listPublicDevelopers(): Promise<PublicDeveloper[]> {
+  const [rows, projects] = await Promise.all([
+    db.select().from(tables.users).where(eq(tables.users.role, "developer")),
+    listProjects(),
+  ])
+  return rows
+    .map((row) => {
+      const name = (row.agency ?? "").trim() || row.name
+      return {
+        id: row.id,
+        slug: directorySlug(name) || row.id,
+        name,
+        contactName: row.name,
+        email: row.email,
+        phone: row.phone ?? "",
+        kycStatus: row.kycStatus,
+        verified: row.isVerified && row.kycStatus === "verified",
+        since: row.createdAt,
+        projects: projects.filter((project) => project.developerUserId === row.id),
+      }
+    })
+    .sort((a, b) => b.projects.length - a.projects.length || a.name.localeCompare(b.name))
+}
+
+export async function getPublicDeveloper(key: string): Promise<PublicDeveloper | undefined> {
+  return (await listPublicDevelopers()).find((developer) => developer.slug === key || developer.id === key)
 }

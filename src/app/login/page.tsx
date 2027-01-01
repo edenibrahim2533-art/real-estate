@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 }
 
 const highlights = [
-  { title: "Verified Listings", body: "KYC-checked owners and Carta-verified titles" },
-  { title: "Secure E-Contracts", body: "OTP and drawn e-signatures on every transaction" },
-  { title: "Local Payments", body: "Telebirr, CBE Birr, Chapa and SantimPay" },
+  { title: "Verified Listings", body: "KYC-reviewed owners and moderator-checked Carta status" },
+  { title: "E-Contracts", body: "Drawn signatures now; SMS or email one-time codes when a provider is configured" },
+  { title: "Ethiopian Payments", body: "Chapa checkout ready; Telebirr, CBE Birr and SantimPay need merchant keys" },
   { title: "Web, Android & iOS", body: "Pick up where you left off on any device" },
 ]
 
@@ -64,15 +64,6 @@ export default function LoginPage() {
                 ))}
               </ul>
 
-              <figure className="mt-auto rounded-2xl border border-cream/15 bg-cream/10 p-4 backdrop-blur">
-                <blockquote className="text-[13px] leading-6 text-cream/90">
-                  “I signed my sale agreement and paid the balance from my phone in under ten minutes.”
-                </blockquote>
-                <figcaption className="mt-3 flex items-center gap-3">
-                  <Avatar alt="Daniel Bekele" size={36} src={IMG.avatarCustomer} ring={false} />
-                  <span className="text-[12px] font-semibold">– Daniel Bekele, Verified Buyer</span>
-                </figcaption>
-              </figure>
             </div>
           </section>
 
@@ -109,10 +100,10 @@ export default function LoginPage() {
                 <h2 className="font-display text-[15px] font-bold">Two-Factor Authentication</h2>
               </div>
               <p className="mt-2 text-[12.5px] leading-6 text-muted">
-                Sign-ins and high-value actions like e-signatures and payouts require a one-time SMS code.
+                Optional two-factor authentication with an authenticator app protects your sign-in.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] font-semibold text-foreground/80">
-                <Smartphone className="h-4 w-4 text-muted" /> SMS OTP <Pill tone="green">Recommended</Pill>
+                <Smartphone className="h-4 w-4 text-muted" /> Authenticator app <Pill tone="green">Optional</Pill>
               </div>
             </div>
 
@@ -135,7 +126,7 @@ export default function LoginPage() {
                 <h2 className="font-display text-[15px] font-bold">Low-Bandwidth Ready</h2>
               </div>
               <p className="mt-2 text-[12.5px] leading-6 text-muted">
-                Essential features keep working offline on the iOS and Android apps and sync when you are back online.
+                Essential public pages are cached for offline reading. Actions you take are sent again when you reconnect.
               </p>
             </div>
           </aside>

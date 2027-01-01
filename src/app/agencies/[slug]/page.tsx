@@ -3,36 +3,30 @@ import { notFound } from "next/navigation"
 import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { AgencyProfileView } from "@/components/ee/profiles/agency-profile-view"
-import { listings } from "@/lib/ee-data"
-import { directoryAgencies, findAgency } from "@/lib/directory-data"
+import { getPublicAgency } from "@/lib/directory-store"
+import { listingFromProperty } from "@/lib/property-details"
 
-export function generateStaticParams() {
-  return directoryAgencies.map((agency) => ({ slug: agency.slug }))
-}
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const agency = findAgency(slug)
+  const agency = await getPublicAgency(slug)
   if (!agency) return { title: "Agency | EthioEstate" }
   return {
     title: `${agency.name} | Real estate agency | EthioEstate`,
-    description: agency.tagline,
+    description: `${agency.name} on EthioEstate. ${agency.agents.length} verified agents and ${agency.listings.length} published listings.`,
   }
 }
 
 export default async function AgencyProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const agency = findAgency(slug)
+  const agency = await getPublicAgency(slug)
   if (!agency) notFound()
-
-  const teamListings = new Set(agency.team.map((member) => member.name))
-  const agencyListings = listings.filter((listing) => teamListings.has(listing.agent.name)).slice(0, 3)
-  const sample = agencyListings.length > 0 ? agencyListings : listings.slice(0, 3)
-
+  const listings = agency.listings.map(listingFromProperty)
   return (
     <>
       <SiteHeader />
-      <AgencyProfileView agency={agency} sample={sample} />
+      <AgencyProfileView agency={agency} listings={listings} />
       <SiteFooter />
     </>
   )

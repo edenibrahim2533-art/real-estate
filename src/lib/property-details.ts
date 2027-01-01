@@ -369,22 +369,20 @@ const agentDirectory: Record<string, Omit<AgentProfile, "name">> = {
 }
 
 function agentProfile(name: string, avatar: string): AgentProfile {
-  const known = agentDirectory[name]
-  if (known) return { ...known, name, avatar }
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")
   return {
     id: `ag-${slug || "agent"}`,
     name,
-    title: "Verified Agent",
-    agency: "EthioEstate Partner Agency",
+    title: "Listing agent",
+    agency: "",
     avatar,
-    rating: 4.7,
-    reviews: 24,
-    verified: true,
-    available: true,
-    availabilityNote: "Available today · replies in about 30 min",
-    maskedPhone: "+251 911 000 420",
-    languages: ["English", "Amharic"],
+    rating: 0,
+    reviews: 0,
+    verified: false,
+    available: false,
+    availabilityNote: "",
+    maskedPhone: "",
+    languages: [],
   }
 }
 
@@ -407,15 +405,15 @@ function defaultDetail(listing: Listing): PropertyDetail {
       listing.purpose === "rent" ? "is available to rent" : "is for sale"
     } with ${listing.area} m² of space${
       listing.beds > 0 ? `, ${listing.beds} bedrooms and ${listing.baths} bathrooms` : ""
-    }. EthioEstate has verified the ownership record and the listing details with the lister.`,
+    }.`,
     livingRooms,
     floor: isLand ? "Ground" : "—",
     condition: "Good",
     availability: listing.offPlan ? "Off-plan · delivery in phases" : "Available now",
     lastVerifiedAt: listing.freshness,
     cartaVerified: listing.verified,
-    rating: 4.6,
-    reviewCount: 18,
+    rating: 0,
+    reviewCount: 0,
     photos: [
       {
         id: listing.slug,

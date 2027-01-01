@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 }
 
 const benefits = [
-  { title: "Verified & Trusted", body: "KYC and Carta (Title) verification" },
+  { title: "Verified Accounts", body: "KYC review and moderator title checks" },
   { title: "Multiple Account Types", body: "Buyer, Tenant, Owner, Agent, Developer" },
-  { title: "Secure & Local Payments", body: "Telebirr, CBE Birr, Chapa and SantimPay" },
+  { title: "Ethiopian Payments", body: "Chapa checkout ready; Telebirr, CBE Birr and SantimPay need merchant keys" },
   { title: "Web, Android & iOS", body: "Access anywhere, anytime" },
 ]
 
@@ -64,20 +64,6 @@ export default function RegisterPage() {
                 ))}
               </ul>
 
-              <figure className="mt-auto rounded-2xl border border-cream/15 bg-cream/10 p-4 backdrop-blur">
-                <blockquote className="text-[13px] leading-6 text-cream/90">
-                  “A trusted platform that made it easy to list and rent our property in Addis.”
-                </blockquote>
-                <figcaption className="mt-3 flex items-center gap-3">
-                  <Avatar alt="Selam A." size={36} src={IMG.avatarAgent} ring={false} />
-                  <span className="text-[12px] font-semibold">– Selam A., Property Owner</span>
-                  <span className="ml-auto inline-flex items-center gap-0.5 text-gold">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <Star className="h-3.5 w-3.5 fill-gold" key={index} />
-                    ))}
-                  </span>
-                </figcaption>
-              </figure>
             </div>
           </section>
 
@@ -151,11 +137,10 @@ export default function RegisterPage() {
                 <h2 className="font-display text-[15px] font-bold">Low-Bandwidth / Offline Ready</h2>
               </div>
               <p className="mt-2 text-[12.5px] leading-6 text-muted">
-                Keep using essential features even with limited or no internet. Data syncs automatically when you are back
-                online.
+                Public pages are cached for offline reading. Actions you submit are sent again when you reconnect.
               </p>
               <div className="mt-3 flex items-center gap-2 text-[12px] font-semibold text-ok">
-                <Smartphone className="h-4 w-4" /> iOS &amp; Android apps with offline mode
+                <Smartphone className="h-4 w-4" /> Android &amp; iOS web shells available
               </div>
             </div>
           </aside>

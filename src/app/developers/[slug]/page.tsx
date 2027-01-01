@@ -3,34 +3,49 @@ import { notFound } from "next/navigation"
 import { SiteHeader } from "@/components/ee/site-header"
 import { SiteFooter } from "@/components/ee/site-footer"
 import { DeveloperProfileView } from "@/components/ee/profiles/developer-profile-view"
-import { projects } from "@/lib/ee-data"
-import { directoryDevelopers, findDeveloper } from "@/lib/directory-data"
+import { getPublicDeveloper } from "@/lib/directory-store"
+import { listProjectCards } from "@/lib/project-pages"
+import { listUnits, listProjectMilestones } from "@/lib/data-store"
+import { projectProgressPercent } from "@/lib/project-math"
 
-export function generateStaticParams() {
-  return directoryDevelopers.map((developer) => ({ slug: developer.slug }))
-}
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const developer = findDeveloper(slug)
+  const developer = await getPublicDeveloper(slug)
   if (!developer) return { title: "Developer | EthioEstate" }
   return {
     title: `${developer.name} | Developer profile | EthioEstate`,
-    description: developer.tagline,
+    description: `${developer.name} on EthioEstate. ${developer.projects.length} off-plan projects.`,
   }
 }
 
 export default async function DeveloperProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const developer = findDeveloper(slug)
+  const developer = await getPublicDeveloper(slug)
   if (!developer) notFound()
 
-  const developerProjects = projects.filter((project) => developer.projectSlugs.includes(project.slug))
+  const cards = (await listProjectCards()).filter((card) => developer.projects.some((p) => p.id === card.id))
+  const details = await Promise.all(
+    developer.projects.map(async (project) => {
+      const [units, milestones] = await Promise.all([listUnits(project.id), listProjectMilestones(project.id)])
+      return {
+        id: project.id,
+        slug: project.slug ?? project.id,
+        name: project.name,
+        status: project.status,
+        units: units.length,
+        available: units.filter((unit) => unit.status === "available").length,
+        progress: projectProgressPercent(milestones),
+        card: cards.find((card) => card.id === project.id) ?? null,
+      }
+    })
+  )
 
   return (
     <>
       <SiteHeader />
-      <DeveloperProfileView developer={developer} developerProjects={developerProjects} />
+      <DeveloperProfileView developer={developer} projects={details} />
       <SiteFooter />
     </>
   )

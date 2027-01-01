@@ -85,5 +85,5 @@ export function buildTextPdf(title: string, lines: string[]): Uint8Array<ArrayBu
   }
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`
 
-  return new TextEncoder().encode(pdf)
+  return new TextEncoder().encode(pdf) as Uint8Array<ArrayBuffer>
 }

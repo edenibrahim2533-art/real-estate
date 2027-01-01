@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: `${listing.title} — ${etb(listing.price)} | EthioEstate`,
     description: `${listing.title} in ${listing.location}. ${listing.beds} bedrooms, ${listing.baths} bathrooms, ${listing.area} m². ${
-      detail.cartaVerified ? "Carta verified" : "Verification in progress"
+      detail.cartaVerified ? "Carta checked by moderator" : "Carta check pending"
     } on EthioEstate.`,
     openGraph: {
       title: listing.title,
